@@ -588,6 +588,26 @@ list lands rather than racing a restore) and `g2()` findFirstVisibleItemPosition
 offset and from-end flag. Sync's own `PostsRecyclerView.h2()` already answers
 findFirstVisibleItemPosition across all three of its `Custom*LayoutManager`s.
 
+**"Could not load video" is ExoPlayer's failure with the cause unrecognised, not a diagnosis.**
+`ImageErrors.a(int)` (`Lh8/b;`) maps Sync's error numbers to the words shown in the middle of the
+viewer, and 14 is that one. It is raised in exactly one place: the **last** branch of
+`CustomExoPlayerView$a.onPlayerError`, reached once the cause has been found not to be an
+`EOFException` (20), a `FileDataSourceException` (19), a `DecoderInitializationException`
+(33/34/35/32) or `PlaybackException.errorCode` 0, 1 or 2. So it carries no information about what
+went wrong beyond "the player gave up" — a refusal from the CDN lands here exactly as a malformed
+stream does. The instruction before it hands the cause's `getSimpleName()` to
+`OnErrorListener.b(String)` (`Lsc/a;`), which is the only thing that says which, so that is what
+to read.
+
+Being unable to play a `v.redd.it` post that a browser plays is therefore not evidence of
+anything in this bundle, and has been seen to clear up on its own within the hour — measured
+against the same post, which played on the first try on the emulator with nothing changed.
+`adb logcat` around the tap says whether it was ours: a patched build logs its interceptors by
+name, and a stock failure logs nothing of ours at all. Opening the post is one command, since
+Sync registers the deep link:
+`adb shell am start -a android.intent.action.VIEW -d "<the post url>" -n
+com.laurencedawson.reddit_sync/.ui.activities.IntentActivity`.
+
 **The video viewer's position bar is animated, and the animation is what makes it stall.**
 `ImageViewerFragment.L4()` is the one place the clock and the bar are written, driven by a
 runnable that reposts itself every 30ms and never stops while the viewer is open — Sync's own
