@@ -779,11 +779,19 @@ Do not go looking again.
 signal and a sum of zeroes is not. Measured on the same two posts: a poll closing in three days
 gave no counts, and one that closed in November 2025 gave all six.
 
-**`reddit.com/poll/` is the one link shape Sync lets out of the app.** `LinkHelper` (`Ly7/b;->c`)
-tests for it by name and hands it to `Ly7/a;->W`, which opens a Custom Tab — the escape Sync keeps
+**`reddit.com/poll/` is all but the one link shape Sync lets out of the app.** `LinkHelper`
+(`Ly7/b;->c`) keeps exactly two escapes — a `reddit.com/link/…/video/` address and
+`reddit.com/poll/` — and nothing else. It tests for them by name and hands them to `Ly7/a;->W`,
+which opens a Custom Tab — the escape Sync keeps
 for a post it cannot draw, and what Reddit's own `[View Poll](...)` in the body relies on.
 Everything else carrying `reddit.com` is opened as a post *inside* Sync, and that includes
-`sh.reddit.com`, since the test is `contains`. A link of ours to the thread by permalink therefore
+`sh.reddit.com`, since the test is `contains`.
+
+**`/poll/<id>` is not only for polls.** Reddit answers it with a 301 to `/comments/<id>` whatever
+the post is — checked against two interactive posts that have no poll in them. So it is the way
+to hand a reader *any* post in a browser from inside Sync, and `interactive/InteractivePosts`
+uses it for that. An address that says poll and lands on a game is ugly; a permalink that reopens
+the post the reader is already on is broken. **Do not tidy one into the other.** A link of ours to the thread by permalink therefore
 reopened the post the reader was already on, which on a device is indistinguishable from a tap
 that did nothing — measured, and the reason the poll block links the way Reddit does rather than
 the way the fallback text for an interactive post does.

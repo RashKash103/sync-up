@@ -572,6 +572,14 @@ service being asked.
   routes that one link out to the browser; it is left exactly where it was, and a poll that
   arrives without one is given a link of the same shape. Tapping it opens the real poll, where
   you can vote.
+- <a name="tidy-interactive-posts"></a>**Tidy interactive posts** — A game or another
+  interactive post is a program that runs inside Reddit's own app, and none of it reaches the
+  API: the post carries no media and no data of any kind. What does arrive is the *text
+  fallback*, which the developer writes themselves to say how the post should read where it
+  cannot run — so those words are the author's own and are kept. What Reddit staples underneath
+  them, two lines about old Reddit not supporting the post, is replaced by one line saying what
+  it is, with a link that opens the post in a browser.
+
 - <a name="translate-posts-and-comments"></a>**Translate posts and comments** — Translates a post or a comment where it stands, in place
   of the text rather than under it. Everything about it is set up under *Translation* in Sync's
   own settings, and nothing is translated until asked for.
