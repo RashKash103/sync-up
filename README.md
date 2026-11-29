@@ -490,10 +490,8 @@ service being asked.
 
   That matters because signing in again is the **only** way to change what an account is
   permitted to do: permissions are fixed when the account is authorised and never afterwards. So
-  this is what makes *Add account*, used on an account you are already signed in to, a working
-  way to re-authorize — which is how you pick up
-  [Ask Reddit for moderator permissions](#ask-reddit-for-moderator-permissions) without removing
-  the account first.
+  this is also what makes *Add account*, used on an account you are already signed in to, a
+  working way to re-authorize, without removing the account first.
 
   Your per-account settings are not involved either way. Sync never deletes them; they live in a
   file named after the account and are picked straight back up when you sign in. What *does*

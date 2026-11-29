@@ -855,6 +855,79 @@ So accepting a moderator invite answers **403** — measured — and new modmail
 have the reader sign in again; legacy modmail under `privatemessages`, which is what Sync already
 reads, is the only part that works as shipped.
 
+### Moderator features: measured, and deliberately not built
+
+A patch adding the six moderator scopes was written, tried on a device and then **taken out
+again**, because each thing it would unlock turned out to need work of its own well beyond the
+scope. None of that is lost: what follows is everything that was established, so starting again
+costs reading rather than measuring.
+
+**Reddit grants thirty scopes and Sync asks for twenty-one.** `reddit.com/api/v1/scopes` is the
+authoritative list, and it answers a browser-like or `Dalvik/2.1.0` User-Agent while refusing an
+unadorned curl with 403. The nine Sync never asks for are `announcements`, `creddits`,
+`livemanage`, `modmail`, `modnote`, `modothers`, `modself`, `modtraffic`, and `structuredstyles`.
+Check any name against it before adding one: an unknown scope is refused on the authorize page,
+which costs a reader their sign-in rather than a patch its fingerprint.
+
+The list is one `const-string` in `Lw8/b;->d(Landroid/content/Context;)Ljava/lang/String;` —
+`OAuthLoginHelper`, which holds two `(Context)String` methods, so the right one is found by the
+scope list itself rather than by shape. It has to be **read off the app and added to** rather
+than written down, since it is version dependent and the whole of it cannot be matched as a
+fingerprint string anyway. A build adding scopes was confirmed on a device: every name appeared
+on the authorize page, and the token exchange completed with the app working afterwards.
+
+**Any scope change costs the reader a sign-out and sign-in**, because what an account has
+permitted is settled when it is authorised and never revisited. That is the whole reason this
+is expensive, and why adding scopes one feature at a time is worse than adding them together.
+
+**Sync's Mod inbox is two rows that are not always there.** The Messages filter sheet is
+`Lt9/w0;->A4()`, which counts to **8** where `Ld8/c;->e()` is true and to **6** where it is not,
+handing each number to `Ld7/d;->n(I)` for its words: 0 `All`, 1 `Unread`, 2 `DMs`, 3 `Sent`,
+4 `Comment replies`, 5 `Post replies`, 6 `Mentions`, 7 `Mod`, 8 `Mod unread`. So the two Mod rows
+exist only for an account the app believes moderates something, and their absence reads exactly
+like a build that dropped them.
+
+`e()` is the size of the list `Ld8/c;` holds, loaded in its constructor from `user_moderated` in
+the per-account settings file and written in exactly one place, `Ld8/c;->a(Lgb/q;)V`, whose only
+caller is `CheckSubredditsJob`. That job runs on a launch and **overwrites whatever is there**,
+so a value written into the file by hand is gone within half a minute.
+
+**Sync never asks Reddit which subreddits the account moderates.** `La9/d;` requests
+`subreddits/mine/subscriber?limit=100` and builds three lists out of that one listing — `Lo8/i;`
+field `b` from `display_name`, `c` from `user_has_favorited` and **`d` from `user_is_moderator`**
+— and `d` is the one handed to `Ld8/c;->a()`. `subreddits/mine/moderator` appears nowhere in the
+app. So **moderating a subreddit is invisible to Sync until the account also subscribes to it**,
+because the flag is only ever read off a subscription.
+
+Measured end to end on a subreddit the account genuinely moderates but had not joined: the job
+reported `Worker result SUCCESS` and wrote an empty set; joining through the app answered
+`/api/subscribe` with `{}`; the next launch wrote the subreddit into `user_moderated` and put
+`Mod` and `Mod unread` on the sheet. **An empty set after a successful run therefore says nothing
+about whether the account moderates anything** — check what it is subscribed to first.
+
+**Legacy modmail is empty where new modmail is not, so the `Mod` row is not the inbox it looks
+like.** With the account moderating and subscribed, `Mod` asked `/message/moderator.json` and was
+answered with **122 characters** — the empty listing — for a subreddit whose new modmail held a
+conversation. Sync reads only the legacy endpoint, here and in `ModMessageJobService`, whose
+`Ly8/h0;` is named `OAuthNewModMailRequest.java` but requests
+`message/moderator/unread.json?mark=false` into `tbl_mod_mail` and raises a notification rather
+than filling a screen. That job is gated by `Lz7/b;->h(Context)Z` on being signed in, on
+`Ld8/c;->e()`, and on `message_mod_mail` — a row in `res/xml-v26/cat_messaging.xml` titled
+*Check for mod mail (notifications)*, `android:defaultValue="false"`. Nothing in the app calls
+`api/mod/conversations`, so a message sent through current modmail cannot appear anywhere in
+Sync.
+
+**A moderator invitation cannot be accepted inside Sync at all.** It arrives as an ordinary
+message whose overflow menu offers only Reply, Profile, Block, and Delete, and the *Accept the
+invitation* link in the body is a reddit.com address, which `LinkHelper` opens as a post rather
+than letting it out to a browser. Accepting needs `api/accept_moderator_invite` and therefore
+`modself`.
+
+So a worthwhile moderator feature is at least three things at once — the scopes and their
+re-login, a screen reading `api/mod/conversations`, and something to accept an invitation — and
+the subscription quirk above means even the rows Sync already has behave in a way readers will
+report as a bug. Weigh that before starting again.
+
 **What an interceptor can scrape off the wire is `Basic <client id>`, not the account's token.**
 Reddit answers a *read* with it, so the subreddit banner fetches perfectly and nothing looks
 wrong, and it is easy to conclude the header is good for anything. A *write* as the account is
