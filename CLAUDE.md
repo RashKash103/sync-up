@@ -855,6 +855,47 @@ So accepting a moderator invite answers **403** — measured — and new modmail
 have the reader sign in again; legacy modmail under `privatemessages`, which is what Sync already
 reads, is the only part that works as shipped.
 
+### What asks about Sync Ultra, and what must not be answered
+
+`Luc/b;->j()` — whether the copy is paid for — is asked at **43 call sites**, and
+`unlockUltraPatch` answers 7 of them. The rest were traced; what follows is why each is left, so
+the sweep does not have to be done again.
+
+**One of them closes the settings screen, and answering it would be a brick.** `Lpa/o1;->C3`
+holds `if (t7.d0.d()) if (uc.b.j()) if (the account is not a ".AO-" one) getActivity().finish()`
+— an anti-tamper check that shuts Settings on anyone who looks subscribed without being the
+developer. It is inert only because `d0.d()` is off for everyone. **Never answer `uc.b.j()`
+blanket-wise**, and never add a class/method pair to `unlockUltraPatch` without reading what the
+answer is used for: this one would take the settings screen away the moment that flag was
+flipped.
+
+**Diagnostics must keep telling the truth.** `EditorView.onInfoClicked` builds the *Device
+information* block a reader pastes into a bug report, where `uc.b.j()` is printed as
+`Ultra user: `. Answering it would make every bug report filed from a patched copy claim a
+subscription.
+
+**Already covered elsewhere, so not this patch's to answer**: `Lt7/h;->f` (whether the translate
+quick action is offered) and `PostMoreBottomSheetFragment.o2` (the `mTranslate` row on a post)
+are both handled by `translatePatch`, which replaces Sync's translating rather than unlocking it.
+
+**Correctly left gated** because they need servers that no longer answer: `UltraGrabPaintsJob.m`,
+`UltraGrabTagsJob.m`, `Ld8/m;` and `Ld8/z;` (the tag and paint managers), `Lja/e;` and `Lka/e;`
+(the manage sheets), `Lpa/q;` (cloud backup), and `ProfileChipGroup.y`, which is the *paint* chip
+on a profile toolbar — the tag chip beside it is local and is unlocked through `Lt9/s;->A4`.
+
+**Developer-only paths**, which lead nowhere for anyone else: `BaseActivity.onCreate`,
+`Lpa/i0;->C3` (the *Ultra status* row on Developer options), and `Lpa/u0;->C3` (credits).
+`Lpa/l1;` is the Sync Ultra screen itself, which `ultraSettingsPatch` hides outright.
+
+**Two gaps are real and not yet fixed.** `Lpa/o1;->N3` filters the settings **search index** by
+key — every `ultra_` key is dropped unless the copy is paid for — so a row this bundle unlocks
+cannot be found by searching for it. Measured: *Log out* returns nothing on a patched build while
+*Autohide* returns five rows. And **two rows were shipped hidden with nothing to reveal them**:
+the `Extended privacy` category in `res/xml/cat_analytics.xml` holding
+`ultra_default_to_logged_out`, and a `Privacy` category in `res/xml/cat_ultra.xml` holding
+`preview_sites` (*Incognito Mode*), both carrying `app:isPreferenceVisible="false"` that no code
+ever undoes. So `Log out on exit` is unlocked in behaviour and unreachable in the settings.
+
 ### Moderator features: measured, and deliberately not built
 
 A patch adding the six moderator scopes was written, tried on a device and then **taken out
