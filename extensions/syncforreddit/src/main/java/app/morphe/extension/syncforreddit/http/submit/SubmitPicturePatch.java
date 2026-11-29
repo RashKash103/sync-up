@@ -6,7 +6,6 @@ import androidx.annotation.Nullable;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -73,17 +72,17 @@ public class SubmitPicturePatch extends PatchedditInterceptor {
             return chain.proceed(request);
         }
 
-        byte[] sent = bytesOf(request.body());
+        byte[] sent = Forms.bytesOf(request.body());
         if (sent == null) {
             return chain.proceed(request);
         }
         String form = new String(sent, StandardCharsets.UTF_8);
-        String address = formValue(form, "url");
+        String address = Forms.valueOf(form, "url");
         if (address == null || !address.startsWith(RedditUploads.BUCKET)) {
             return chain.proceed(request);
         }
 
-        String asked = "image".equals(formValue(form, "kind")) ? form : asAnImage(form);
+        String asked = "image".equals(Forms.valueOf(form, "kind")) ? form : asAnImage(form);
         Logger.printInfo(() -> "submit: posting a picture Reddit is holding");
 
         Response response = chain.proceed(request.newBuilder()
@@ -255,48 +254,4 @@ public class SubmitPicturePatch extends PatchedditInterceptor {
         return built.toString();
     }
 
-    /**
-     * @return The bytes the body was built from, or null where they are not held in one field
-     *         that can be reached. Reading them off the object is deliberate: writing a body to
-     *         a sink is the documented way and names okio, which the app has under another name.
-     */
-    @Nullable
-    private static byte[] bytesOf(@Nullable RequestBody body) {
-        if (body == null) {
-            return null;
-        }
-        try {
-            for (Class<?> held = body.getClass(); held != null; held = held.getSuperclass()) {
-                for (Field field : held.getDeclaredFields()) {
-                    if (field.getType() != byte[].class) {
-                        continue;
-                    }
-                    field.setAccessible(true);
-                    Object value = field.get(body);
-                    if (value instanceof byte[]) {
-                        return (byte[]) value;
-                    }
-                }
-            }
-        } catch (Throwable ex) {
-            Logger.printInfo(() -> "submit: could not read what was submitted: " + ex);
-        }
-        return null;
-    }
-
-    @Nullable
-    private static String formValue(String form, String name) {
-        for (String pair : form.split("&")) {
-            int equals = pair.indexOf('=');
-            if (equals < 0 || !name.equals(pair.substring(0, equals))) {
-                continue;
-            }
-            try {
-                return java.net.URLDecoder.decode(pair.substring(equals + 1), "UTF-8");
-            } catch (Throwable ex) {
-                return pair.substring(equals + 1);
-            }
-        }
-        return null;
-    }
 }

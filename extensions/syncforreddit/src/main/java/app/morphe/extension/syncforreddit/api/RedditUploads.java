@@ -57,17 +57,19 @@ import app.morphe.extension.shared.Logger;
  * that address answers <b>404</b>, and {@code preview.redd.it} answers 403; they go on doing so
  * however long one waits. The asset exists and is private until a submission claims it.
  *
- * <p>So an uploaded picture is only worth anything where the thing claiming it is being made in
- * the same breath, which is a <b>post</b>. {@code SubmitPicturePatch} turns the app's
- * {@code kind=link} submission of that address into the {@code kind=image} Reddit wants, and
- * Reddit then publishes the picture and gives the post its own {@code i.redd.it} address.
+ * <p>So the address handed back is never one a reader could fetch, and what makes it work is that
+ * something claims the picture a moment later. Two things do, and both are corrections made to
+ * the request the app was going to send anyway:
  *
- * <p><b>Putting a picture into some text is therefore left to Imgur</b>, which is what the app
- * always did. Reddit does take one — as {@code ![img](<asset id>)} converted to
- * {@code richtext_json} before the comment is sent — but that is a second thing of a different
- * size, and handing back an address that reads perfectly and resolves to nothing would be worse
- * than the app's own failure. {@link #forAPost()} is what says which of the two is happening,
- * and nothing is taken over unless it has been called.
+ * <ul>
+ *   <li>{@code SubmitPicturePatch} turns the app's {@code kind=link} submission of that address
+ *       into the {@code kind=image} Reddit wants, for a picture post.
+ *   <li>{@code InsertPicturePatch} turns a comment or a post body carrying that address into
+ *       {@code richtext_json}, for a picture written into some text.
+ * </ul>
+ *
+ * <p>Both leave Reddit holding a post or a comment that owns the picture, at which point it is
+ * published under an {@code i.redd.it} address of Reddit's choosing.
  *
  * <p>Where this cannot be done — the account's token has not been seen, or Reddit refuses —
  * nothing is answered and the app goes on to try Imgur as it always did, so a reader who has
@@ -87,21 +89,7 @@ public final class RedditUploads {
     public static final String BUCKET =
             "https://reddit-uploaded-media.s3-accelerate.amazonaws.com/";
 
-    /**
-     * Set immediately before the app uploads a picture it is about to post, and cleared as it is
-     * read. Both sites are on the drawing thread, one instruction apart.
-     */
-    private static volatile boolean expected;
-
     private RedditUploads() {}
-
-    /**
-     * Called where the app is about to upload a picture <em>to post it</em>, rather than to put
-     * its address into some text. See the class note for why the difference decides everything.
-     */
-    public static void forAPost() {
-        expected = true;
-    }
 
     /**
      * Called in place of Sync's own upload, with everything it was given.
@@ -112,16 +100,7 @@ public final class RedditUploads {
     public static boolean take(Context context, Uri picture,
                                @Nullable Response.Listener<String> done,
                                @Nullable Response.ErrorListener failed) {
-        boolean posting = expected;
-        expected = false;
-
         if (context == null || picture == null || done == null) {
-            return false;
-        }
-        if (!posting) {
-            // A picture going into some text, whose address has to be one a reader can fetch.
-            // Reddit does not publish one until a submission claims it, so this is Imgur's.
-            Logger.printDebug(() -> "upload: not a post, leaving this one to the app");
             return false;
         }
         if (RedditCredentials.asTheReader() == null) {

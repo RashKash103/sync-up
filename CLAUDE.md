@@ -773,12 +773,32 @@ carry, and measured straight after an upload from the app it answers **404**, wi
 `preview.redd.it` answering 403, and goes on doing so however long one waits. The object is
 `acl: private` until a submission claims it.
 
-So an upload is only worth anything where something is being made in the same breath. **A
-picture post works**: `api/submit` with `kind=image` and the S3 address, which is what
-`SubmitPicturePatch` rewrites Sync's `kind=link` into. **Putting one into a comment or a body
-does not**, short of sending the text as `richtext_json` — `![img](<asset id>)` through
-`api/convert_rte_body_format` — which also changes the shape of what Reddit answers a comment
-with. That half is left to Imgur.
+So an upload is only worth anything where something claims it in the same breath, and there are
+two such things. **A picture post** is `api/submit` with `kind=image` and the S3 address, which
+is what `SubmitPicturePatch` rewrites Sync's `kind=link` into. **A picture in a comment or a
+body** is sent as `richtext_json` rather than as `text`: the markdown is rewritten so the
+upload's address becomes `![img](<asset id>)`, handed to `api/convert_rte_body_format` with
+`output_mode=rtjson`, and the `output` it answers is sent. That is `InsertPicturePatch`.
+
+**A picture must stand on its own line, and this one silently eats the reader's words.** Reddit's
+converter treats a picture as a block, so `Third try:![img](id)` converted to a document holding
+the picture and *nothing else* — measured, and the comment would have gone out with the words
+missing. A blank line either side keeps them.
+
+**A subreddit can refuse media in comments**, as `META_MEDIA_TYPE_NOT_ALLOWED` — "This submission
+contains media types that aren't allowed in this subreddit" — which says nothing to a reader who
+put a picture in a comment, so it is reworded. Reddit also answers the comment itself with
+`_Processing img <id>…_` in the body until the picture is ready; that is Reddit's own placeholder
+and resolves on its own.
+
+**Reddit answers a rich text comment in a different shape.** One sent as `text` comes back
+wrapped — `{"json":{"errors":[],"data":{"things":[…]}}}` — and one sent as `richtext_json` comes
+back as the bare comment object. `OAuthCommentRequest` (`Ly8/e;`, which serves both `api/comment`
+and `api/editusertext`) decides a comment failed by `StringUtils.contains(answer, "\"errors\": []")`
+— **the literal string, with the space** — and reads the comment out of
+`json.data.things[0].data`. So the bare form reads as a failure and the comment appears not to
+have posted although it has. It is wrapped back up, with that string written exactly as Sync
+looks for it.
 
 **An image submission does not answer with the post.** Sync reads `json.data.id` and raises a
 parse error without it; Reddit answers `kind=image` with `json.data.websocket_url` instead,
@@ -790,12 +810,22 @@ noise rather than a failure. okhttp's `WebSocketListener` can be subclassed safe
 only the `String` form of `onMessage` is overridden: the binary one is declared in terms of a
 class okio is in the app under another name for.
 
-**The two uploads go through one method and only one of them can be answered.**
+**Both uploads go through one method.**
 `UploadManager.a(Context, Uri, Response$Listener, Response$ErrorListener)` (`Lu8/d;->a`) is the
 single entry point, used by `SubmitFragment` for a picture post and by
-`UploadImageDialogFragment` for an address to write into some text. Nothing at that method says
-which, so the submit screen is made to say so — a no-argument call injected immediately in front
-of its own invocation, read and cleared where the upload is taken.
+`UploadImageDialogFragment` for an address written into some text. Nothing at that method says
+which, and nothing needs to: both are answered, and which correction applies is decided later by
+what the request carries. The dialog inserts `[<the address>](<the address>)` — the address as
+both the label and the target — so anything matching an uploaded address has to tolerate that
+shape as well as a bare one.
+
+**Sync asks for no `modself` or `modmail` scope.** The authorize URL names
+`identity,edit,flair,history,modcontributors,modconfig,modflair,modlog,modposts,modwiki,
+mysubreddits,privatemessages,read,report,save,submit,subscribe,vote,wikiedit,wikiread,account`.
+So accepting a moderator invite answers **403** — measured — and new modmail
+(`api/mod/conversations`) would too. Anything of ours needing either has to patch that string and
+have the reader sign in again; legacy modmail under `privatemessages`, which is what Sync already
+reads, is the only part that works as shipped.
 
 **What an interceptor can scrape off the wire is `Basic <client id>`, not the account's token.**
 Reddit answers a *read* with it, so the subreddit banner fetches perfectly and nothing looks
