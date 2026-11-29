@@ -78,6 +78,11 @@ private val BEHIND_THE_SUBSCRIPTION = listOf(
     // The offer to buy it, shown to anyone without it — which is everyone, and it cannot be
     // bought through the app any more. Answering yes is what takes the offer away.
     "Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/AccountPickerFragment;" to "o2",
+    // The same offer again, as a row in the navigation drawer. It is a second place entirely:
+    // the drawer is only built where the reader has chosen drawer navigation, which is off by
+    // default, so a build tested with the bottom bar shows the offer gone everywhere it was
+    // looked for and still carries it here. Reported as issue #58.
+    "Lcom/laurencedawson/reddit_sync/ui/viewholders/drawer/DrawerHeaderHolder;" to "<init>",
 )
 
 @Suppress("unused")

@@ -197,7 +197,8 @@ service being asked.
     answer, and a button that can only fail is worse than no button. Sync's own translating is
     replaced rather than unlocked — see *Translation* above.
   - The **Sync Ultra screen is removed** from settings, along with the cloud backup section that
-    needed it and the offer to buy it in the account switcher.
+    needed it, the offer to buy it in the account switcher, and the *Get Sync Ultra* row in the
+    navigation drawer.
 - <a name="disable-ads"></a>**Disable ads**, <a name="disable-sync-for-lemmy-bottom-sheet"></a>**Disable Sync for Lemmy bottom sheet** — Removes the ads shown between
   posts, and the prompt to sign up to Sync for Lemmy at startup.
 
