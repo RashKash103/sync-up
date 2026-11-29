@@ -189,6 +189,9 @@ service being asked.
     **following a link past Google's copy of a page**, **opening the app logged out**, and the
     joke-link bypass. Each still obeys its own setting; the patch only answers the questions
     asked before that setting is reached.
+  - **Log out on exit** gets its switch back. Sync shipped the row hidden and never revealed it,
+    so the setting behind it could not be reached by anyone, subscriber or not. It now appears
+    under *Settings > Privacy > Extended privacy*.
   - Those questions were three: whether the copy is paid for, whether a flag was turned on from
     afar, and — for several of them — whether the account reading it is one of the developer's
     own. The last two mean some of these were finished and then never given to anyone.

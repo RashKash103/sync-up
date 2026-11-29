@@ -8,6 +8,26 @@ private const val ROOT_SCREEN = "res/xml/cat_root.xml"
 
 private const val BACKUP_SCREEN = "res/xml/cat_backup.xml"
 
+/** The privacy screen, which holds a row Sync shipped hidden. */
+private const val PRIVACY_SCREEN = "res/xml/cat_analytics.xml"
+
+/**
+ * *Log out on exit*, which this bundle unlocks the behaviour of and which nothing in the app ever
+ * makes visible.
+ *
+ * <p>Its category carries `app:isPreferenceVisible="false"` in Sync's own XML and no code undoes
+ * it, so the row has never been reachable by anyone — one of the features that were finished and
+ * then not given out. `HomeActivity.l0` reads the setting and asks the subscription about it,
+ * which `unlockUltraPatch` answers, so without this the behaviour is unlocked and the switch for
+ * it cannot be found.
+ *
+ * <p><b>*Incognito Mode* is deliberately not treated the same way.</b> It sits in a hidden
+ * category of `cat_ultra.xml` and looks like the same case, but its key — `preview_sites` — is
+ * read by nothing whatever in the app. Revealing it would offer a switch that cannot do
+ * anything, which is worse than a row nobody can see.
+ */
+private const val SHIPPED_HIDDEN = "ultra_default_to_logged_out"
+
 /** The way in to the subscription, which sits among the screens rather than under one. */
 private const val THE_WAY_IN = "Sync Ultra"
 
@@ -31,8 +51,12 @@ private val KEPT_ON_THEIR_SERVERS = setOf("ultra_backup", "ultra_backup_divider"
 
 /** How Sync itself leaves a row out of a screen it has built. */
 private const val OUT_OF_SIGHT = "app:isPreferenceVisible"
+
+/** The same attribute, the other way about. */
+private const val IN_SIGHT = "true"
 internal val ultraSettingsPatch = resourcePatch(
-    description = "Hides the Sync Ultra screen and the cloud backup that needs it.",
+    description = "Hides the Sync Ultra screen and the cloud backup that needs it, and shows " +
+            "the one row Sync left hidden.",
 ) {
     execute {
         document(ROOT_SCREEN).use { document ->
@@ -55,6 +79,22 @@ internal val ultraSettingsPatch = resourcePatch(
                 throw PatchException("No cloud backup to take out")
             }
             theirs.forEach { it.setAttribute(OUT_OF_SIGHT, "false") }
+        }
+
+        document(PRIVACY_SCREEN).use { document ->
+            val rows = document.getElementsByTagName("*")
+            val row = (0 until rows.length)
+                .map { rows.item(it) as Element }
+                .firstOrNull { it.getAttribute("android:key") == SHIPPED_HIDDEN }
+                ?: throw PatchException("No $SHIPPED_HIDDEN row to show")
+
+            // The attribute is on the category, not the row, so it is the parent that decides
+            // whether either is drawn. Walking up rather than assuming a depth keeps this
+            // working if the row is ever moved.
+            generateSequence(row) { it.parentNode as? Element }
+                .firstOrNull { it.getAttribute(OUT_OF_SIGHT) == "false" }
+                ?.setAttribute(OUT_OF_SIGHT, IN_SIGHT)
+                ?: throw PatchException("Nothing hides $SHIPPED_HIDDEN any more")
         }
     }
 }
