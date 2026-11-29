@@ -887,14 +887,25 @@ on a profile toolbar — the tag chip beside it is local and is unlocked through
 `Lpa/i0;->C3` (the *Ultra status* row on Developer options), and `Lpa/u0;->C3` (credits).
 `Lpa/l1;` is the Sync Ultra screen itself, which `ultraSettingsPatch` hides outright.
 
-**Two gaps are real and not yet fixed.** `Lpa/o1;->N3` filters the settings **search index** by
-key — every `ultra_` key is dropped unless the copy is paid for — so a row this bundle unlocks
-cannot be found by searching for it. Measured: *Log out* returns nothing on a patched build while
-*Autohide* returns five rows. And **two rows were shipped hidden with nothing to reveal them**:
-the `Extended privacy` category in `res/xml/cat_analytics.xml` holding
-`ultra_default_to_logged_out`, and a `Privacy` category in `res/xml/cat_ultra.xml` holding
-`preview_sites` (*Incognito Mode*), both carrying `app:isPreferenceVisible="false"` that no code
-ever undoes. So `Log out on exit` is unlocked in behaviour and unreachable in the settings.
+**A row was shipped hidden with nothing to reveal it.** The `Extended privacy` category in
+`res/xml/cat_analytics.xml`, holding `ultra_default_to_logged_out` (*Log out on exit*), carries
+`app:isPreferenceVisible="false"` that no code ever undoes, so the switch could not be reached by
+anyone while `HomeActivity.l0` read the setting behind it. `ultraSettingsPatch` now reveals that
+category. **`preview_sites` (*Incognito Mode*) in `cat_ultra.xml` looks like the same case and is
+not**: its key is read by nothing whatever in the app, so revealing it would offer a switch that
+cannot do anything.
+
+**The settings search looks like a third gap and is not. Do not "fix" it.** `Lpa/o1;->N3` drops
+every key beginning `ultra_` from the search index unless the copy is paid for, which reads
+exactly like a thing to answer. Two measurements say otherwise. The screens indexed at all are a
+fixed list of twenty-five in `Lpa/o1;->C3`, and **`cat_analytics` is not among them**, so *Log
+out on exit* was never searchable whichever way the filter went — a search finding nothing there
+is Sync not indexing that screen, not the Ultra gate. And of the screens that *are* indexed, the
+only ones carrying `ultra_` keys are `cat_ultra`, hidden outright, and `cat_backup`, whose cloud
+rows are hidden because the servers are gone. Answering it was tried and reverted: with it
+answered, searching `cloud` offered *Cloud backup now*, *Restore from cloud backup* and *Remove
+cloud backup* — three rows taken out of the screen on purpose, handed straight back by the
+search.
 
 ### Moderator features: measured, and deliberately not built
 
