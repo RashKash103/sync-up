@@ -12,6 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.lang.ref.WeakReference;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -82,11 +83,14 @@ public final class ReportReasons {
     @Nullable
     private static volatile String inSubreddit;
 
+    // Weakly, and cleared as soon as the sheet has been answered. A static field holding an
+    // activity keeps the whole screen alive after it has gone, and this one would hold it from
+    // the moment a report is offered until the next one is — a rotation away.
     @Nullable
-    private static volatile Activity on;
+    private static volatile WeakReference<Activity> on;
 
     @Nullable
-    private static volatile FragmentManager showing;
+    private static volatile WeakReference<FragmentManager> showing;
 
     /**
      * Called in place of Sync opening its box, with the post being reported.
@@ -119,8 +123,8 @@ public final class ReportReasons {
 
                 reporting = thing;
                 inSubreddit = subreddit;
-                on = where;
-                showing = manager;
+                on = new WeakReference<>(where);
+                showing = new WeakReference<>(manager);
 
                 String[] words = offered.keySet().toArray(new String[0]);
                 // Sync's own sheet for choosing a reason — the one its moderator tools use —
@@ -140,7 +144,8 @@ public final class ReportReasons {
     public static boolean chose(String words) {
         String thing = reporting;
         String subreddit = inSubreddit;
-        Activity where = on;
+        WeakReference<Activity> held = on;
+        Activity where = held == null ? null : held.get();
         if (thing == null || words == null || !offered.containsKey(words)) {
             return false;
         }
@@ -149,12 +154,17 @@ public final class ReportReasons {
 
         if (TYPED.equals(words)) {
             // Sync's own box, which is what it always showed and still sends as free text.
-            FragmentManager manager = showing;
+            WeakReference<FragmentManager> heldManager = showing;
+            FragmentManager manager = heldManager == null ? null : heldManager.get();
+            on = null;
+            showing = null;
             if (manager != null) {
                 s9.g.g(t9.y1.class, manager, thing.startsWith("t3_") ? thing.substring(3) : thing);
             }
             return true;
         }
+        on = null;
+        showing = null;
         if (where != null && field != null && !field.isEmpty()) {
             send(where, subreddit, thing, field, words);
         }

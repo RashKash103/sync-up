@@ -352,7 +352,10 @@ public final class RedditUploads {
     private static String endingOf(String name, String kind) {
         int dot = name.lastIndexOf('.');
         if (dot > 0 && dot < name.length() - 1) {
-            String ending = name.substring(dot + 1).toLowerCase();
+            // Locale.ROOT, because this is a file ending rather than words: a Turkish locale maps
+            // the I of GIF to a dotless one, which then fails the test below and silently
+            // sends the picture up under the wrong ending.
+            String ending = name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
             if (ending.length() <= 4 && ending.matches("[a-z0-9]+")) {
                 return ending;
             }
