@@ -49,4 +49,15 @@ public abstract class d {
     public String b1() {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /**
+     * @return The subreddit the post is in, by name and without the <code>r/</code>.
+     *
+     *         <p>Not <code>W0</code>, which is next to it on the model and returns the
+     *         subreddit's <code>t5_</code> id — measured, after a report went out addressed to
+     *         r/t5_2qh65.
+     */
+    public String V0() {
+        throw new UnsupportedOperationException("Stub");
+    }
 }
