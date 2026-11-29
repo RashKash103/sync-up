@@ -819,6 +819,34 @@ what the request carries. The dialog inserts `[<the address>](<the address>)` �
 both the label and the target — so anything matching an uploaded address has to tolerate that
 shape as well as a bare one.
 
+**An account is stored in the database, its settings are not, and only one of the two is
+replaced on a second sign-in.** `tbl_accounts(account_id integer primary key, account_name text,
+account_subs, account_mods, account_multis, account_refresh_token)` is reached through
+`RedditProvider.S`. The login sheet `Lw8/c;->F4()V` is the only thing that writes one: it builds
+a `ContentValues` of `account_name` and `account_refresh_token`, **inserts** it, then calls
+`AccountSingleton.l(name, token, true)` (`Lcom/laurencedawson/reddit_sync/singleton/a;`) to make
+it the session, and `t7/z.k(name)` to point the per-account settings file at it.
+
+Nothing about `account_name` is unique, so signing in to an account that is already there adds a
+**second row** — measured on a device: two identical names in the account switcher, carrying
+different refresh tokens. `replaceAccountPatch` takes the old row out in front of the insert,
+which turns it into a replacement; the registers are read off the insert instruction itself, so
+no obfuscated field name is written down and no register has to be borrowed.
+
+`RedditProvider.delete` on that uri runs
+`DELETE FROM tbl_accounts WHERE UPPER(account_name)=UPPER('<the selection>')` — the name goes
+into the SQL as text, so anything of ours passing one checks it first — and it answers with a
+**fixed value rather than a count**, since it goes through `execSQL`. A diagnostic reporting
+"took out 0" there is reporting nothing.
+
+**Sync never deletes a per-account settings file.** There is no `deleteSharedPreferences` and no
+file deletion anywhere in the app. Measured by writing a marker into the file, removing the
+account, and signing back in: the marker survived. So logging out does not lose a reader's
+settings, and the backup/restore people reach for is not needed. **What overwrites them is the
+*Start setup* button** on the *Account added* sheet — the highlighted, "(recommended)" one, which
+re-runs the onboarding wizard and writes its own answers over header type, navigation style and
+post view type. *Skip* touches nothing.
+
 **Sync asks for no `modself` or `modmail` scope.** The authorize URL names
 `identity,edit,flair,history,modcontributors,modconfig,modflair,modlog,modposts,modwiki,
 mysubreddits,privatemessages,read,report,save,submit,subscribe,vote,wikiedit,wikiread,account`.

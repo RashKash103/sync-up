@@ -480,6 +480,25 @@ service being asked.
 
 #### Interface
 
+- <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** — Signing in to an account Sync already has
+  replaces it instead of adding a second copy.
+
+  Sync's account table has no constraint on the name and the login flow only ever *inserts*, so
+  signing in again leaves two identical rows. Both show up in the account switcher, and one of
+  them holds credentials the newer sign-in superseded — pick the wrong one later and you are
+  quietly back on the old ones.
+
+  That matters because signing in again is the **only** way to change what an account is
+  permitted to do: permissions are fixed when the account is authorised and never afterwards. So
+  this is what makes *Add account*, used on an account you are already signed in to, a working
+  way to re-authorize — which is how you pick up
+  [Ask Reddit for moderator permissions](#ask-reddit-for-moderator-permissions) without removing
+  the account first.
+
+  Your per-account settings are not involved either way. Sync never deletes them; they live in a
+  file named after the account and are picked straight back up when you sign in. What *does*
+  overwrite them is the **Start setup** button on the *Account added* sheet, which re-runs the
+  setup wizard — tap **Skip** and nothing is touched.
 - <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** — The bottom navigation bar carries four items — Posts,
   Actions, Explore and Inbox — and Sync offers a choice about one of them, *Show actions*, kept
   in Experimental and off by default. This replaces that with five rows under
