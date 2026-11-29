@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.api.redditCredentialsPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -46,7 +47,7 @@ val reportReasonsPatch = bytecodePatch(
 ) {
     category("5. Interface")
 
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, redditCredentialsPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

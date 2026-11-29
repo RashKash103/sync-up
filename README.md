@@ -120,7 +120,7 @@ service being asked.
 - <a name="spoof-client"></a>**Spoof client** — Replaces Sync's revoked OAuth credentials with your own client ID,
   redirect URI, and user agent. Nothing else works without this. See
   [Getting started](#-getting-started). Its `Imgur client ID` option is separate and optional;
-  see [Uploading pictures to Imgur](#uploading-pictures-to-imgur). All four are optional and can
+  see [Uploading pictures](#uploading-pictures). All four are optional and can
   also be set in the app, under Settings > Everything else > Sync Up client, which means a copy can
   be patched with none of them given and told afterwards — useful where whatever does the
   patching has no credentials of its own. Each row says whether it is reading what you typed or
@@ -261,6 +261,25 @@ service being asked.
   video was to occupy, which needs no YouTube app, no API key, and no service. The one thing
   deliberately not reproduced is Sync turning its link handling off, since that setting is how
   the reader asked for YouTube to open in the app in the first place.
+- <a name="post-a-picture-to-reddit"></a>**Post a picture to Reddit** — Sync uploads a picture to Imgur and posts the address as a
+  link. Its Imgur key is shared by every copy of the app and has been spent, so the upload fails
+  and nothing can be posted without registering a key of your own. Reddit hosts pictures itself
+  and the account is already signed in, so this uploads there instead: a lease from
+  `api/media/asset.json`, the picture to the bucket it names, and the address it lands at.
+
+  Two things then have to be corrected, and the second is the one that is not obvious. Reddit
+  **holds** an uploaded picture rather than publishing it — the `i.redd.it` address a finished
+  post carries answers 404 until a post claims it, measured straight after an upload — so the
+  submission has to say `kind=image` rather than `kind=link`, which tells Reddit to fetch the
+  picture out of the bucket and publish it under the post. Reddit then answers not with the post
+  but with a websocket to wait on while it processes the picture, so that is waited on, for up to
+  thirty seconds, and the post it names is what Sync is handed. Where it fails or says nothing in
+  time, Sync is told the post did not happen rather than being handed one that is not there.
+
+  **Putting a picture into a comment or into the body of a post is left to Imgur**, deliberately.
+  Reddit takes one, but only as rich text rather than as the markdown Sync writes, and an address
+  that reads perfectly and resolves to nothing would be worse than the app's own failure. See
+  [Uploading pictures](#uploading-pictures).
 - <a name="repair-a-gallery-reddit-says-has-failed"></a>**Repair a gallery Reddit says has failed** — Reddit answers some galleries with nothing
   but `{"status":"failed"}` for every picture: no address, no size, no preview. Sync does not
   treat that as an error — it writes an empty address for the picture and carries on — so the
@@ -707,7 +726,7 @@ service being asked.
      https://www.reddit.com/prefs/apps/ match exactly.
 5. Once patching is complete, install the app and set it up as usual.
 
-### Uploading pictures to Imgur
+### Uploading pictures
 
 Attaching a picture to a post or a comment uploads it to Imgur, and Sync identifies itself with
 a client ID shared by every copy of the app. That ID has long since spent its daily allowance —
@@ -715,14 +734,24 @@ Imgur answers an upload with `x-ratelimit-clientremaining: 0` — so the upload 
 says *Failed to upload image*. Everything else about Imgur, including viewing and opening links,
 is unaffected.
 
-Registering your own is free, takes a minute, and gives you the full allowance to yourself:
+**Making a picture post needs no key at all.** `Post a picture to Reddit` uploads it to Reddit,
+which hosts pictures itself, using the account you are already signed in with. The post ends up
+on `i.redd.it` exactly as one made in Reddit's own app does.
+
+**Putting a picture inside a comment or inside the body of a post still goes to Imgur**, and
+still needs a key. Reddit will hold an uploaded picture but does not publish it until a post
+claims it, so there is no address to write into a comment; doing it Reddit's way means sending
+the comment as rich text instead of as markdown, which Sync does not do.
+
+Registering your own Imgur ID is free, takes a minute, and gives you the full allowance to
+yourself:
 
 1. Go to https://api.imgur.com/oauth2/addclient while signed in to Imgur.
 2. Pick any name, and choose **OAuth 2 authorization without a callback URL**.
 3. Copy the **Client ID** — fifteen hex characters, no secret needed.
 4. Put it in the `Imgur client ID` option of the `Spoof client` patch and repatch.
 
-Left alone, the option keeps Sync's own ID and uploading keeps failing. No working ID is shipped
+Left alone, the option keeps Sync's own ID and uploading into text keeps failing. No working ID is shipped
 in the bundle, for the same reason the Reddit one is not: a shared credential is scraped and
 revoked, and then it works for nobody.
 

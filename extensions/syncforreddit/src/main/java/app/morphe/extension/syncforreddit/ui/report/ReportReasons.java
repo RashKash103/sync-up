@@ -224,7 +224,9 @@ public final class ReportReasons {
     }
 
     private static boolean post(String subreddit, String thing, String field, String words) {
-        String credentials = RedditCredentials.authorization();
+        // As the reader, not as the app: a report is a write, and the header an interceptor
+        // scrapes off the wire names the client rather than the account.
+        String credentials = RedditCredentials.asTheReader();
         if (credentials == null) {
             Logger.printInfo(() -> "report: nothing to ask Reddit with");
             return false;

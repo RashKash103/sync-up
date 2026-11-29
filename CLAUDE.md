@@ -764,6 +764,49 @@ Glide is `Lcom/bumptech/glide/b;` — the package survives, the members do not. 
 count: throwing every picture away because somebody changed whether an address is handed out when
 sharing would cost a reader everything they have for nothing.
 
+**Reddit holds an uploaded picture rather than publishing it.** `api/media/asset.json` hands
+back a lease — `args.action` naming an S3 bucket with no scheme, `args.fields` to send back
+verbatim and in order, and `asset.asset_id` — and a multipart POST of those fields plus the file
+answers **201**. The key and the asset id are the same string. What is *not* true is that the
+picture is then available: `i.redd.it/<asset_id>.<ext>` is the shape a finished post really does
+carry, and measured straight after an upload from the app it answers **404**, with
+`preview.redd.it` answering 403, and goes on doing so however long one waits. The object is
+`acl: private` until a submission claims it.
+
+So an upload is only worth anything where something is being made in the same breath. **A
+picture post works**: `api/submit` with `kind=image` and the S3 address, which is what
+`SubmitPicturePatch` rewrites Sync's `kind=link` into. **Putting one into a comment or a body
+does not**, short of sending the text as `richtext_json` — `![img](<asset id>)` through
+`api/convert_rte_body_format` — which also changes the shape of what Reddit answers a comment
+with. That half is left to Imgur.
+
+**An image submission does not answer with the post.** Sync reads `json.data.id` and raises a
+parse error without it; Reddit answers `kind=image` with `json.data.websocket_url` instead,
+because the picture has to be processed first. The socket sends
+`{"type":"success","payload":{"redirect":"…/comments/<id>/…"}}` within a few seconds — measured
+at about six — and the answer is rewritten into the shape Sync reads. Cancelling the socket after
+it has said its piece raises `SocketException: Socket is closed` through `onFailure`, which is
+noise rather than a failure. okhttp's `WebSocketListener` can be subclassed safely as long as
+only the `String` form of `onMessage` is overridden: the binary one is declared in terms of a
+class okio is in the app under another name for.
+
+**The two uploads go through one method and only one of them can be answered.**
+`UploadManager.a(Context, Uri, Response$Listener, Response$ErrorListener)` (`Lu8/d;->a`) is the
+single entry point, used by `SubmitFragment` for a picture post and by
+`UploadImageDialogFragment` for an address to write into some text. Nothing at that method says
+which, so the submit screen is made to say so — a no-argument call injected immediately in front
+of its own invocation, read and cleared where the upload is taken.
+
+**What an interceptor can scrape off the wire is `Basic <client id>`, not the account's token.**
+Reddit answers a *read* with it, so the subreddit banner fetches perfectly and nothing looks
+wrong, and it is easy to conclude the header is good for anything. A *write* as the account is
+refused, because it names the app rather than the reader. The token is written down in plain form
+in exactly one place — `Lcom/laurencedawson/reddit_sync/singleton/a;->e(String)HashMap`, a public
+static whose one parameter is the token and which builds `Authorization: bearer <token>` (note
+the lower case and the trailing space). `redditCredentialsPatch` takes it from there, and
+`RedditCredentials.asTheReader()` is what anything writing must use; `authorization()` falls back
+to the scraped header and is for reads only.
+
 **A poll is in the API in full, and casting a vote is not.** `poll_data` sits on the post beside
 everything else — `options` with an `id`, `text` and `vote_count` each, `total_vote_count`,
 `user_selection` and `voting_end_timestamp` in milliseconds — and the whole of Sync holds no such

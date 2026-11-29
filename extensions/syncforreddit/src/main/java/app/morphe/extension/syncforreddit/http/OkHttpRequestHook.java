@@ -12,6 +12,7 @@ import app.morphe.extension.syncforreddit.http.comments.FixMoreCommentsPatch;
 import app.morphe.extension.syncforreddit.http.comments.PlayCommentVideoPatch;
 import app.morphe.extension.syncforreddit.http.imgur.FixImgurProxyPatch;
 import app.morphe.extension.syncforreddit.http.posts.FixPostLookupPatch;
+import app.morphe.extension.syncforreddit.http.submit.SubmitPicturePatch;
 import app.morphe.extension.syncforreddit.http.posts.TappableLinksPatch;
 import app.morphe.extension.syncforreddit.http.posts.WebsitePreviewImagePatch;
 import app.morphe.extension.syncforreddit.redirects.imgur.ImgurUnblock;
@@ -170,6 +171,7 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // exactly as the response it stands in for would have been.
         interceptors.add(new FixPostLookupPatch());
         interceptors.add(new FixMoreCommentsPatch());
+        interceptors.add(new SubmitPicturePatch());
         return interceptors;
     }
 
