@@ -855,6 +855,61 @@ So accepting a moderator invite answers **403** — measured — and new modmail
 have the reader sign in again; legacy modmail under `privatemessages`, which is what Sync already
 reads, is the only part that works as shipped.
 
+**Google Lens cannot be reached with an address, and `lens.google` is the trap.** Sync's image
+search button asks a retired endpoint; `fixImageSearchPatch` sends it to
+`lens.google.com/uploadbyurl?url=`, which answers a 303 on to the real results — in a browser.
+Making it open Google's own Lens instead looks like a one-line change, because the host the
+Google app lists under *Open by default* is **`lens.google`**, with no `.com`. It is not.
+
+Two measurements. The Google app auto-verifies `lens.google` for the literal paths `/aboutlens`
+and `/trylens` **only**, so `/uploadbyurl` matches no filter however the intent is built — naming
+the package merely turns it into an `ActivityNotFoundException`. And on a device, both of those
+paths opened a browser anyway, following a 301 to `search.google/ways-to-search/lens/`, a page
+*about* Lens carrying no result. So `lens.google` must never be handed to a browser, and handing
+it to the app gains nothing. A patch doing this was written, shipped to a device, and dropped.
+
+**Lens is only ever entered with a picture, and only through the share sheet's own door.** Two
+of the three ways in are dead ends, and both look plausible enough to be tried again:
+
+- `com.google.android.apps.photos.SEARCH_IMAGE` over `image/jpeg|png|heic` is declared by the
+  Google app and reads like the obvious answer. It is not. The app **accepts the intent, returns
+  cleanly, shows nothing and leaves no task behind** — measured on a device across png, jpg and
+  jpeg, with the picture offered as a data uri, as `EXTRA_STREAM` and as `ClipData`, so the
+  payload was never the question. It is named for Photos and appears to be honoured only for
+  Google's own callers.
+- An address reaches nothing at all; see the note above.
+
+What works is an ordinary **`ACTION_SEND`** of the picture — what the share sheet offers, where it
+reads as *Search image*. `NativeLens` sends exactly what the sheet sends: the picture as
+`EXTRA_STREAM` and the same uri as `ClipData`, which is what carries the read grant across.
+Measured: `LensShareEntryPointActivity` starts and goes on to start `LensActivity` itself, which
+the `SEARCH_IMAGE` route never did.
+
+**The Google app has more than one share handler for a picture** — Lens, and *Save to Google* —
+so naming the package alone leaves the reader choosing between them. The Lens one is picked out
+by having `lens` in its class name, **discovered at runtime and never written down**: Google can
+rename the class freely, and what would have to change to break it is Lens moving out of a
+package called `lens`, which falls back to the browser rather than failing.
+
+Three things about getting the picture there, none of which needed a manifest change:
+
+- **The app's own `FileProvider` publishes `external-cache-path`**, so anything written into
+  `getExternalCacheDir()` can be handed over as a content uri with a read grant.
+- **`FileProvider.getUriForFile` cannot be called.** Sync declares the provider and never calls
+  the helper, so R8 stripped the static: reaching for it throws `NoSuchMethodError` at runtime,
+  after the picture has already been fetched. The uri is built by hand instead.
+- **`provider_paths.xml` gives two roots the same name**, `external_files` — one
+  `external-cache-path` and one `external-path` — so which root that name resolves to depends on
+  load order. Rather than reason about it, each candidate uri is opened through the resolver
+  before being offered; the external-storage form is the one that answers.
+
+No `<queries>` entry of ours is needed: Sync already declares one for `VIEW` over `https`, which
+the Google app matches many times over, so it is visible for both querying and starting. Lint
+asks for one anyway, and that warning is suppressed where it is raised. Whether Lens is there at
+all is asked **before** the fetch, so a reader without it waits for the browser rather than for a
+download they will not use. The browser route stays as the fallback for a gif, a webp, an address
+with no ending, or a device with no Lens.
+
 ### What asks about Sync Ultra, and what must not be answered
 
 `Luc/b;->j()` — whether the copy is paid for — is asked at **43 call sites**, and
