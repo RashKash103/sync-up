@@ -976,8 +976,24 @@ subscription.
 quick action is offered) and `PostMoreBottomSheetFragment.o2` (the `mTranslate` row on a post)
 are both handled by `translatePatch`, which replaces Sync's translating rather than unlocking it.
 
+**Storing a thing and drawing it are two different gates, and the second is easy to miss.**
+`Ld8/z;->r(String)` — *does this user have a paint?* — is what `Lq8/e;` asks before it lays the
+colour over a name, and it carries the same three questions. Unlocking only the menu entry
+therefore gives a reader a colour picker that says *Painted!* and changes nothing, which is how
+it was reported. `Ld8/z;->m(String)`, which hands back the colour, is not gated at all, so `r`
+is the whole of it. **That one also punishes the wrong answer**: where the flag answers yes and
+the token is not a developer's, it calls `clear()` on the paint map before returning, so every
+colour the reader has chosen is thrown away. Anything else that is stored locally wants the same
+check — find who *reads* it, not only who writes it.
+
+**Two on the tag manager must never be answered.** `Ld8/m;->r()` and `->s()` look like gates and
+are not: they choose *which key* tags are stored under, `###USER_TAG_ULTRA###`/`user_tags_ultra`
+against `###USER_TAG###`/`user_tags`. Answering them moves the store and orphans every tag the
+reader already has.
+
 **Correctly left gated** because they need servers that no longer answer: `UltraGrabPaintsJob.m`,
-`UltraGrabTagsJob.m`, `Ld8/m;` and `Ld8/z;` (the tag and paint managers), `Lja/e;` and `Lka/e;`
+`UltraGrabTagsJob.m`, the cloud halves of the tag and paint managers (`Ld8/m;->y`, `->G`, `->m`,
+and `Ld8/z;->u`, `->B`), `Lja/e;` and `Lka/e;`
 (the manage sheets), `Lpa/q;` (cloud backup), and `ProfileChipGroup.y`, which is the *paint* chip
 on a profile toolbar. What `Lt9/s;->A4` unlocks is the **`Paint user`** entry in a comment's menu,
 which `Ld8/z;` writes into the per-account settings under `user_paint_ultra` and so works on the

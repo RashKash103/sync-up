@@ -71,6 +71,16 @@ private val KEPT_BACK_FROM_EVERYONE = listOf(
     // unconditionally a few instructions earlier, with only its wording ("Remove tag") turning
     // on whether a tag is already set. Tagging was never behind the subscription at all.
     "Lt9/s;" to "A4",
+    // And whether a user *has* a paint, which is what decides it is drawn. Without this the
+    // colour is chosen, stored and never shown: `Lq8/e;` asks this before it lays the span
+    // over the name, so painting answers "Painted!" and nothing changes.
+    //
+    // **This one bites back if it is answered the wrong way round.** Where the flag answers
+    // yes and the stored purchase token is not a developer's, the method does not merely say
+    // no — it calls `clear()` on the whole paint map first, so every colour the reader has
+    // chosen is thrown away. Answering the flag *no*, which is what `no()` is for, jumps past
+    // the clear to the local lookup.
+    "Ld8/z;" to "r",
 )
 
 /**
