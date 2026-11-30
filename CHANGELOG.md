@@ -1,3 +1,21 @@
+## [1.17.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* Draw a user's paint, not merely store it ([b40a928](https://github.com/RashKash103/sync-up/commit/b40a928485d346f3f69fba62a95858d5a10d9134))
+* Fill the report's area, which a dropdown could never be ([46dd958](https://github.com/RashKash103/sync-up/commit/46dd958be9de4b88639f0d13ea61693042477c4b))
+* Open the report in a browser rather than in GitHub's app ([2d83c23](https://github.com/RashKash103/sync-up/commit/2d83c236d7db96a2ced1d300d503b943e3ea9723))
+* Show the two Ultra features that were unlocked and still hidden ([b1242ea](https://github.com/RashKash103/sync-up/commit/b1242ea5bcd9cc446e8eabbff6fdcb99dbe6c5f5))
+
+### ✨ New Features
+
+* Ask in Sync's own box rather than a dialog of ours ([da5ca23](https://github.com/RashKash103/sync-up/commit/da5ca23ffcdbe5f3a812df5aaeb1a92647cd1a0c))
+* Let the bundle offer actions of its own beside Sync's ([7ec3f47](https://github.com/RashKash103/sync-up/commit/7ec3f479af2f8803546681f6597b0ed6df048e88))
+* Offer the list that fits the post, and a way to hide the rows ([4c01c1f](https://github.com/RashKash103/sync-up/commit/4c01c1f004678798cd1afdd6fca068607de1247a))
+* Report a problem from a comment's menu and a subreddit's ([b377e76](https://github.com/RashKash103/sync-up/commit/b377e767a3df53ffda89e28bd448df2249bb4a33))
+* Report a problem from the settings as well as a post ([92a38b7](https://github.com/RashKash103/sync-up/commit/92a38b71174aeebb877ecf997e143ef393ce589d))
+* Report a Sync problem from where it happened ([25dbee8](https://github.com/RashKash103/sync-up/commit/25dbee88d5f907a045f79089e6891e4070116e21))
+
 ## [1.17.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-11-30)
 
 ### 🐛 Bug Fixes
