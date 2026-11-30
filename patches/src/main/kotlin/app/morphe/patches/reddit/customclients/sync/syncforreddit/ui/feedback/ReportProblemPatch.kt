@@ -27,7 +27,8 @@ private const val CHOSE_METHOD = "chose(Ljava/lang/String;)Z"
 
 private const val TITLE_METHOD = "titleWhileOurs()Ljava/lang/String;"
 
-private const val ADD_ROW_METHOD = "addToPostMenu(Landroid/view/View;Ljava/lang/String;)V"
+private const val ADD_ROW_METHOD =
+    "addToPostMenu(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;)V"
 
 private const val SETTINGS_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/syncforreddit/ui/feedback/ProblemSettings;"
@@ -46,6 +47,15 @@ private const val SETTINGS_ROW_KEY = "sync_up_report_problem"
 
 private const val SYNC_PREFERENCE =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference"
+
+private const val CHECK_BOX =
+    "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference"
+
+/** Whether the row appears in the menus. The settings row is always there, so it can be undone. */
+internal const val IN_MENUS_KEY = "sync_up_report_in_menus"
+
+/** A real vector that follows the theme, rather than one the shrinker left as a stub. */
+private const val ROW_ICON = "@drawable/outline_report_24"
 
 private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 
@@ -79,9 +89,25 @@ internal val reportProblemSettingsPatch = resourcePatch(
             )
             // Hidden until the extension has given it something to do, so a build where the
             // bytecode half did not apply shows no row rather than one that does nothing.
+            row.setAttributeNS(ANDROID_NAMESPACE, "android:icon", ROW_ICON)
             row.setAttribute("app:isPreferenceVisible", "false")
 
+            // Whether the menus carry it. Hidden with the row above, and never hidden on its
+            // own: the settings row has to stay reachable or there is no way to turn the menu
+            // rows back on.
+            val inMenus = document.createElement(CHECK_BOX)
+            inMenus.setAttributeNS(ANDROID_NAMESPACE, "android:key", IN_MENUS_KEY)
+            inMenus.setAttributeNS(ANDROID_NAMESPACE, "android:title", "Show it in menus")
+            inMenus.setAttributeNS(
+                ANDROID_NAMESPACE,
+                "android:summary",
+                "Offer the report row where a problem happens, not only here",
+            )
+            inMenus.setAttributeNS(ANDROID_NAMESPACE, "android:defaultValue", "true")
+            inMenus.setAttribute("app:isPreferenceVisible", "false")
+
             last.parentNode.insertBefore(row, last.nextSibling)
+            last.parentNode.insertBefore(inMenus, row.nextSibling)
         }
     }
 }
@@ -93,6 +119,9 @@ private const val SHEET_CLASS =
 
 /** The post's own id, which is what a link back to it is built from. */
 private const val POST_ID_METHOD = "U"
+
+/** What the post points at, which is how the list offered is chosen. */
+private const val POST_URL_METHOD = "e1"
 
 /**
  * What a tapped row says, which is how one of ours is told from one of Sync's.
@@ -173,7 +202,10 @@ val reportProblemPatch = bytecodePatch(
                     iget-object        v0, p0, $SHEET_CLASS->P0:$POST_MODEL
                     invoke-virtual     { v0 }, $POST_MODEL->$POST_ID_METHOD()Ljava/lang/String;
                     move-result-object v0
-                    invoke-static      { p1, v0 }, $ROWS_CLASS_DESCRIPTOR->$ADD_ROW_METHOD
+                    iget-object        v1, p0, $SHEET_CLASS->P0:$POST_MODEL
+                    invoke-virtual     { v1 }, $POST_MODEL->$POST_URL_METHOD()Ljava/lang/String;
+                    move-result-object v1
+                    invoke-static      { p1, v0, v1 }, $ROWS_CLASS_DESCRIPTOR->$ADD_ROW_METHOD
                 """,
             )
         }

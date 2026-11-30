@@ -26,6 +26,9 @@ public final class ProblemSettings {
     /** What the row is called in `cat_root.xml`, and the only place it is looked up by. */
     private static final String KEY = "sync_up_report_problem";
 
+    /** The toggle beside it, shown with it and never on its own. */
+    private static final String IN_MENUS = "sync_up_report_in_menus";
+
     private ProblemSettings() {}
 
     /** Called as a settings screen finishes loading its rows, whichever screen that is. */
@@ -37,6 +40,10 @@ public final class ProblemSettings {
                 return;
             }
             row.H0(true);
+            Preference inMenus = screen.y(IN_MENUS);
+            if (inMenus != null) {
+                inMenus.H0(true);
+            }
             row.A0(tapped -> {
                 Activity where = activityOf(tapped.k());
                 if (where != null) {
