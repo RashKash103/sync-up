@@ -12,7 +12,6 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.widget.Toast;
 
 import android.os.Environment;
 
@@ -84,14 +83,6 @@ public final class NativeLens {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    /** <b>Temporary, out before release.</b> Names the stage that sent this to the browser. */
-    private static final boolean SAYING_WHY = true;
-
-    private static void say(Context context, String what) {
-        if (SAYING_WHY && context != null) {
-            Toast.makeText(context, what, Toast.LENGTH_LONG).show();
-        }
-    }
 
 
     private NativeLens() {}
@@ -111,7 +102,6 @@ public final class NativeLens {
         final String kind = kindOf(address);
         if (context == null || kind == null) {
             Logger.printDebug(() -> "lens: not a kind Lens takes, leaving it to the browser");
-            say(context, "Lens: not a kind it takes — " + address);
             otherwise.open();
             return;
         }
@@ -120,25 +110,15 @@ public final class NativeLens {
         final ComponentName lens = lensIn(context, kind);
         if (lens == null) {
             Logger.printDebug(() -> "lens: no Lens here, leaving it to the browser");
-            say(context, "Lens: no Lens share handler visible in the Google app");
             otherwise.open();
             return;
         }
         FETCHING.execute(() -> {
             final Uri held = fetched(context, address, kind);
             MAIN.post(() -> {
-                if (held == null) {
-                    say(context, "Lens: could not publish the picture — provider "
-                            + providerIn(context));
+                if (held == null || !handedOver(context, held, kind, lens)) {
                     otherwise.open();
-                    return;
                 }
-                if (!handedOver(context, held, kind, lens)) {
-                    say(context, "Lens: " + lens.getClassName() + " refused it");
-                    otherwise.open();
-                    return;
-                }
-                say(context, "Lens: handed to " + lens.getClassName());
             });
         });
     }
