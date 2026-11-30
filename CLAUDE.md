@@ -1788,6 +1788,35 @@ instruction. Inject just after it, guarded on `instance-of` against the sheet wa
 this is the base of every selection sheet there is — including the one our own list is drawn in,
 where a *Report a Sync problem* entry inside the list of things to report would be absurd.
 
+**A sheet of ours can be one of Sync's own, because the helper builds it reflectively.**
+`s9.g.e(Class, manager, Bundle)` tags a sheet by `Class.getSimpleName()`, builds it with
+**`Class.newInstance()`**, casts it to `Ls9/f;`, sets the arguments and shows it — so it reaches
+any public class with a public no-argument constructor, an extension class included. Nothing has
+to be injected to put one up.
+
+The one worth subclassing is `AbstractInputDialogBottomSheet`, Sync's panel for typing a single
+thing in: a heading, a labelled field and a button. Sync's own *Report* box (`Lt9/y1;`) is
+nothing more than a subclass of it overriding four members, which is the whole contract —
+`getTitle()` the heading, `b()` the button, `c()` the field's label, and `F4(String)` called with
+what was typed. The first three are abstract on `Lv9/b;`, so a subclass must supply all three.
+`Ls9/f;->V3()` reads back the string the sheet was shown with, and `x3()` closes it. That is how
+*Describe it myself…* stopped being an `AlertDialog` with a bare `EditText`: the panel, the
+field, the button and the keyboard behaviour are the app's, which also sidesteps the
+`IME_FLAG_NO_EXTRACT_UI` and `ScrollView` problems a dialog of ours has to solve for itself.
+
+Two things that are load bearing rather than stylistic. **The class must stay public with a
+public no-argument constructor**, since `newInstance()` needs both and androidx rebuilds a
+fragment from its class name after the process has been away; `reportProblemPatch` checks the
+access flags of both rather than leaving it to fail on a device. And **what the sheet is about
+belongs in its arguments, not in a static of ours** — the arguments survive that rebuild and a
+static does not. `s9.g.g(Class, manager, String)` is the convenient form, and it throws
+`RuntimeException("Missing post ID: ")` on an empty string, so whatever leads has to be
+non-empty.
+
+**Show it on the manager of the activity being looked at**, found by shape the same way, rather
+than on the last manager Sync happened to hand over: that one may belong to an activity which is
+still alive but behind this one, and a sheet shown on it is a sheet nobody can see.
+
 **A sheet's activity is found by shape.** It is a fragment, and androidx's accessors are renamed
 with everything else, so what is asked for is a public method taking nothing and answering an
 `Activity` subclass — tried in turn, since some of them throw where the fragment is not
