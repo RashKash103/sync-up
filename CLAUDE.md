@@ -1850,6 +1850,15 @@ list. No `<queries>` entry is needed, since Sync already declares one for `VIEW`
 **Templates are served from the default branch only**, so a form that exists on `dev` and not on
 `main` is not found at all and every field is dropped even in a browser. That is a second,
 independent way for the same symptom to appear, and the two look identical from the device.
+Editing the template therefore means writing it on `main` as well as on `dev`, byte for byte, or
+the next stable merge is an add/add conflict.
+
+**Only an `input` or a `textarea` can be filled from the address.** A `dropdown` and a
+`checkboxes` are both ignored — the option's own words and its index alike — so a dropdown in a
+form the app fills in arrives blank every time, which reads as the one field the app forgot
+rather than as a thing GitHub does not do. `Area` was a dropdown and is a text field for exactly
+this reason. Note that `labels=` is no way round it either: it is honoured only for somebody with
+triage rights on the repository, which a reporter filing a bug does not have.
 
 **A url is nowhere near long enough to worry about**, because the template splits the body into
 fields: a real report measured **449 characters**. The only unbounded part is what a reader types,
