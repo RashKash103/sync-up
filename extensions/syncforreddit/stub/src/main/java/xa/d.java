@@ -22,6 +22,15 @@ public abstract class d {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /**
+     * @return Where this comment or post lives under <code>reddit.com</code>, with its leading
+     *         slash. Sync builds the address a comment is shared by out of exactly this, as
+     *         <code>"https://www.reddit.com"</code> and then this.
+     */
+    public String u0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** The Reddit id of this comment or post, without its type prefix. */
     public String U() {
         throw new UnsupportedOperationException("Stub");

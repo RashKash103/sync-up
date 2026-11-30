@@ -582,6 +582,16 @@ service being asked.
     screen where a stray drag would be unwelcome.
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
+- <a name="report-a-sync-problem"></a>**Report a Sync problem** — Adds a way to report something
+  wrong with Sync, or with the patches, from where it went wrong. A post's menu, a comment's
+  menu, a subreddit's menu, and a row at the bottom of *Settings* each offer the handful of
+  things that commonly go wrong in that place, or a box to describe anything else. The answer
+  opens a prepared GitHub issue with the build, the device, and a link to what you were looking
+  at already filled in; a GitHub account is needed to post it, and the app says so before it
+  sends you there. Nothing about your account is ever included — not its name, not the client ID,
+  and not a PIN or the salt beside it. It can also be added to the floating button or the bottom
+  bar as an action of its own. *Show it in menus* turns the menu rows off and leaves the settings
+  row, so there is always a way back.
 
 #### Text
 

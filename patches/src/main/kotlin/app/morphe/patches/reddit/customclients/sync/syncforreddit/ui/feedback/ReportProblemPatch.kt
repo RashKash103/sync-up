@@ -31,6 +31,14 @@ private const val TITLE_METHOD = "titleWhileOurs()Ljava/lang/String;"
 private const val ADD_ROW_METHOD =
     "addToPostMenu(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;)V"
 
+private const val MENU_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/feedback/ProblemMenu;"
+
+private const val ADD_SHEET_ROW_METHOD =
+    "addToSheet(Ljava/lang/Object;Ljava/lang/String;)V"
+
+private const val SHEET_TAPPED_METHOD = "tapped(Ljava/lang/Object;Ljava/lang/Object;)Z"
+
 private const val SETTINGS_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/syncforreddit/ui/feedback/ProblemSettings;"
 
@@ -240,6 +248,77 @@ val reportProblemPatch = bytecodePatch(
                 """,
                 ExternalLabel("sync", getInstruction(0)),
             )
+        }
+
+        // Sync's list menus, which are lists rather than layouts: the entry is registered
+        // the way Sync registers its own and the tap comes back as the entry object. Each is
+        // paired with the list of problems that belongs where it is opened from.
+        val menus = mapOf(
+            commentMenuBuiltFingerprint.originalClassDef.type to "COMMENTS",
+            subredditMenuFingerprint.originalClassDef.type to "FEED",
+        )
+
+        sheetBuiltFingerprint.method.apply {
+            // The last thing a sheet does is ask itself for its entries, so just after that
+            // call is where ours is appended. Found by shape: the sheet calls several methods
+            // of its own here, and the ones taking nothing and answering nothing are the two
+            // that lay it out, of which the entries are the last.
+            val built = implementation!!.instructions.withIndex()
+                .filter { (_, instruction) ->
+                    instruction.getReference<MethodReference>()?.let { reference ->
+                        reference.definingClass == SELECTION_SHEET_CLASS &&
+                                reference.parameterTypes.isEmpty() &&
+                                reference.returnType == "V"
+                    } == true
+                }
+                .map { (index, _) -> index }
+            if (built.isEmpty()) {
+                throw PatchException("A sheet never asks itself for its entries")
+            }
+            val sheet = implementation!!.registerCount - parameters.size - 1
+
+            // Guarded on the class, because this is the base of every selection sheet there is
+            // — the one this bundle's own list is drawn in among them, where a *Report a Sync
+            // problem* entry inside the list of things to report would be absurd.
+            menus.entries.forEachIndexed { which, (menu, area) ->
+                val after = built.last() + 1
+                addInstructionsWithLabels(
+                    after,
+                    """
+                        instance-of v0, v$sheet, $menu
+                        if-eqz v0, :not_this_menu$which
+                        const-string v0, "$area"
+                        invoke-static { v$sheet, v0 }, $MENU_CLASS_DESCRIPTOR->$ADD_SHEET_ROW_METHOD
+                    """,
+                    ExternalLabel("not_this_menu$which", getInstruction(after)),
+                )
+            }
+        }
+
+        // And the tap. `Translate posts and comments` hooks the comment menu's own at the top
+        // as well; whichever lands second is asked first, and each declines an entry that is
+        // not its own.
+        menus.keys.forEach { menu ->
+            Fingerprint(
+                definingClass = menu,
+                name = "r0",
+                parameters = listOf(SELECTION_OPTION_CLASS),
+                returnType = "V",
+            ).method.apply {
+                if (implementation!!.registerCount < 3) {
+                    throw PatchException("$menu answers a tap with no register to borrow")
+                }
+                addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static { p0, p1 }, $MENU_CLASS_DESCRIPTOR->$SHEET_TAPPED_METHOD
+                        move-result v0
+                        if-eqz v0, :sync
+                        return-void
+                    """,
+                    ExternalLabel("sync", getInstruction(0)),
+                )
+            }
         }
 
         // The settings row, readied as a screen finishes loading its rows. Every screen comes
