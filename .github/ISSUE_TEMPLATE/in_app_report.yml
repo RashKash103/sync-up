@@ -12,18 +12,16 @@ body:
         Before posting, have a quick look for an
         [existing report](https://github.com/RashKash103/sync-up/issues?q=label%3A%22Bug+report%22).
 
-  - type: dropdown
+  # A text field rather than a dropdown, deliberately: GitHub fills a form's fields from the
+  # address, and that works for an input or a textarea and not for a dropdown or a checkbox. A
+  # dropdown here was simply left empty by every report the app opened.
+  - type: input
     id: area
     attributes:
       label: Area
-      options:
-        - Pictures
-        - Video
-        - Posts
-        - Comments
-        - Feed
-        - The app itself
-        - Not sure
+      description: >-
+        Filled in by the app. One of Pictures, Video, Posts, Comments, Feed, or the app itself.
+      placeholder: The app itself
     validations:
       required: true
 
