@@ -14,6 +14,7 @@ import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.shar
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.actions.syncUpActionsPatch
 import app.morphe.patcher.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PROBLEMS_CLASS_DESCRIPTOR =
@@ -38,6 +39,17 @@ private const val ADD_SHEET_ROW_METHOD =
     "addToSheet(Ljava/lang/Object;Ljava/lang/String;)V"
 
 private const val SHEET_TAPPED_METHOD = "tapped(Ljava/lang/Object;Ljava/lang/Object;)Z"
+
+/**
+ * The sheet a problem is described in, which is a subclass of Sync's own input sheet.
+ *
+ * <p>Nothing is injected to reach it: Sync's sheet helper builds it with
+ * `Class.newInstance()`, and androidx rebuilds it from its class name after the process has
+ * been away. Both of those need it public with a public no-argument constructor, and neither
+ * fails until a reader taps the row — so it is checked below instead.
+ */
+private const val INPUT_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/feedback/ProblemInput;"
 
 private const val SETTINGS_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/syncforreddit/ui/feedback/ProblemSettings;"
@@ -176,6 +188,23 @@ val reportProblemPatch = bytecodePatch(
     compatibleWith(*SyncForRedditCompatible)
 
     execute {
+        // Sync builds this one itself, by Class.newInstance() out of its sheet helper, so it
+        // has to be public and so does its constructor. A package-private class or a missing
+        // no-argument constructor throws on a device the first time the row is tapped, and
+        // nothing earlier says a word about it.
+        classDefByOrNull(INPUT_CLASS_DESCRIPTOR)?.let { sheet ->
+            if (sheet.accessFlags and AccessFlags.PUBLIC.value == 0) {
+                throw PatchException("$INPUT_CLASS_DESCRIPTOR is not public, so Sync cannot build it")
+            }
+            val builds = sheet.methods.firstOrNull { it.name == "<init>" && it.parameters.isEmpty() }
+                ?: throw PatchException("$INPUT_CLASS_DESCRIPTOR has no no-argument constructor")
+            if (builds.accessFlags and AccessFlags.PUBLIC.value == 0) {
+                throw PatchException(
+                    "$INPUT_CLASS_DESCRIPTOR's constructor is not public, so newInstance fails",
+                )
+            }
+        } ?: throw PatchException("$INPUT_CLASS_DESCRIPTOR is not in the app to be shown")
+
         // Every sheet in the app is opened through one helper, and each of those calls is handed
         // a fragment manager. Ours needs one and cannot ask for it — androidx's own accessors
         // are renamed with everything else — so the last one Sync used is remembered instead.

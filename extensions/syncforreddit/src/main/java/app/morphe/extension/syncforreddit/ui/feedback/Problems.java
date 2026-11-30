@@ -254,8 +254,26 @@ public final class Problems {
         return true;
     }
 
-    /** A box for anything the list does not cover. */
+    /**
+     * A box for anything the list does not cover.
+     *
+     * <p>Sync's own sheet where there is one to show it with, which is the same panel its
+     * <i>Report</i> box uses, so what a reader meets is the app's own and not ours. A plain
+     * dialog is kept for the one place there is no sheet to be had: a settings screen, which
+     * Sync has never shown a sheet from.
+     */
     private static void inTheirOwnWords(Activity where, Area area) {
+        // The screen being looked at, not the last one Sync happened to show a sheet from: a
+        // remembered manager may belong to an activity that is still alive but behind this one,
+        // and a sheet shown on that is a sheet nobody can see.
+        FragmentManager manager = managerOf(where);
+        if (manager == null) {
+            manager = manager();
+        }
+        if (manager != null) {
+            ProblemInput.show(manager, area, about);
+            return;
+        }
         final EditText typing = new EditText(where);
         typing.setHint("What went wrong?");
         typing.setFilters(new InputFilter[]{new InputFilter.LengthFilter(AT_MOST)});
@@ -270,6 +288,88 @@ public final class Problems {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    /**
+     * What the sheet above answers with, once the reader has typed it.
+     *
+     * <p>The link is carried back in rather than read from a field, because the sheet may well
+     * have outlived the statics: it travels in the sheet's own arguments.
+     */
+    static void inTheirOwnWords(Activity where, Area area, @Nullable String link, String typed) {
+        if (where == null || area == null || typed == null) {
+            return;
+        }
+        String said = typed.trim();
+        if (said.isEmpty()) {
+            return;
+        }
+        // Cut to the same length the dialog's own field is limited to, so that neither way in
+        // can build a url the other could not.
+        if (said.length() > AT_MOST) {
+            said = said.substring(0, AT_MOST);
+        }
+        about = link;
+        confirm(where, area, said);
+    }
+
+    /**
+     * @return The fragment manager of the activity being looked at, or null where it has none.
+     *
+     *         <p>Found by shape for the same reason as the activity above: the accessor is
+     *         androidx's and is renamed with everything else. A public method taking nothing and
+     *         answering a {@link FragmentManager} is the support one — the framework's own
+     *         accessor answers {@code android.app.FragmentManager}, a different type, so it
+     *         cannot be mistaken for it.
+     */
+    @Nullable
+    private static FragmentManager managerOf(@Nullable Activity where) {
+        if (where == null) {
+            return null;
+        }
+        for (java.lang.reflect.Method each : where.getClass().getMethods()) {
+            if (each.getParameterTypes().length == 0
+                    && FragmentManager.class.isAssignableFrom(each.getReturnType())) {
+                try {
+                    FragmentManager found = (FragmentManager) each.invoke(where);
+                    if (found != null) {
+                        return found;
+                    }
+                } catch (Throwable ignored) {
+                    // Not that one. Try the next.
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return The activity a fragment belongs to, found by shape.
+     *
+     *         <p>androidx's own accessors are renamed with everything else in the app, so
+     *         {@code getActivity} cannot be called by name. What is asked for instead is a
+     *         public method taking nothing and answering an {@link Activity} subclass, tried in
+     *         turn because some of them throw where the fragment is not attached.
+     */
+    @Nullable
+    static Activity activityOf(Object fragment) {
+        if (fragment == null) {
+            return null;
+        }
+        for (java.lang.reflect.Method each : fragment.getClass().getMethods()) {
+            if (each.getParameterTypes().length == 0
+                    && Activity.class.isAssignableFrom(each.getReturnType())) {
+                try {
+                    Activity found = (Activity) each.invoke(fragment);
+                    if (found != null) {
+                        return found;
+                    }
+                } catch (Throwable ignored) {
+                    // Not that one, or not attached. Try the next.
+                }
+            }
+        }
+        return null;
     }
 
     /**

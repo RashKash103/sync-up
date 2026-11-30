@@ -7,7 +7,6 @@ import androidx.annotation.Nullable;
 import com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.material_dialogs.base.AbstractSelectionDialogBottomSheet;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
@@ -111,7 +110,7 @@ public final class ProblemMenu {
                 return false;
             }
 
-            Activity where = activityOf(sheet);
+            Activity where = Problems.activityOf(sheet);
             if (where == null) {
                 Logger.printInfo(() -> "problem: the menu has no activity to ask from");
                 return false;
@@ -147,29 +146,6 @@ public final class ProblemMenu {
             }
             String under = what.u0();
             return under == null || under.isEmpty() ? null : REDDIT + under;
-        }
-        return null;
-    }
-
-    /**
-     * @return The activity the sheet is in.
-     *
-     *         <p>Found by shape rather than by name. The sheet is a fragment, and every
-     *         accessor androidx would offer for this is renamed by the minifier along with
-     *         everything else, so what is asked for is a method taking nothing and answering an
-     *         activity.
-     */
-    @Nullable
-    private static Activity activityOf(Object sheet) {
-        for (Method each : sheet.getClass().getMethods()) {
-            if (each.getParameterTypes().length == 0
-                    && Activity.class.isAssignableFrom(each.getReturnType())) {
-                try {
-                    return (Activity) each.invoke(sheet);
-                } catch (Throwable ignored) {
-                    // Some of them throw where the fragment is not attached. Try the next.
-                }
-            }
         }
         return null;
     }
