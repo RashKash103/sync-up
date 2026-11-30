@@ -1,3 +1,9 @@
+## [1.17.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* Search a picture with Lens from a cloned app ([c9538cb](https://github.com/RashKash103/sync-up/commit/c9538cbb857969edc11bb5d2e7dd0b5c841f2348))
+
 ## [1.17.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.16.0...v1.17.0-dev.1) (2026-11-30)
 
 ### 🐛 Bug Fixes
