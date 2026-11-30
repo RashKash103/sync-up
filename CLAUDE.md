@@ -1739,6 +1739,44 @@ Three things that cost a round each:
 `Report reasons`, which is wrong over a list about Sync itself, so it is answered while ours is
 up. It has a spare register, so borrowing `v0` there is safe.
 
+**Sync's menus come in two shapes, and only one of them is a layout.** The post menu is a
+`LinearLayout` of `MaterialRow` views, which is what the note above is about. Everything else —
+a comment's menu, a subreddit's menu, the report reasons, thirty-odd of them — is a subclass of
+`AbstractSelectionDialogBottomSheet`, where an entry is an **object** rather than a view:
+`A4()V` builds them, `t4(h)` registers one and hands it back, `r0(h)V` is told which was tapped,
+and `h.b()` says what it reads. So an entry of ours is registered the way Sync registers its
+own and the tap is answered before Sync sees it. The ones used here are `Lt9/s;` (*Comment
+options*), `Lt9/e1;` (*Subreddit options*) and `Lt9/z1;` (*Report reasons*, which is the sheet
+our own list is drawn in). Each is found by a string it is the only thing to write — the heading
+is usually it — rather than by its name, which is the minifier's.
+
+**Do not hook the end of one of those `A4` methods.** It reads as the obvious place and it is
+wrong: `Lt9/s;->A4` holds a single `return-void` shared with its own catch handler, and the
+`goto` that ends the ordinary path jumps **straight to that return**, so a call placed in front
+of it is reached only when Sync's own building has thrown. The patched dex says so plainly — the
+call sits between `wc.i.c(Exception)` and the return — and nothing about the patch log does. What
+works is the **base** class: `AbstractSelectionDialogBottomSheet.o2(View, Bundle)` ends by
+calling `A4()` and then returns, nothing branches to that return, and the call site is one
+instruction. Inject just after it, guarded on `instance-of` against the sheet wanted, because
+this is the base of every selection sheet there is — including the one our own list is drawn in,
+where a *Report a Sync problem* entry inside the list of things to report would be absurd.
+
+**A sheet's activity is found by shape.** It is a fragment, and androidx's accessors are renamed
+with everything else, so what is asked for is a public method taking nothing and answering an
+`Activity` subclass — tried in turn, since some of them throw where the fragment is not
+attached.
+
+**The subreddit menu knows nothing about its subreddit.** `Lt9/e1;` holds seven entry fields and
+no model at all; the name is read out of its arguments when a tap needs it. So the feed's report
+carries the area and no link, rather than a guess at which subreddit it was — the reader says in
+their own words, and a wrong subreddit in a report is worse than none.
+
+**The picture and video viewer is deliberately not an entry point.** Its panel is neither a
+`MaterialRow` layout nor one of these sheets, so it would need a view built by hand against a
+layout nothing else here touches. A reader meeting a picture that will not load reaches the post
+menu, which already chooses the *Pictures* or *Video* list off the post's own address — so the
+cost buys very little.
+
 **A url is nowhere near long enough to worry about**, because the template splits the body into
 fields: a real report measured **449 characters**. The only unbounded part is what a reader types,
 and that is capped.
