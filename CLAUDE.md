@@ -264,6 +264,22 @@ java -jar morphe-desktop.jar patch -p patches/build/libs/patches-*.mpp \
 The options file carries the client id, so **keep it outside the repository** — scratch
 directory only, and never committed.
 
+**`--options-update` silently resets the clone's own options, and the build then replaces the
+real app.** Passing it to bring an options file up to date with a newer bundle rewrites
+`Clone Sync app`'s `packageName` back to `Default` and its `appName` to nothing. The run still
+succeeds and still says `Clone Sync app succeeded`, so there is nothing to notice — but what
+comes out is either the default `.morphe` clone or, where the clone patch is dropped altogether,
+**a build carrying the original package name**. Installing that over a device's real Sync
+replaces it, and `adb install` reports `Success` while the app you meant to update is untouched,
+which reads as the stale-install trap described above and is not.
+
+It has happened twice here: once leaving a stray `.morphe` package behind, once replacing the
+emulator's own `com.laurencedawson.reddit_sync`. **Check the package before installing anything**
+— `aapt2 dump packagename <apk>` is one line — and re-check the clone options after every
+`--options-update`. Note also that a clone built with `updateProviders` off cannot install beside
+the original at all: it fails as `INSTALL_FAILED_CONFLICTING_PROVIDER`, naming
+`RedditProvider`, because both packages would declare the same provider authority.
+
 Two things to check before handing the build over, both of which have been wrong here:
 
 - **The patch list.** `grep -c '^INFO: Applied'` and compare against what `list-patches` says is

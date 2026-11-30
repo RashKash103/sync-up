@@ -5,10 +5,14 @@ import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.Toast;
 
 import android.os.Environment;
 
@@ -67,6 +71,9 @@ public final class NativeLens {
     /** The name both of the app's published paths carry in {@code provider_paths.xml}. */
     private static final String PUBLISHED_AS = "external_files";
 
+    /** What the app declares, whatever the authority in front of it has been renamed to. */
+    private static final String THE_FILE_PROVIDER = "androidx.core.content.FileProvider";
+
     /** What that door accepts. Anything else is left to the browser rather than guessed at. */
     private static final String[] TAKEN = {"image/jpeg", "image/png", "image/heic"};
 
@@ -76,6 +83,15 @@ public final class NativeLens {
     private static final Executor FETCHING = Executors.newSingleThreadExecutor();
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    /** <b>Temporary, out before release.</b> Names the stage that sent this to the browser. */
+    private static final boolean SAYING_WHY = true;
+
+    private static void say(Context context, String what) {
+        if (SAYING_WHY && context != null) {
+            Toast.makeText(context, what, Toast.LENGTH_LONG).show();
+        }
+    }
 
 
     private NativeLens() {}
@@ -95,6 +111,7 @@ public final class NativeLens {
         final String kind = kindOf(address);
         if (context == null || kind == null) {
             Logger.printDebug(() -> "lens: not a kind Lens takes, leaving it to the browser");
+            say(context, "Lens: not a kind it takes — " + address);
             otherwise.open();
             return;
         }
@@ -103,15 +120,25 @@ public final class NativeLens {
         final ComponentName lens = lensIn(context, kind);
         if (lens == null) {
             Logger.printDebug(() -> "lens: no Lens here, leaving it to the browser");
+            say(context, "Lens: no Lens share handler visible in the Google app");
             otherwise.open();
             return;
         }
         FETCHING.execute(() -> {
             final Uri held = fetched(context, address, kind);
             MAIN.post(() -> {
-                if (held == null || !handedOver(context, held, kind, lens)) {
+                if (held == null) {
+                    say(context, "Lens: could not publish the picture — provider "
+                            + providerIn(context));
                     otherwise.open();
+                    return;
                 }
+                if (!handedOver(context, held, kind, lens)) {
+                    say(context, "Lens: " + lens.getClassName() + " refused it");
+                    otherwise.open();
+                    return;
+                }
+                say(context, "Lens: handed to " + lens.getClassName());
             });
         });
     }
@@ -166,7 +193,12 @@ public final class NativeLens {
     private static Uri fetched(Context context, String address, String kind) {
         HttpURLConnection asking = null;
         try {
-            File where = new File(context.getExternalCacheDir(), "lens");
+            File cache = context.getExternalCacheDir();
+            if (cache == null) {
+                Logger.printInfo(() -> "lens: no external cache to put the picture in");
+                return null;
+            }
+            File where = new File(cache, "lens");
             if (!where.isDirectory() && !where.mkdirs()) {
                 return null;
             }
@@ -230,7 +262,11 @@ public final class NativeLens {
      */
     @Nullable
     private static Uri shareable(Context context, File file) {
-        String authority = context.getPackageName() + ".provider";
+        String authority = providerIn(context);
+        if (authority == null) {
+            Logger.printInfo(() -> "lens: the app publishes no file provider");
+            return null;
+        }
         File[] roots = {Environment.getExternalStorageDirectory(), context.getExternalCacheDir()};
         for (File root : roots) {
             Uri candidate = under(authority, root, file);
@@ -248,6 +284,48 @@ public final class NativeLens {
             }
         }
         return null;
+    }
+
+    /**
+     * Finds the authority the app's own file provider answers for.
+     *
+     * <p><b>It is not safe to assume {@code getPackageName() + ".provider"}.</b> That holds for
+     * the package the patches are written against, and stops holding the moment the package is
+     * renamed without the provider being renamed with it — which a clone patch may or may not
+     * do, and which another bundle's own package-name patch may do instead. The guess then names
+     * an authority nothing answers for, every candidate uri fails, and the picture quietly goes
+     * to a browser instead of to Lens. Measured: a build whose package had been changed fell back
+     * every time while an unrenamed one worked.
+     *
+     * <p>So it is read off the manifest as it actually stands, by the provider's class rather
+     * than by its authority, which is the thing being renamed.
+     *
+     * @return The authority, or null where there is no such provider to hand anything to.
+     */
+    @Nullable
+    private static String providerIn(Context context) {
+        try {
+            PackageInfo about = context.getPackageManager().getPackageInfo(
+                    context.getPackageName(), PackageManager.GET_PROVIDERS);
+            ProviderInfo loosely = null;
+            for (ProviderInfo provider : about.providers == null
+                    ? new ProviderInfo[0] : about.providers) {
+                if (provider == null || provider.authority == null || provider.name == null) {
+                    continue;
+                }
+                if (THE_FILE_PROVIDER.equals(provider.name)) {
+                    return provider.authority;
+                }
+                if (loosely == null && provider.name.endsWith("FileProvider")) {
+                    loosely = provider;
+                }
+            }
+            // A subclass of it, or one shaded under another name, rather than nothing at all.
+            return loosely == null ? null : loosely.authority;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "lens: could not read the file providers: " + ex);
+            return null;
+        }
     }
 
     /** @return That file addressed under the given root, or null where it is not beneath it. */
