@@ -2,6 +2,10 @@ package app.morphe.extension.syncforreddit.ui.feedback;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.text.InputFilter;
 import android.widget.EditText;
@@ -383,8 +387,9 @@ public final class Problems {
     private static void confirm(Activity where, Area area, String what) {
         new AlertDialog.Builder(where)
                 .setTitle("Open GitHub?")
-                .setMessage("This opens a new issue on GitHub with your answer, the link, and "
-                        + "which build you are on. Nothing about your account is included.\n\n"
+                .setMessage("This opens a new issue on GitHub, in your browser, with your "
+                        + "answer, the link, and which build you are on. Nothing about your "
+                        + "account is included.\n\n"
                         + "You will need a GitHub account to post it.")
                 .setPositiveButton("Open", (dialog, which) -> open(where, area, what))
                 .setNegativeButton("Cancel", null)
@@ -405,10 +410,77 @@ public final class Problems {
             }
             final String opening = url.toString();
             Logger.printDebug(() -> "problem: opening an issue, " + opening.length() + " chars");
-            y7.a.X(where, opening);
+            inABrowser(where, opening);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "problem: could not open an issue: " + ex);
         }
+    }
+
+    /**
+     * Hands the address to a browser rather than to whatever claims the host.
+     *
+     * <p><b>GitHub's own app must not get this.</b> A template with a {@code body:} is an issue
+     * <i>form</i>, and a form is filled in by naming each field in the address — which is a
+     * feature of the website. Android hands a {@code github.com} address to the GitHub app where
+     * it is installed, and that app's own composer understands the title and nothing else, so
+     * every answer, the link, and the build are silently dropped and the reader is left to write
+     * the report they had just been saved from writing.
+     *
+     * <p>Falls back to Sync's own opening, which is where this used to go: a reader with no
+     * browser at all is better off with the app and a title than with nothing.
+     */
+    private static void inABrowser(Context where, String url) {
+        String browser = aBrowser(where);
+        if (browser != null) {
+            try {
+                Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                view.addCategory(Intent.CATEGORY_BROWSABLE);
+                view.setPackage(browser);
+                where.startActivity(view);
+                Logger.printDebug(() -> "problem: opened the issue in " + browser);
+                return;
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "problem: " + browser + " would not take it: " + ex);
+            }
+        }
+        Logger.printInfo(() -> "problem: no browser took the issue, leaving it to the app");
+        y7.a.X(where, url);
+    }
+
+    /**
+     * @return A package that opens an ordinary web address, or null where nothing does.
+     *
+     *         <p>Asked of a host that <b>can never exist</b>, so nothing has verified an app
+     *         link for it and only a browser can answer. {@code .invalid} is reserved precisely
+     *         for this and is never resolved, so the question costs no request.
+     *
+     *         <p>The reader's own choice is preferred, except where that is the system's own
+     *         chooser — which is what answers when there are several browsers and no default,
+     *         and which would put the GitHub app back on the list.
+     */
+    @Nullable
+    private static String aBrowser(Context where) {
+        try {
+            Intent anywhere = new Intent(Intent.ACTION_VIEW, Uri.parse("https://sync-up.invalid/"));
+            anywhere.addCategory(Intent.CATEGORY_BROWSABLE);
+
+            PackageManager packages = where.getPackageManager();
+            ResolveInfo preferred = packages.resolveActivity(anywhere, 0);
+            if (preferred != null && preferred.activityInfo != null
+                    && !"android".equals(preferred.activityInfo.packageName)) {
+                return preferred.activityInfo.packageName;
+            }
+
+            for (ResolveInfo each : packages.queryIntentActivities(anywhere, 0)) {
+                if (each.activityInfo != null
+                        && !"android".equals(each.activityInfo.packageName)) {
+                    return each.activityInfo.packageName;
+                }
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "problem: could not find a browser: " + ex);
+        }
+        return null;
     }
 
     private static void add(StringBuilder url, String field, String value)
