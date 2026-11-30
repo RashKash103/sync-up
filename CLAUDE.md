@@ -1833,6 +1833,24 @@ layout nothing else here touches. A reader meeting a picture that will not load 
 menu, which already chooses the *Pictures* or *Video* list off the post's own address — so the
 cost buys very little.
 
+**The link must be opened in a browser, by name, and GitHub's own app is why.** A template
+carrying a `body:` is an issue *form*, and a form is prefilled by naming each of its fields in
+the address — which is a feature of the website alone. Android hands a `github.com` address to
+the GitHub app wherever it is installed, and that app's composer understands the **title and
+nothing else**, so the area, the answer, the link, and the build are all dropped silently and the
+reader is handed a blank issue to write themselves. Sync's own `Ly7/a;->X` is a bare `ACTION_VIEW`
+with no package — it logs *Opening link externally* — so app links take it every time.
+
+The browser is found by asking who opens `https://sync-up.invalid/`: a host that can never exist,
+so nothing has verified an app link for it and only a browser can answer. Prefer the reader's own
+default, but **skip the `android` package**, which is the system's chooser and answers whenever
+there are several browsers and no default — handing it the address puts the GitHub app back on the
+list. No `<queries>` entry is needed, since Sync already declares one for `VIEW` over `https`.
+
+**Templates are served from the default branch only**, so a form that exists on `dev` and not on
+`main` is not found at all and every field is dropped even in a browser. That is a second,
+independent way for the same symptom to appear, and the two look identical from the device.
+
 **A url is nowhere near long enough to worry about**, because the template splits the body into
 fields: a real report measured **449 characters**. The only unbounded part is what a reader types,
 and that is capped.
