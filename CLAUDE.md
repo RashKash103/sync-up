@@ -979,7 +979,33 @@ are both handled by `translatePatch`, which replaces Sync's translating rather t
 **Correctly left gated** because they need servers that no longer answer: `UltraGrabPaintsJob.m`,
 `UltraGrabTagsJob.m`, `Ld8/m;` and `Ld8/z;` (the tag and paint managers), `Lja/e;` and `Lka/e;`
 (the manage sheets), `Lpa/q;` (cloud backup), and `ProfileChipGroup.y`, which is the *paint* chip
-on a profile toolbar — the tag chip beside it is local and is unlocked through `Lt9/s;->A4`.
+on a profile toolbar. What `Lt9/s;->A4` unlocks is the **`Paint user`** entry in a comment's menu,
+which `Ld8/z;` writes into the per-account settings under `user_paint_ultra` and so works on the
+device; `Tag user` beside it was never gated at all, being added unconditionally a few
+instructions earlier with only its wording turning on whether a tag is already set.
+
+**The third question is a purchase token, and answering it yes is what hid two features for
+four months.** The shape at the two sites kept back from everyone is
+`if (uc.b.j()) if (t7.d0.d()) if (containsIgnoreCase(<the stored token>, ".AO-"))`, and the
+string handed to that last call is **not** an account name: `u7.g.h()` builds a key out of
+`android_id`, `_sync_purchase_token` and the package, hashed twice, and `t7.z.c().getString` of
+it is Sync's record of a Google Play purchase. So the flag does not gate the feature — it
+**arms** a tamper check, and `if-eqz` on a flag that is off for everyone jumps straight to the
+branch that turns the feature on. That is how a real subscriber gets it.
+
+Answering the flag *yes* therefore routes into `isEmpty(the token)`, which a patched copy always
+fails, and lands on the branch that leaves the feature off — so `Select text from images` and
+`Paint user` were invisible in every release from v1.7.0 to v1.17.0, while the patch applied
+cleanly and reported success. **Answer `uc.b.j()` yes and `t7.d0.d()` no**, and leave the token
+check alone: it is then unreachable, and pinning the flag keeps it unreachable even if Sync ever
+turns the flag on.
+
+Resolve the branch targets by **code offset** before believing any of this. Read by eye, the
+three `if`s look like three locks in series; the offsets say two of the four branches land on the
+*enabled* move and two on the *disabled* one, and which is which is not guessable from the
+source order. `Lcom/laurencedawson/reddit_sync/ui/fragments/ImageViewerFragment;->o2` is the
+worked example: `if-eqz` at `0x246` jumps to `0x264`, one instruction past the `move v3, v2` that
+turns the chip off.
 
 **Developer-only paths**, which lead nowhere for anyone else: `BaseActivity.onCreate`,
 `Lpa/i0;->C3` (the *Ultra status* row on Developer options), and `Lpa/u0;->C3` (credits).
@@ -1937,9 +1963,10 @@ The patch logic is a faithful port. Where this repository intentionally differs:
   on that no longer exist. Also the translation patch, and `Unlock Sync Ultra`.
 - **Sync Ultra is asked about in three ways**, and a feature kept back may be behind any or all
   of them: `uc.b.j()` (paid for, asked in 43 places), `t7.d0.*` (flags set from afar, all off),
-  and an account name containing `.AO-` (the developer's own). Where all three are asked
-  together the feature was finished and never given out, and needs nothing but the device —
-  website previews, reading text out of an image, tagging a user. Where only the first is asked
+  and a purchase token containing `.AO-` (the developer's own). Where all three are asked
+  together the flag **arms** a tamper check rather than gating the feature, so the first is
+  answered yes and the second **no** — see the note above, which cost two features four months
+  of being invisible. Where only the first is asked
   it is usually a small local thing. What is kept on Sync's own servers — paints, tags, cloud
   backup, its own restoring of removed comments — is left gated, since those services answer
   401 or nothing at all.

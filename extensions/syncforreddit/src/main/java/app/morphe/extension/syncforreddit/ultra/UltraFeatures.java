@@ -33,6 +33,21 @@ public final class UltraFeatures {
     }
 
     /**
+     * @return Always no. Put where Sync asks whether a flag was turned on from afar, at the two
+     *         sites where that flag <b>arms</b> a check rather than relaxing one.
+     *
+     *         <p>The shape is `if (paid for) if (the flag) if (the stored purchase token names
+     *         a developer account)`, and the flag being <b>off</b> is what lets a subscriber
+     *         through. Answering it yes therefore routes into a check on a purchase token that
+     *         a patched copy has never had, and the feature stays hidden — which is exactly
+     *         what happened to <i>Select text from images</i> and <i>Paint user</i>, in every
+     *         release up to this one. Answering it no is what a real subscriber gets today.
+     */
+    public static boolean no() {
+        return false;
+    }
+
+    /**
      * @return Whether to show a preview of this address, which is the setting for it and
      *         whether there is a preview to show. Sync asks a great deal more first, none of it
      *         about the address.

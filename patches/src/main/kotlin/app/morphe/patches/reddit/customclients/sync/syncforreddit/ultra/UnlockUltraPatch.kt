@@ -8,6 +8,7 @@ import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patcher.Fingerprint
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.http.interceptHttpRequests
+import app.morphe.patches.util.requireExtensionMethods
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.getReference
@@ -23,6 +24,8 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/syncforreddit/ultra/UltraFeatures;"
 
 private const val YES_METHOD = "yes()Z"
+
+private const val NO_METHOD = "no()Z"
 
 private const val WEBSITE_PREVIEW_METHOD = "websitePreviewFor(Ljava/lang/String;)Z"
 
@@ -60,8 +63,13 @@ private const val DECIDES_A_PREVIEW = "Lwc/q;"
 private val KEPT_BACK_FROM_EVERYONE = listOf(
     // Reading text out of an image, which a library on the device does.
     "Lcom/laurencedawson/reddit_sync/ui/fragments/ImageViewerFragment;" to "o2",
-    // Tagging a user, which is written down on this device. What carries tags to Sync's own
-    // servers is left alone, since those no longer answer.
+    // Painting a user, which `Ld8/z;` writes into the per-account settings under
+    // `user_paint_ultra` — on the device, the same way `Ld8/m;` keeps tags. What carries
+    // either to Sync's own servers is left alone, since those no longer answer.
+    //
+    // Note that it is *painting* and not tagging: `Tag user` is added to that menu
+    // unconditionally a few instructions earlier, with only its wording ("Remove tag") turning
+    // on whether a tag is already set. Tagging was never behind the subscription at all.
     "Lt9/s;" to "A4",
 )
 
@@ -135,7 +143,13 @@ val unlockUltraPatch = bytecodePatch(
     compatibleWith(*SyncForRedditCompatible)
 
     execute {
+        requireExtensionMethods(
+            "$EXTENSION_CLASS_DESCRIPTOR->$YES_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$NO_METHOD",
+        )
+
         val yes = "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->$YES_METHOD"
+        val no = "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->$NO_METHOD"
 
         fun asked(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction,
                   where: String, named: String): Boolean {
@@ -171,21 +185,41 @@ val unlockUltraPatch = bytecodePatch(
                         answered++
 
                         if (flag == null) return@forEachIndexed
-                        method.replaceInstruction(flag, yes)
+
+                        // **The flag is answered no, not yes.** It does not gate the feature:
+                        // it arms the check after it, and `if-eqz` on a false flag jumps
+                        // straight past that check to the branch that turns the feature on —
+                        // which is how a real subscriber gets it today, since the flag is off
+                        // for everyone. What follows a true flag is `isEmpty(the stored
+                        // purchase token)`, and a patched copy has no token, so answering yes
+                        // sends it to the branch that leaves the feature off. That is what hid
+                        // `Select text from images` and `Paint user` in every release up to
+                        // this one: the patch applied, reported success, and changed nothing a
+                        // reader could see.
+                        method.replaceInstruction(flag, no)
                         answered++
 
-                        (flag + 1 until minOf(flag + AND_THE_ACCOUNT_WITHIN, instructions.size))
-                            .firstOrNull { about ->
-                                instructions[about].getReference<MethodReference>()?.name ==
-                                        ASKS_ABOUT_THE_ACCOUNT &&
-                                        about > 0 &&
-                                        instructions[about - 1].getReference<StringReference>()
-                                            ?.string == A_DEVELOPER_ACCOUNT
-                            }
-                            ?.let { about ->
-                                method.replaceInstruction(about, yes)
-                                answered++
-                            }
+                        // The developer-account check after it is deliberately left alone: it
+                        // is unreachable once the flag answers no, and pinning the flag is what
+                        // keeps it unreachable even if Sync ever turns the flag on. It is still
+                        // looked for, because its being there is what says the shape read out
+                        // of the bytecode is the shape in front of us.
+                        val theAccount =
+                            (flag + 1 until minOf(flag + AND_THE_ACCOUNT_WITHIN, instructions.size))
+                                .firstOrNull { about ->
+                                    instructions[about].getReference<MethodReference>()?.name ==
+                                            ASKS_ABOUT_THE_ACCOUNT &&
+                                            about > 0 &&
+                                            instructions[about - 1].getReference<StringReference>()
+                                                ?.string == A_DEVELOPER_ACCOUNT
+                                }
+                        if (theAccount == null) {
+                            throw PatchException(
+                                "$where->$named asks the flag without asking about the " +
+                                        "account after it, so what the flag means here is not " +
+                                        "what this patch was written against",
+                            )
+                        }
                     }
                 }
 
