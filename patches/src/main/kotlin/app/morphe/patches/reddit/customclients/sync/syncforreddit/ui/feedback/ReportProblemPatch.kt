@@ -3,8 +3,11 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.feedback
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
+import org.w3c.dom.Element
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
@@ -25,6 +28,63 @@ private const val CHOSE_METHOD = "chose(Ljava/lang/String;)Z"
 private const val TITLE_METHOD = "titleWhileOurs()Ljava/lang/String;"
 
 private const val ADD_ROW_METHOD = "addToPostMenu(Landroid/view/View;Ljava/lang/String;)V"
+
+private const val SETTINGS_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/feedback/ProblemSettings;"
+
+private const val SETTLE_METHOD = "settle(Lpa/d;)V"
+
+/** Sync's own settings screen, which every one of its screens is. */
+private const val SETTINGS_SCREEN = "Lpa/d;"
+
+private const val ROOT_SCREEN = "res/xml/cat_root.xml"
+
+/** The row this one is put after: the last of the ones that are not about reading Reddit. */
+private const val THE_LAST_ROW = "Everything else"
+
+private const val SETTINGS_ROW_KEY = "sync_up_report_problem"
+
+private const val SYNC_PREFERENCE =
+    "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference"
+
+private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
+
+/**
+ * Puts a row in the settings, which is the one way in that does not need a post in front of you.
+ *
+ * <p>Declared here and left hidden, then shown by the extension as the screen loads. Hiding
+ * rather than adding at runtime is how this bundle adds a row the app has never heard of: Sync
+ * builds its screens from these files, so a row that is not in one cannot be found at all.
+ *
+ * <p>Has no name, and so is not offered on its own.
+ */
+internal val reportProblemSettingsPatch = resourcePatch(
+    description = "Adds the settings row that reports a problem with Sync.",
+) {
+    execute {
+        document(ROOT_SCREEN).use { document ->
+            val rows = document.getElementsByTagName("*")
+            val last = (0 until rows.length)
+                .map { rows.item(it) as Element }
+                .firstOrNull { it.getAttribute("android:title") == THE_LAST_ROW }
+                ?: throw PatchException("No row to put the report one after")
+
+            val row = document.createElement(SYNC_PREFERENCE)
+            row.setAttributeNS(ANDROID_NAMESPACE, "android:key", SETTINGS_ROW_KEY)
+            row.setAttributeNS(ANDROID_NAMESPACE, "android:title", "Report a Sync problem")
+            row.setAttributeNS(
+                ANDROID_NAMESPACE,
+                "android:summary",
+                "Something wrong with Sync, or with the patches?",
+            )
+            // Hidden until the extension has given it something to do, so a build where the
+            // bytecode half did not apply shows no row rather than one that does nothing.
+            row.setAttribute("app:isPreferenceVisible", "false")
+
+            last.parentNode.insertBefore(row, last.nextSibling)
+        }
+    }
+}
 
 private const val POST_MODEL = "Lxa/d;"
 
@@ -73,7 +133,7 @@ val reportProblemPatch = bytecodePatch(
 ) {
     category("5. Interface")
 
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, reportProblemSettingsPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 
@@ -146,6 +206,20 @@ val reportProblemPatch = bytecodePatch(
                     return-void
                 """,
                 ExternalLabel("sync", getInstruction(0)),
+            )
+        }
+
+        // The settings row, readied as a screen finishes loading its rows. Every screen comes
+        // through here and one that does not hold the row is left alone.
+        Fingerprint(
+            definingClass = SETTINGS_SCREEN,
+            name = "t3",
+            parameters = listOf("I"),
+            returnType = "V",
+        ).method.apply {
+            addInstructions(
+                implementation!!.instructions.count() - 1,
+                "invoke-static { p0 }, $SETTINGS_CLASS_DESCRIPTOR->$SETTLE_METHOD",
             )
         }
 

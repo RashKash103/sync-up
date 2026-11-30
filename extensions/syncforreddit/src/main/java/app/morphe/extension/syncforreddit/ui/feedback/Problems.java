@@ -165,12 +165,34 @@ public final class Problems {
      */
     public static boolean offerHere(Activity where, Area area, @Nullable String link) {
         FragmentManager manager = manager();
-        if (manager == null) {
-            Logger.printInfo(() -> "problem: no sheet manager seen yet");
-            return false;
+        if (manager != null) {
+            offer(where, manager, area, link);
+            return true;
         }
-        offer(where, manager, area, link);
+        // Nowhere Sync has shown a sheet from — a settings screen is the usual case. The same
+        // list is offered as a plain dialog rather than refusing: a reader wanting to report
+        // something should never meet a row that does nothing.
+        asList(where, area, link);
         return true;
+    }
+
+    /** The same choice, where Sync's own sheet cannot be reached. */
+    private static void asList(Activity where, Area area, @Nullable String link) {
+        offered.clear();
+        for (String offer : area.offers) {
+            offered.add(offer);
+        }
+        offered.add(MY_OWN_WORDS);
+        final String[] words = offered.toArray(new String[0]);
+
+        asking = area;
+        about = link;
+        on = new WeakReference<>(where);
+
+        new AlertDialog.Builder(where)
+                .setTitle("Report a Sync problem")
+                .setItems(words, (dialog, which) -> chose(words[which]))
+                .show();
     }
 
     /** Everything offered by the sheet now up, so a tap can be told from Sync's own rows. */
