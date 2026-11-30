@@ -11,6 +11,7 @@ import org.w3c.dom.Element
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.actions.syncUpActionsPatch
 import app.morphe.patcher.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -162,7 +163,7 @@ val reportProblemPatch = bytecodePatch(
 ) {
     category("5. Interface")
 
-    dependsOn(sharedExtensionPatch, reportProblemSettingsPatch)
+    dependsOn(sharedExtensionPatch, reportProblemSettingsPatch, syncUpActionsPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 
