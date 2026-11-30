@@ -994,11 +994,20 @@ reader already has.
 **Correctly left gated** because they need servers that no longer answer: `UltraGrabPaintsJob.m`,
 `UltraGrabTagsJob.m`, the cloud halves of the tag and paint managers (`Ld8/m;->y`, `->G`, `->m`,
 and `Ld8/z;->u`, `->B`), `Lja/e;` and `Lka/e;`
-(the manage sheets), `Lpa/q;` (cloud backup), and `ProfileChipGroup.y`, which is the *paint* chip
-on a profile toolbar. What `Lt9/s;->A4` unlocks is the **`Paint user`** entry in a comment's menu,
-which `Ld8/z;` writes into the per-account settings under `user_paint_ultra` and so works on the
-device; `Tag user` beside it was never gated at all, being added unconditionally a few
-instructions earlier with only its wording turning on whether a tag is already set.
+(the manage sheets), and `Lpa/q;` (cloud backup). What `Lt9/s;->A4` unlocks is the
+**`Paint user`** entry in a comment's menu, which `Ld8/z;` writes into the per-account settings
+under `user_paint_ultra` and so works on the device; `Tag user` beside it was never gated at
+all, being added unconditionally a few instructions earlier with only its wording turning on
+whether a tag is already set.
+
+**Painting is offered in two places, and the second was written up here as a cloud feature by
+mistake.** `ProfileChipGroup.y` is the paint chip on a profile's own toolbar, and it carries the
+same three questions in the same order as the other two sites — so it is unlocked the same way,
+and was shipped hidden until v1.17.0-dev.4 while the comment menu's entry worked. What sits
+behind it is local: `onPaintClicked` calls `Ld8/z;->F(Context, String)`, which asks `t7.d0.d()`
+and, where it is off, jumps straight past its own `.AO-` token check to the colour picker. The
+tell on a device is a profile offering **Tag user** and nothing to paint with, while a comment by
+the same account offers both.
 
 **The third question is a purchase token, and answering it yes is what hid two features for
 four months.** The shape at the two sites kept back from everyone is

@@ -81,6 +81,12 @@ private val KEPT_BACK_FROM_EVERYONE = listOf(
     // chosen is thrown away. Answering the flag *no*, which is what `no()` is for, jumps past
     // the clear to the local lookup.
     "Ld8/z;" to "r",
+    // And the paint chip on a profile's own toolbar, which is the other way in to the same
+    // picker: `onPaintClicked` calls `Ld8/z;->F`, which jumps past its own token check where
+    // the flag is off and shows the colours. Without this the chip is simply never made
+    // visible, so a profile offers `Tag user` and nothing to paint with, while a comment's
+    // menu offers both.
+    "Lcom/laurencedawson/reddit_sync/sections/posts/toolbar/chip_groups/ProfileChipGroup;" to "y",
 )
 
 /**
