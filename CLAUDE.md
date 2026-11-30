@@ -354,6 +354,33 @@ Errors found the hard way, all of which compiled cleanly and failed at patch or 
   flags of every class it calls into before it injects anything, which turns this into a patch
   failure rather than a crash on a device. The same applies in reverse to app methods the
   extension calls: see the two accessors on `Lda/d;`, opened by that patch.
+- **A call's descriptor must be the one the extension declares, not the type of the register
+  being handed over.** `invoke-static` resolves by the exact descriptor, so
+  `perform(Landroidx/fragment/app/FragmentActivity; I)Z` reaches nothing where the extension
+  declares `perform(Landroid/app/Activity; I)Z` — and **nothing catches it**: the Kotlin
+  compiles, the extension compiles, the smali assembles, the patch applies and reports
+  `Applied`, and the class verifies. It throws `NoSuchMethodError` the first time the
+  instruction is reached, which is on a device, and a `NoSuchMethodError` is an `Error` that
+  walks straight through the app's own `catch (Exception)` — so nothing is logged either.
+
+  It shipped exactly once, and it was expensive because of *where* it sat: the hook is the
+  first instruction of `ActionsBottomSheetFragment.w4`, which is the one method **every** action
+  in the app goes through. So the floating button's actions, the navigation bar's actions and
+  Sync's own all stopped doing anything at once, while the bar's real destinations — Posts and
+  Inbox, which go through `Lhc/a;->b` — went on working, which reads as the patch having broken
+  some buttons rather than one call having broken all of them.
+
+  `patches/util/Extension.kt` turns this into a patch failure naming both descriptors;
+  `requireExtensionMethods(...)` at the top of an `execute` block is the whole cost. Note the
+  temptation it removes: the register being passed genuinely *is* a `FragmentActivity`, and the
+  fingerprint matching Sync's method genuinely does have to say so, so the two descriptors sit
+  a few lines apart and look as though they should agree.
+
+  `test/check_extension_calls.py <patched.apk>` is the sweep for the whole bundle, and is worth
+  a run after adding any injected call: it resolves every call the dex makes into
+  `app.morphe.extension.*` against what is declared there. It found this one among 4,109 and
+  reports eleven standing false positives — `Enum.clone()`, from the compiler's own `values()`.
+
 - **An injected call cannot go into a method that takes an array.** What assembles inline smali
   builds a method around the instruction out of the target method's own parameters, and does not
   read an array among them. It fails as `NoSuchElementException: Collection is empty` from
