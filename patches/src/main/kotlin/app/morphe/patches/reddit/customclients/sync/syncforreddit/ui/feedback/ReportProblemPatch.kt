@@ -1,0 +1,169 @@
+package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.feedback
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
+import app.morphe.patcher.util.getReference
+import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private const val PROBLEMS_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/feedback/Problems;"
+
+private const val ROWS_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/syncforreddit/ui/feedback/ProblemRows;"
+
+private const val NOTICE_MANAGER_METHOD = "noticeManager($FRAGMENT_MANAGER)V"
+
+private const val CHOSE_METHOD = "chose(Ljava/lang/String;)Z"
+
+private const val TITLE_METHOD = "titleWhileOurs()Ljava/lang/String;"
+
+private const val ADD_ROW_METHOD = "addToPostMenu(Landroid/view/View;Ljava/lang/String;)V"
+
+private const val POST_MODEL = "Lxa/d;"
+
+private const val SHEET_CLASS =
+    "Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/bottom/PostMoreBottomSheetFragment;"
+
+/** The post's own id, which is what a link back to it is built from. */
+private const val POST_ID_METHOD = "U"
+
+/**
+ * What a tapped row says, which is how one of ours is told from one of Sync's.
+ *
+ * <p>Found rather than written down. The class carries `a()Z` beside `b()Ljava/lang/String;`,
+ * and naming the wrong one patches perfectly and then throws `NoSuchMethodError` the first time
+ * a row is tapped — which takes the app down, not just the sheet.
+ */
+private fun optionSays(context: app.morphe.patcher.patch.BytecodePatchContext): String =
+    context.mutableClassDefBy(SELECTION_OPTION_CLASS).methods
+        .firstOrNull { method ->
+            method.parameters.isEmpty() &&
+                    method.returnType == "Ljava/lang/String;" &&
+                    method.name != "toString"
+        }
+        ?.name
+        ?: throw PatchException("A row of the sheet will not say what it is")
+
+/**
+ * Offers to report a problem with Sync, or with the patches, from where it happened.
+ *
+ * <p>A reader who meets a bug has the one thing nobody can reconstruct afterwards: what they were
+ * doing. This puts a row in the post menu that offers the handful of things that commonly go
+ * wrong there, and opens a prepared GitHub issue with the answer and the build already in it.
+ *
+ * <p>The sheet is Sync's own — the same one its moderator tools use — so it is a pane from the
+ * bottom with the app's own rows rather than something of ours pretending to be one.
+ */
+@Suppress("unused")
+val reportProblemPatch = bytecodePatch(
+    name = "Report a Sync problem",
+    description = "Adds a row that reports a problem with Sync, or with the patches, as a " +
+            "GitHub issue with the build and the link already filled in. It offers the things " +
+            "that commonly go wrong where it is opened from, or a box to describe anything " +
+            "else. Nothing about your account is included, and a GitHub account is needed to " +
+            "post it.",
+    default = true,
+) {
+    category("5. Interface")
+
+    dependsOn(sharedExtensionPatch)
+
+    compatibleWith(*SyncForRedditCompatible)
+
+    execute {
+        // Every sheet in the app is opened through one helper, and each of those calls is handed
+        // a fragment manager. Ours needs one and cannot ask for it — androidx's own accessors
+        // are renamed with everything else — so the last one Sync used is remembered instead.
+        var noticed = 0
+        mutableClassDefBy(SHEET_HELPER_CLASS).methods
+            .filter { method ->
+                method.parameters.size >= 2 && method.parameters[1].toString() == FRAGMENT_MANAGER
+            }
+            .forEach { method ->
+                method.addInstructions(
+                    0,
+                    "invoke-static { p1 }, " +
+                            "$PROBLEMS_CLASS_DESCRIPTOR->$NOTICE_MANAGER_METHOD",
+                )
+                noticed++
+            }
+        if (noticed == 0) {
+            throw PatchException("Nothing in $SHEET_HELPER_CLASS opens a sheet with a manager")
+        }
+
+        // The row itself. This goes in just after the view binding call and nowhere later:
+        // Sync reuses p1 as a scratch local two instructions in, so by the end of the method it
+        // holds a different view entirely — which still patches, still runs, and quietly finds
+        // none of the rows.
+        postMenuBuiltFingerprint.method.apply {
+            val bound = indexOfFirstInstructionOrThrow {
+                getReference<MethodReference>()?.definingClass == "Lbutterknife/ButterKnife;"
+            } + 1
+
+            addInstructions(
+                bound,
+                """
+                    iget-object        v0, p0, $SHEET_CLASS->P0:$POST_MODEL
+                    invoke-virtual     { v0 }, $POST_MODEL->$POST_ID_METHOD()Ljava/lang/String;
+                    move-result-object v0
+                    invoke-static      { p1, v0 }, $ROWS_CLASS_DESCRIPTOR->$ADD_ROW_METHOD
+                """,
+            )
+        }
+
+        // A tap on one of our rows, answered before Sync treats it as a moderator's reason.
+        val says = optionSays(this)
+
+        rowChosenFingerprint.method.apply {
+            val registers = implementation!!.registerCount
+            if (registers < 3) {
+                throw PatchException("The sheet answers a tap with no register to borrow")
+            }
+            val sheet = registers - 2
+            val row = registers - 1
+            if (row > 15) {
+                throw PatchException("The row is in v$row, which a call cannot reach")
+            }
+            // A local rather than the row's own register: every local is undefined until the
+            // method writes it, so borrowing one at the very top is safe, while writing over the
+            // row leaves Sync reading a boolean where its object was.
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-virtual { v$row }, $SELECTION_OPTION_CLASS->$says()Ljava/lang/String;
+                    move-result-object v0
+                    invoke-static { v0 }, $PROBLEMS_CLASS_DESCRIPTOR->$CHOSE_METHOD
+                    move-result v0
+                    if-eqz v0, :sync
+                    invoke-virtual { v$sheet }, Lt9/z1;->x3()V
+                    return-void
+                """,
+                ExternalLabel("sync", getInstruction(0)),
+            )
+        }
+
+        // And its heading, which otherwise says Report reasons over a list about Sync itself.
+        sheetTitleFingerprint.method.apply {
+            if (implementation!!.registerCount < 2) {
+                throw PatchException("The heading is built with no register to borrow")
+            }
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { }, $PROBLEMS_CLASS_DESCRIPTOR->$TITLE_METHOD
+                    move-result-object v0
+                    if-eqz v0, :sync
+                    return-object v0
+                """,
+                ExternalLabel("sync", getInstruction(0)),
+            )
+        }
+    }
+}

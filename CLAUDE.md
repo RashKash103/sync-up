@@ -1680,6 +1680,44 @@ writing**, not as one with bits taken out.
 **Anything written into a payload is written into HTML.** A bare `<` opens a tag and the SAX
 parse swallows everything after it: a `<1%` label ate the two options following it. Escape it.
 
+### Reporting a problem from inside the app
+
+`reportProblemPatch` puts a row in Sync's menus that offers the handful of things that commonly
+go wrong where it was opened from, and opens a prepared GitHub issue with the answer, a link and
+the build already in it. `Problems.Area` holds one list per place.
+
+**A new patch means revisiting the list its area belongs to.** A feature that can go wrong and
+has nothing in its list cannot be reported in a way anyone can triage, so it either takes a free
+slot or replaces the weakest line there. The lists are deliberately **six to eight** entries: one
+nobody reads to the end is worse than a short one with a box to type in.
+
+**Nothing about the reader goes in a report.** `Diagnostics` names every field one at a time, and
+that is the rule rather than a style: no reading of settings files, no iterating of whatever
+happens to be stored. Never the account name, never anything out of `sync_up_client`, which holds
+the client id, and never anything out of `sync_up_locks`, which holds a PIN's hash and its salt.
+
+Three things that cost a round each:
+
+- **The row goes in where the menu binds its views, not at the end of the method.**
+  `PostMoreBottomSheetFragment.o2` reuses `p1` as a scratch local two instructions in, so a call
+  placed before the final return is handed a different view, finds none of the rows, and reports
+  that it could not find its anchor. Anchor just after the `ButterKnife` call, as the archive
+  rows do.
+- **The ids are not what they read like.** The row saying *Report* is `more_profile`; `report` is
+  not an id at all. Ours is appended to the list rather than placed beside a named row, which
+  also keeps it clear of the two rows the archive patch inserts.
+- **No two of our lists may offer the same words.** `Offer reasons when reporting` hooks the same
+  `t9.z1.r0`, both inject at the top, and each declines a row that is not its own — so the last
+  row here is *Describe it myself…* rather than Sync's own *Something else…*.
+
+**The sheet is Sync's own, and its heading is a constant.** `t9.z1.getTitle()` answers
+`Report reasons`, which is wrong over a list about Sync itself, so it is answered while ours is
+up. It has a spare register, so borrowing `v0` there is safe.
+
+**A url is nowhere near long enough to worry about**, because the template splits the body into
+fields: a real report measured **449 characters**. The only unbounded part is what a reader types,
+and that is capped.
+
 ## Patcher version
 
 `gradle/libs.versions.toml` tracks Morphe Patcher and the patches library at **2.1.0**, which is
