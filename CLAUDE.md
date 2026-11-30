@@ -1680,6 +1680,31 @@ writing**, not as one with bits taken out.
 **Anything written into a payload is written into HTML.** A bare `<` opens a tag and the SAX
 parse swallows everything after it: a `<1%` label ate the two options following it. Escape it.
 
+### Actions of our own, beside Sync's
+
+`syncUpActionsPatch` lets this bundle put its own actions anywhere Sync offers one of its own —
+the floating button, the navigation bar, the actions sheet. It is machinery with no name, so it
+is not offered on its own.
+
+**An action of ours is a number Sync's table has never heard of.** `ActionsManager` answers three
+questions about a number — `h(n)` what it is called, `d(n)` what it draws with, `f(n)` whether
+the reader left it on — and `ActionsBottomSheetFragment.w4` carries one out. Each of those is
+answered for ours **before** Sync is asked. That ordering is not a preference: `h` and `d` throw
+`RuntimeException("Unknown action")` for a number they do not know, so falling through takes the
+app down rather than leaving the action undone.
+
+Ours start at **1000**, far above Sync's, which stop in the twenties. All four methods have a
+spare register, so borrowing `v0` at the top of each is safe.
+
+Adding one is a number in `SYNC_UP_ACTIONS`, three answers in `SyncUpActions`, and something to
+do in `perform`. It then appears in every list of ours without those lists knowing anything about
+it — they already store nothing but the number. **Anything offering one must depend on
+`syncUpActionsPatch`**, or the app throws the moment the list is drawn.
+
+Note the name carries a `\n` where it is shown on two lines, which is what the bar and the sheet
+both do, and that a bar tints an action's icon from the colours it is handed — so an icon with a
+flat fill still follows the theme there, which it would not on a settings row.
+
 ### Reporting a problem from inside the app
 
 `reportProblemPatch` puts a row in Sync's menus that offers the handful of things that commonly
