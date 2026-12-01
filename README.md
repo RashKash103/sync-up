@@ -446,7 +446,9 @@ service being asked.
   Nothing is asked of the archive until the chip is tapped, so a profile with nothing hidden
   costs it nothing. Only a listing sorted by New can be filled in, because the archive can
   only be read newest first and Reddit's Top is ranked over the whole profile; on any other
-  sort the listing is left exactly as Reddit sent it and the chip says so.
+  sort the listing is left exactly as Reddit sent it and the chip says so. Where Reddit will
+  not list a profile at all, so that everything shown came out of the archive, choosing Top or
+  Hot is declined and says why rather than emptying the screen.
 - <a name="add-archive-links-to-menus"></a>**Add archive links to menus** — Adds Wayback Machine and archive.today options to the
   menu behind a post's overflow button and to the one behind a link, next to *Open in
   browser*, for reading a page since taken down or put behind a paywall. Nothing is

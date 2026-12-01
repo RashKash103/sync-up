@@ -1422,8 +1422,20 @@ automatic.
 **The sort sheet is one of the selection sheets.** `AbstractChipGroup.onSort` shows `Lt9/o2;`
 through `s9.g.e(Class, manager, Bundle)`, and that class extends
 `AbstractSelectionDialogBottomSheet` — so adding an entry and answering a tap before Sync sees it
-are both the patterns already used here. It is shared with subreddits and search, so anything
-done to it must be guarded on the sheet being a profile's.
+are both the patterns already used here, through `Lt9/o2;->r0(h)V` and a `return-void` to
+consume. It is shared with subreddits and search, so anything done to it must be guarded on the
+sheet being a profile's; `getTitle()` answers `Profile sort`, `Subreddit sort`, `Search sort` or
+`Multireddit sort`, which is also how the class is confirmed to be it at patch time.
+
+**What the sheet is about is in its own arguments, and every one of the three keys is
+misnamed.** `o2.C4(a, b, c)` writes `subreddit = a`, `access = b` and `sort = c`, and the values
+handed in are the **feed**, the **sort** and the **span** in that order. So the key called
+`subreddit` holds `user###Overview###<name>###null`, the key called `access` holds `New`, and the
+key called `sort` holds the span. Asking for `access` expecting the feed answered `New`, which
+cost a round; the same scrambling is why `z`'s log line prints its two parameters as `ACCESS:`
+and `SORT:` when they are the sort and the span. **Read `C4` rather than the key names.**
+Reaching the bundle is the renamed part — a fragment's accessor for it is shrunk — so it is found
+by shape, as a public method taking nothing and answering a `Bundle`.
 
 **`gb.p.d(String)` is how the app says something in passing** — it is what says *You must be
 online to perform this action* — so a notice of ours said through it looks like Sync talking. It

@@ -2,9 +2,13 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.profile
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
@@ -22,6 +26,26 @@ private const val WIRE_METHOD =
     "wire(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;)V"
 
 private const val SORTED_METHOD = "sorted(Landroid/view/View;Ljava/lang/String;)V"
+
+private const val REFUSE_METHOD = "refuse(Ljava/lang/Object;Ljava/lang/String;)Z"
+
+/** Sync's own closing of a sheet, inherited by every one of them from `Ls9/f;`. */
+private const val CLOSE_SHEET = "x3()V"
+
+/**
+ * @return What a row of a selection sheet answers when asked what it reads, which is the only
+ *         method on it taking nothing and giving back a string. Resolved rather than written
+ *         down, since the name is the minifier's and moves with every build of the app.
+ */
+private fun optionSays(context: BytecodePatchContext): String =
+    context.mutableClassDefBy(SELECTION_OPTION_CLASS).methods
+        .firstOrNull { method ->
+            method.parameters.isEmpty() &&
+                    method.returnType == "Ljava/lang/String;" &&
+                    method.name != "toString"
+        }
+        ?.name
+        ?: throw PatchException("A row of the sort sheet will not say what it is")
 
 private const val CHIP_ROW = "res/layout/view_chip_group_profile.xml"
 
@@ -119,6 +143,7 @@ val hiddenPostsPatch = bytecodePatch(
         requireExtensionMethods(
             "$EXTENSION_CLASS_DESCRIPTOR->$WIRE_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$SORTED_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$REFUSE_METHOD",
         )
 
         Fingerprint(
@@ -138,5 +163,46 @@ val hiddenPostsPatch = bytecodePatch(
             0,
             "invoke-static { p0, p1 }, $EXTENSION_CLASS_DESCRIPTOR->$SORTED_METHOD",
         )
+
+        // A profile Reddit will not list at all has nothing underneath the archive to fall back
+        // on, and the archive can only be read newest first — so an order it cannot be read in
+        // is answered here rather than emptying the screen. Only that case: a profile Reddit is
+        // listing keeps its own Top and Hot, and the chip says what happened instead.
+        //
+        // Confirmed to be the sort sheet by the heading it is the only thing to write, since
+        // the class has no name of its own left.
+        if (sortSheetTitleFingerprint.method.definingClass != SORT_SHEET_CLASS) {
+            throw PatchException("$SORT_SHEET_CLASS is not the sheet that sorts a profile")
+        }
+
+        val rowSays = optionSays(this)
+
+        sortChosenFingerprint.method.apply {
+            val registers = implementation!!.registerCount
+            if (registers < 3) {
+                throw PatchException("The sort sheet answers a tap with no register to borrow")
+            }
+            val sheet = registers - 2
+            val row = registers - 1
+            if (row > 15) {
+                throw PatchException("The row is in v$row, which a call cannot reach")
+            }
+            // A local rather than the row's own register: every local is undefined until the
+            // method writes it, so borrowing one at the top is safe, while writing over the row
+            // would leave Sync reading a boolean where its object was.
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-virtual { v$row }, $SELECTION_OPTION_CLASS->$rowSays()Ljava/lang/String;
+                    move-result-object v0
+                    invoke-static { v$sheet, v0 }, $EXTENSION_CLASS_DESCRIPTOR->$REFUSE_METHOD
+                    move-result v0
+                    if-eqz v0, :sync
+                    invoke-virtual { v$sheet }, $SORT_SHEET_CLASS->$CLOSE_SHEET
+                    return-void
+                """,
+                ExternalLabel("sync", getInstruction(0)),
+            )
+        }
     }
 }

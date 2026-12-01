@@ -3,6 +3,7 @@ package app.morphe.extension.syncforreddit.ui.profile;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
@@ -11,6 +12,7 @@ import androidx.annotation.Nullable;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -22,6 +24,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.ui.feedback.Problems;
 
 /**
  * The chip that asks the archive for what a profile is not showing.
@@ -59,6 +62,16 @@ public final class HiddenPosts {
      */
     private static final String UNREACHABLE = "The archive could not be reached";
 
+    /**
+     * Said where a profile Reddit will not list at all is asked for in an order the archive
+     * cannot be read in. The sort is left as it was: changing it would empty the screen.
+     */
+    private static final String ARCHIVE_IS_NEWEST_FIRST =
+            "This profile is only in the archive, which can only be read newest first";
+
+    /** What the sort sheet calls the one order that works. Compared against, never written. */
+    private static final String SAYS_NEW = "New";
+
     /** Sync's own name for the only sort this works with. An unset sort is this one. */
     private static final String NEW = "new";
 
@@ -80,6 +93,23 @@ public final class HiddenPosts {
     private static final Set<String> told =
             Collections.synchronizedSet(new LinkedHashSet<String>());
 
+    /**
+     * Which window is showing which profile, so a sheet put up over one can be matched to it.
+     *
+     * <p>A sheet knows nothing about the feed it was opened from, and the arguments it is built
+     * with are keyed by names the minifier chose. The window is the thing both ends can see.
+     */
+    private static final Map<Object, String> aboutWhomInWindow = new WeakHashMap<>();
+
+    /**
+     * Profiles Reddit will not list at all, which the interceptor reports as it stands in for
+     * one. Everything such a profile shows came out of the archive, and the archive can only be
+     * read newest first — so there is no listing underneath to fall back on, and a sort it
+     * cannot be read in has to be refused rather than answered with a lie.
+     */
+    private static final Set<String> archiveOnly =
+            Collections.synchronizedSet(new LinkedHashSet<String>());
+
     private HiddenPosts() {}
 
     /** Overridden by the patch, as the interceptor's own flag is. */
@@ -94,6 +124,111 @@ public final class HiddenPosts {
     public static boolean askedAbout(@Nullable String author) {
         String named = normalise(author);
         return named != null && asked.contains(named);
+    }
+
+    /**
+     * Called as the interceptor stands in for a profile Reddit will not list, so that a sort
+     * the archive cannot be read in can be refused rather than answered with an empty screen.
+     *
+     * <p>Says so as well where the listing being served is not the order that was asked for.
+     * The sheet refuses what it can, but it can only refuse a profile this process has already
+     * seen served — and Sync shows a cached profile without asking for it again, so after a
+     * restart the first thing to know is this answer itself. Saying it here covers exactly the
+     * moment the mislabelling would otherwise happen.
+     *
+     * @param sort What the listing was asked for, which the archive can only answer for one of.
+     */
+    public static void onlyInTheArchive(@Nullable String author, @Nullable String sort) {
+        String named = normalise(author);
+        if (named == null) {
+            return;
+        }
+        archiveOnly.add(named);
+
+        if (!isNewest(sort) && told.add(named + "/" + sort)) {
+            Utils.runOnMainThread(() -> gb.p.d(ARCHIVE_IS_NEWEST_FIRST));
+        }
+    }
+
+    /**
+     * Called as one of Sync's sort sheets answers a tap, before Sync acts on it.
+     *
+     * @param sheet  The sheet, which is a fragment and so knows its own window.
+     * @param chosen What the tapped row reads, which is what the sheet has to go on.
+     * @return Whether this bundle has answered it, in which case Sync must do nothing more.
+     *         True only for a profile that exists nowhere but the archive, and only for an
+     *         order the archive cannot be read in. Reddit's own Top over a profile it is
+     *         listing perfectly well is left alone: the chip says what happened instead.
+     */
+    public static boolean refuse(Object sheet, @Nullable String chosen) {
+        try {
+            if (!isPatchIncluded() || chosen == null || chosen.equalsIgnoreCase(SAYS_NEW)) {
+                return false;
+            }
+
+            // The sheet carries what it is about in its own arguments, under a key the
+            // minifier left alone, which is better than anything inferred: it is right even
+            // where the chip row was never dressed. The window is the fallback.
+            String access = accessIn(sheet);
+            if (access == null) {
+                Activity where = Problems.activityOf(sheet);
+                if (where == null) {
+                    return false;
+                }
+                synchronized (aboutWhomInWindow) {
+                    access = aboutWhomInWindow.get(where);
+                }
+            }
+
+            String author = authorOf(access);
+            if (author == null || !archiveOnly.contains(normalise(author))) {
+                return false;
+            }
+
+            Logger.printInfo(() -> "hidden: refused " + chosen + " on " + author
+                    + ", whose profile is only in the archive");
+            gb.p.d(ARCHIVE_IS_NEWEST_FIRST);
+            return true;
+        } catch (Throwable ex) {
+            // Leaving the sort to Sync is a far better outcome than a sheet that throws.
+            Logger.printInfo(() -> "hidden: could not answer the sort: " + ex);
+            return false;
+        }
+    }
+
+    /**
+     * @return What the sheet was shown about, read off its own arguments.
+     *
+     *         <p>The sheet is built with a bundle holding {@code subreddit}, {@code access} and
+     *         {@code sort} — keys the minifier left alone, being strings rather than names.
+     *         <b>Sync's own names for them are scrambled, and believing them cost a round.</b>
+     *         Read off {@code o2.C4} rather than inferred: the feed goes in under
+     *         {@code subreddit}, the sort under {@code access}, and the span the sort covers
+     *         under {@code sort}. Asking for {@code access} answered {@code New}.
+     *
+     *         <p>Reaching the bundle is the renamed part: a fragment's accessor for it is
+     *         shrunk with everything else, so what is asked for is a public method taking
+     *         nothing and answering a {@link Bundle}.
+     */
+    @Nullable
+    private static String accessIn(Object sheet) {
+        for (Method each : sheet.getClass().getMethods()) {
+            if (each.getParameterTypes().length != 0
+                    || !Bundle.class.isAssignableFrom(each.getReturnType())) {
+                continue;
+            }
+            try {
+                Bundle arguments = (Bundle) each.invoke(sheet);
+                String feed = arguments == null ? null : arguments.getString("subreddit");
+                // Only a profile's, since the same sheet serves subreddits and search.
+                if (feed != null && authorOf(feed) != null) {
+                    return feed;
+                }
+            } catch (Throwable ignored) {
+                // Not that one, or not attached. Try the next.
+            }
+        }
+        return null;
     }
 
     /**
@@ -135,6 +270,12 @@ public final class HiddenPosts {
 
             synchronized (aboutWhom) {
                 aboutWhom.put(group, access);
+            }
+            Activity window = activityOf(group);
+            if (window != null) {
+                synchronized (aboutWhomInWindow) {
+                    aboutWhomInWindow.put(window, access);
+                }
             }
 
             CheckBox chip = chipIn((ViewGroup) group);
@@ -298,10 +439,20 @@ public final class HiddenPosts {
      */
     @Nullable
     private static View rootOf(View view) {
+        Activity window = activityOf(view);
+        return window == null ? null : window.findViewById(android.R.id.content);
+    }
+
+    /**
+     * @return The activity a view belongs to. A view is given the activity to build itself
+     *         from, sometimes wrapped in a theme, so it is unwrapped rather than cast.
+     */
+    @Nullable
+    private static Activity activityOf(View view) {
         Context context = view.getContext();
         while (context instanceof ContextWrapper) {
             if (context instanceof Activity) {
-                return ((Activity) context).findViewById(android.R.id.content);
+                return (Activity) context;
             }
             context = ((ContextWrapper) context).getBaseContext();
         }

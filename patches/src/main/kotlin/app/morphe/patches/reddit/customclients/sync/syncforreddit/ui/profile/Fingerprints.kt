@@ -37,6 +37,37 @@ internal val profileChipsDressedFingerprint = Fingerprint(
  * listing stops being ordered by time. This is the base of every chip row there is, so what is
  * injected here is handed the row and asks whether it is one it has been told about.
  */
+internal const val SORT_SHEET_CLASS = "Lt9/o2;"
+
+internal const val SELECTION_OPTION_CLASS =
+    "Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/bottom/material_dialogs/base/" +
+            "AbstractSelectionDialogBottomSheet${'$'}h;"
+
+/**
+ * Where the sort sheet is told which of its rows was tapped.
+ *
+ * <p>The sheet itself is one of Sync's selection sheets — `AbstractChipGroup.onSort` shows it
+ * through the same reflective helper every other one goes through — so a tap can be answered
+ * before Sync acts on it, exactly as the report list does. It is shared by subreddits, search
+ * and profiles alike, which is why what is injected asks the sheet's own window what it is
+ * looking at rather than assuming.
+ *
+ * <p>Found by the heading it is the only thing to write, rather than by a name the minifier
+ * chose.
+ */
+internal val sortChosenFingerprint = Fingerprint(
+    definingClass = SORT_SHEET_CLASS,
+    name = "r0",
+    parameters = listOf(SELECTION_OPTION_CLASS),
+    returnType = "V",
+)
+
+/** The heading the sort sheet draws, which is how the class above is confirmed to be it. */
+internal val sortSheetTitleFingerprint = Fingerprint(
+    definingClass = SORT_SHEET_CLASS,
+    strings = listOf("Profile sort"),
+)
+
 internal val chipSortWrittenFingerprint = Fingerprint(
     definingClass = CHIP_GROUP_CLASS,
     name = "z",

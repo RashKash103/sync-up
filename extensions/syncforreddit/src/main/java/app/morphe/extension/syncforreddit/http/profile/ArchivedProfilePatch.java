@@ -117,6 +117,13 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
             Logger.printInfo(() -> "Serving " + archived.length() + " archived " + tab.kind
                     + " by " + tab.author + ", whose profile Reddit "
                     + (refused ? "will not show" : "lists as empty"));
+
+            // Everything this profile shows now comes out of the archive, which can only be
+            // read newest first. Said here rather than above, where it would also mark an
+            // account that simply does not exist: a profile with nothing behind it has no
+            // ordering to refuse.
+            HiddenPosts.onlyInTheArchive(tab.author, request.url().queryParameter("sort"));
+
             // A short page is the end of what the archive holds, so say so rather than offering
             // a cursor that would come back empty.
             return served(response, request, contentType,

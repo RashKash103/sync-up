@@ -354,9 +354,13 @@ public final class Problems {
      *         {@code getActivity} cannot be called by name. What is asked for instead is a
      *         public method taking nothing and answering an {@link Activity} subclass, tried in
      *         turn because some of them throw where the fragment is not attached.
+     *
+     *         <p>Public because more than one patch now needs it: anything answering a tap on
+     *         one of Sync's sheets has to find the window that sheet belongs to, and there is
+     *         nothing patch-specific about how.
      */
     @Nullable
-    static Activity activityOf(Object fragment) {
+    public static Activity activityOf(Object fragment) {
         if (fragment == null) {
             return null;
         }
