@@ -1,3 +1,14 @@
+## [1.17.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Offer Paint user on a profile, not only on a comment ([070dacc](https://github.com/RashKash103/sync-up/commit/070dacc62dcee534b30e9c81376f9cb8e350ea58))
+
+### ✨ New Features
+
+* Refuse a sort the archive cannot answer on a hidden profile ([3da1882](https://github.com/RashKash103/sync-up/commit/3da1882b4873effdfe7ad01a8cb756592e8ee9e9))
+* Show posts hidden from a profile ([f378acb](https://github.com/RashKash103/sync-up/commit/f378acbc0c9e8722e2e7a3a4d8ccc2596c54c40d))
+
 ## [1.17.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-11-30)
 
 ### 🐛 Bug Fixes
