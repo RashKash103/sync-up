@@ -1386,6 +1386,71 @@ asks Imgur what an album holds from inside the answer to Sync's own album reques
 could not open an album. Anything of ours that reaches the network from outside an okhttp chain
 has to be offered the routes explicitly; `ImgurFetch` is where that is done.
 
+**A profile's chip row is a layout, so a chip can be added to it.**
+`res/layout/view_chip_group_profile.xml` is a `<merge>` of `ContentChip` views with an id each,
+inflated into `ProfileChipGroup` — so a chip of ours is declared beside Sync's own and found by
+`findViewById`, with `@+id/` declaring the id where it is used rather than in a values file. The
+tap needs a listener of ours, since Sync binds its own by id to `onPaintClicked` and the rest and
+a chip the app has never heard of has no binding.
+
+**The chip row's three parameters are the feed, the sort, and the span — and the app's own log
+line beside them says otherwise.** `AbstractChipGroup.y(a, b, c)` stores all three and hands
+`(b, c)` to `z`, which logs them as `ACCESS:` and `SORT:`. That is simply wrong: `z` passes the
+pair to `t7.i0.a`, which matches its **second** against `Hour`, `Day`, `Week` and `Month`, so the
+first of the two is the sort and the other is the span. `a` is the feed, written as
+`user###Overview###<name>###null`, which `d7.d.u` and `->v` cut the section and the author out of
+(both `public static`, both throwing `RuntimeException("This was not a profile: ")` for anything
+else; `AbstractChipGroup.u()` is `protected` and so out of reach from an extension).
+
+Hook **both** `ProfileChipGroup.y` and `AbstractChipGroup.z`: a sort being changed does not
+always dress the row again, and `z` is the one place every change of sort on every feed goes
+through. `z` is the base of all of them, so what is injected there has to ask whether the row is
+one it has been told about. Inject at index 0 in each — `ProfileChipGroup.y` overwrites `p1` with
+the section chip's own text a few instructions in.
+
+**A feed is refreshed by calling the listener the `SwipeRefreshLayout` holds.**
+`VerticalPostsFragment` implements `androidx.swiperefreshlayout.widget.SwipeRefreshLayout$j`,
+whose single method is `i0()V` — `onRefresh()` under the minifier — and it is four instructions.
+It is public because it implements an interface, so a compile-only stub naming `i0()` reaches it
+with no injection at all. The listener is found by walking the window's content for a
+`SwipeRefreshLayout` and reading the field whose **type** is that interface (`b`, on the base
+class). **Walk the superclasses:** Sync wraps its feed in a subclass of its own, and
+`getDeclaredFields()` on the class in hand found the layout and then nothing on it. Refreshing
+takes the list back to the top, which is right for a deliberate tap and wrong for anything
+automatic.
+
+**The sort sheet is one of the selection sheets.** `AbstractChipGroup.onSort` shows `Lt9/o2;`
+through `s9.g.e(Class, manager, Bundle)`, and that class extends
+`AbstractSelectionDialogBottomSheet` — so adding an entry and answering a tap before Sync sees it
+are both the patterns already used here. It is shared with subreddits and search, so anything
+done to it must be guarded on the sheet being a profile's.
+
+**`gb.p.d(String)` is how the app says something in passing** — it is what says *You must be
+online to perform this action* — so a notice of ours said through it looks like Sync talking. It
+must be called on the drawing thread.
+
+**Arctic Shift can only sort by time, and its scores are frozen near capture.**
+`sort_type` answers `400` naming what it accepts: `default, created_utc`. So a profile merged
+into Reddit's listing can only be merged into one ordered by time — Top would mean pulling the
+whole history and ranking locally, and even then the ranking would be wrong, because the archive
+keeps the score it saw. Measured on one post: the app showed **2859** where the archive held
+**2556**, and a post caught seconds after it was written sits at **1** for ever. Hot is not a
+field anywhere, being Reddit's own decayed ranking, so there is nothing to merge on at all.
+
+**A free archive answers `422` under load, which reads exactly like a bad request.** The same
+`posts/search?author=…` that failed on the device answered 200 from the host a minute later, and
+`author` is not case sensitive — both spellings answer. So do not go looking for a malformed
+query: `ArchiveRequests` logs the whole URL beside the code, which is the thing to read. Anything
+of ours that reports a state to the reader has to undo it when the archive fails, or the row goes
+on claiming that something was put back when nothing was.
+
+**Reddit hides a whole thread's worth of activity, not one post.** Measured on an account whose
+most recent post was absent from its own profile: the post was missing from `submitted`, and
+**every comment the author had left on it** was missing from `comments` and from `overview` too —
+sixteen and twenty-three entries respectively on one page. So filling a profile in from the
+archive is not a matter of one row appearing at the top, and a reader who taps for it gets a
+day's conversation back at once.
+
 **Sync registers `imgur.com` and `i.imgur.com` as deep links**, on
 `.ui.activities.IntentActivity`. `adb shell am start -a android.intent.action.VIEW -d
 "https://imgur.com/a/<id>" -n com.laurencedawson.reddit_sync/.ui.activities.IntentActivity`

@@ -439,6 +439,14 @@ service being asked.
   comments from its profile, which Sync shows as a user with nothing to their name. Project
   Arctic Shift still serves what it recorded while those posts were public. Only a profile
   that comes back empty is filled in, and only its posts, comments, and overview tabs.
+- <a name="show-posts-hidden-from-a-profile"></a>**Show posts hidden from a profile** — Reddit lets an author keep a post off their own
+  profile while leaving it readable at its link, so a profile can be missing its most recent
+  entry with nothing to say so. A *Show hidden posts* chip on the profile fills those back in
+  from Project Arctic Shift, and each one is marked *hidden* on the line under its author.
+  Nothing is asked of the archive until the chip is tapped, so a profile with nothing hidden
+  costs it nothing. Only a listing sorted by New can be filled in, because the archive can
+  only be read newest first and Reddit's Top is ranked over the whole profile; on any other
+  sort the listing is left exactly as Reddit sent it and the chip says so.
 - <a name="add-archive-links-to-menus"></a>**Add archive links to menus** — Adds Wayback Machine and archive.today options to the
   menu behind a post's overflow button and to the one behind a link, next to *Open in
   browser*, for reading a page since taken down or put behind a paywall. Nothing is
