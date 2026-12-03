@@ -681,10 +681,37 @@ public final class InlineCommentMediaPatch {
      * that is, is not named in the app; it is answered here so that a capture says whether it
      * is what stops a picture being drawn where it sits.
      *
-     * @param sync What Sync decided about where this link is.
+     * @param sync  What Sync decided about where this link is.
+     * @param where What Sync is about to draw the text with.
      */
-    public static boolean here(boolean sync) {
-        return sync || inlineEverything();
+    public static boolean here(boolean sync, nc.a where) {
+        return sync || (inlineEverything() && roomToDraw(where));
+    }
+
+    /**
+     * Whether the text being drawn has a column to draw a picture in.
+     *
+     * <p><b>Both of Sync's gates are shut in places where there is nothing to draw into, and
+     * opening them there is what put two empty boxes at the end of a post.</b> The body of a
+     * link post is the case: it is drawn with an option set carrying no width at all, so Sync
+     * declines to lay anything out in it. Forced open regardless, Sync went on to build its own
+     * picture row into a column of zero width, the row drew nothing, and what was left on the
+     * screen was the bare character the row was to be laid over — reported as issue #67.
+     *
+     * <p>Measured: the two links that showed boxes were handed `width=0`, while the same links
+     * in a comment and in a self post's body were handed 996. So a width is exactly the
+     * difference between a place a picture can go and a place it cannot.
+     *
+     * <p>This only ever withholds this bundle's own widening. Where Sync's own answer is yes,
+     * it is passed through untouched, so nothing Sync would have drawn is taken away.
+     */
+    private static boolean roomToDraw(nc.a where) {
+        try {
+            return where != null && where.e > 0;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "inline comments: could not tell if there is room: " + ex);
+            return false;
+        }
     }
 
     public static boolean isPatchIncluded() {
@@ -711,10 +738,12 @@ public final class InlineCommentMediaPatch {
      * setting is about its own narrow list. Opening the gate here lets the widened test below be
      * the one that decides.
      *
-     * @param sync What Sync's own setting says.
+     * @param sync  What Sync's own setting says.
+     * @param where What Sync is about to draw the text with, which says whether there is a
+     *              column to draw into at all -- see {@link #roomToDraw}.
      */
-    public static boolean orInlineEverything(boolean sync) {
-        return sync || inlineEverything();
+    public static boolean orInlineEverything(boolean sync, nc.a where) {
+        return sync || (inlineEverything() && roomToDraw(where));
     }
 
     /**

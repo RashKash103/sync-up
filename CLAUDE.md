@@ -1397,6 +1397,30 @@ measurement; the path changes on a real reinstall.
 **Note that `android:dependency` is not an answer here.** It only keys off a checkbox, so a row
 that should follow a list preference's value has to be turned on and off in code.
 
+**Sync's gates are shut where there is no column to draw into, and forcing them open leaves a
+bare object-replacement character on the screen.** `Lnc/d;->e` asks `Lnc/a;->b` and then
+`inlineImagePreviews` before it will lay anything out beside a link, and
+`inlineCommentMediaPatch` answers both so that its own widened test is the one that decides.
+Both are shut in a **link post's body**, which is drawn with an option set carrying **no width at
+all** — so Sync built its own picture row into a column of zero width, the row drew nothing, and
+what was left was the `￼` the row was to be laid over. Two of them at the end of a post, which
+is issue #67. Measured: the links that showed boxes were handed `width=0`, the same links in a
+comment and in a self post's body were handed `996`. `roomToDraw` is the whole of the fix, and
+it only ever withholds this bundle's own widening — Sync's own yes is passed through, so nothing
+Sync would have drawn is taken away.
+
+**A bare `￼` means no `ReplacementSpan` covered it, not a span that drew nothing.** The layout
+loop always lays `Lnc/b$a;->a` over that character, so a visible box says the item was gathered
+and its span never drew — which is a different fault from a picture that fails to load, where
+the row still draws its bubble. Worth knowing which of the two is being looked at before
+reading any further.
+
+**The settings toggle is the cheapest bisect there is.** One tap turned the boxes on and off,
+which localised this to a single patch in one round after a day of not reproducing it; what
+settled the branch afterwards was logging both decisions at once — `wanted=true canDraw=false
+width=0` named the condition outright. Note that the reproduction needs a post whose *body*
+carries a bare `i.redd.it` image link, since that is what makes Sync reach the block at all.
+
 **A website preview is drawn in a self post's body and not in a link post's, and that is
 Sync's own.** It reads as a patch that has stopped working — a post full of links and not one
 card — so it is worth knowing where the gate is. `Lnc/d;->e` asks `wc.q.a(url)` first, which is
