@@ -1397,6 +1397,38 @@ measurement; the path changes on a real reinstall.
 **Note that `android:dependency` is not an answer here.** It only keys off a checkbox, so a row
 that should follow a list preference's value has to be turned on and off in code.
 
+**A see-through window at the root of a task shows the wallpaper, and Sync asks for one for
+the whole time a screen is visible.** `BaseMaterialDragActivity.onPostResume` posts a runnable
+that calls `wc.n.b` -> `wc.n.c` (convertToTranslucent) and `onStop` calls `I0` -> `wc.n.a`
+(convertFromTranslucent), so a window carries translucency for its entire visible life rather
+than only while a drag is in flight; `CommentsActivity.startingDrag` asks again on the drag
+itself. That is right for a post drawn over the feed, which is in the same task — the feed is
+what shows through. **A subreddit held in the search panel is started in a task of its own**,
+though, and a see-through window at the root of a task has nothing behind it but whatever the
+system is compositing: the home screen, or another task. Reported as the wallpaper appearing for
+a frame or two while a post was opening, and as "a completely different window" the rest of the
+time.
+
+It is this bundle's to answer because `swipeBackPatch` is what makes the request land at all —
+Sync's own hidden call stopped working, so stock is opaque everywhere. Measured with
+`dumpsys activity activities`, reading `mOccludesParent` per `ActivityRecord`, which says
+outright whether a window is see-through **at rest** with no drag anywhere near it:
+
+| build | `CasualActivity` |
+| --- | --- |
+| patch on | `occludesParent=false` |
+| patch off | `occludesParent=true` |
+| patch on, declining a task root | `occludesParent=true`, with the post over it still `false` |
+
+`isTaskRoot()` is the whole of the fix. **Note the separate task is Sync's own** — the control
+build puts that screen in its own task too — so the task is not the thing to change.
+
+**The flash itself could not be reproduced here in eleven tries**, scripted through the reported
+sequence with `screenrecord` at 30fps and every frame compared against a capture of the home
+screen. `mOccludesParent` is what settled it instead: the state that allows the flash is
+measurable at rest, where the flash is a race that needs the compositor to be caught out. Prefer
+asking the window manager what a window *is* over trying to catch what it momentarily *draws*.
+
 **Sync's gates are shut where there is no column to draw into, and forcing them open leaves a
 bare object-replacement character on the screen.** `Lnc/d;->e` asks `Lnc/a;->b` and then
 `inlineImagePreviews` before it will lay anything out beside a link, and
