@@ -14,6 +14,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -28,6 +29,19 @@ private const val YES_METHOD = "yes()Z"
 private const val NO_METHOD = "no()Z"
 
 private const val WEBSITE_PREVIEW_METHOD = "websitePreviewFor(Ljava/lang/String;)Z"
+
+private const val SHOW_ROOT_ROW_METHOD =
+    "showRootRow(Landroidx/preference/Preference; Z)V"
+
+/** The main settings screen's own fragment, which decides what it shows. */
+private const val THE_MAIN_SCREEN = "Lpa/u0;"
+
+private const val BUILDS_THE_MAIN_SCREEN = "C3"
+
+/** `Preference.setVisible`, which that fragment calls on five of the rows it has just loaded. */
+private const val SHOWS_A_ROW = "Landroidx/preference/Preference;"
+
+private const val SHOWS_A_ROW_METHOD = "H0"
 
 
 /** Whether the copy is paid for. Asked in more than forty places, and answered in six. */
@@ -162,6 +176,7 @@ val unlockUltraPatch = bytecodePatch(
         requireExtensionMethods(
             "$EXTENSION_CLASS_DESCRIPTOR->$YES_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$NO_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$SHOW_ROOT_ROW_METHOD",
         )
 
         val yes = "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->$YES_METHOD"
@@ -261,6 +276,37 @@ val unlockUltraPatch = bytecodePatch(
             name = "isPatchIncluded",
         ).method.returnEarly(true)
 
+
+        // *Restore purchases* is shown by the main screen's own fragment whatever the XML says,
+        // so hiding it there is undone a moment later. Every one of that fragment's five
+        // visibility calls is sent through a static of ours instead, which hides that row and
+        // passes the rest through — the same shape and the same two registers, so no branch in
+        // the method moves and nothing has to be worked out about what they hold.
+        var sentThrough = 0
+        mutableClassDefBy(THE_MAIN_SCREEN).methods
+            .filter { it.name == BUILDS_THE_MAIN_SCREEN && it.implementation != null }
+            .forEach { method ->
+                method.implementation!!.instructions.toList().forEachIndexed { at, instruction ->
+                    val called = instruction.getReference<MethodReference>()
+                        ?: return@forEachIndexed
+                    if (called.definingClass != SHOWS_A_ROW ||
+                        called.name != SHOWS_A_ROW_METHOD
+                    ) {
+                        return@forEachIndexed
+                    }
+                    val call = instruction as FiveRegisterInstruction
+                    method.replaceInstruction(
+                        at,
+                        "invoke-static { v${call.registerC}, v${call.registerD} }, " +
+                                "$EXTENSION_CLASS_DESCRIPTOR->$SHOW_ROOT_ROW_METHOD",
+                    )
+                    sentThrough++
+                }
+            }
+
+        if (sentThrough == 0) {
+            throw PatchException("The main settings screen shows none of its own rows")
+        }
 
         // Showing a preview of a website asks all three and then asks the setting for it. Only
         // the setting is worth asking, so it is asked on its own.

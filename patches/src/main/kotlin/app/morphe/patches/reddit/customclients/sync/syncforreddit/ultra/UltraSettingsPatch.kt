@@ -31,6 +31,17 @@ private const val SHIPPED_HIDDEN = "ultra_default_to_logged_out"
 /** The way in to the subscription, which sits among the screens rather than under one. */
 private const val THE_WAY_IN = "Sync Ultra"
 
+/**
+ * *Restore purchases*, which has nothing left to restore once this patch is applied.
+ *
+ * <p>The screen behind it offers *Ads removed* and a *Restore* button, both of which ask Google
+ * Play to re-grant an entitlement the patches already grant on the device — and a cloned build
+ * carries a package name no purchase was ever made against, so Play has nothing to match it to.
+ * It is hidden here rather than anywhere else precisely because it is only pointless once the
+ * subscription is unlocked: a reader who leaves this patch out keeps the row.
+ */
+private const val NOTHING_LEFT_TO_RESTORE = "Restore purchases"
+
 /** What is kept on Sync's own servers, which stopped answering. */
 private val KEPT_ON_THEIR_SERVERS = setOf("ultra_backup", "ultra_backup_divider")
 
@@ -55,8 +66,9 @@ private const val OUT_OF_SIGHT = "app:isPreferenceVisible"
 /** The same attribute, the other way about. */
 private const val IN_SIGHT = "true"
 internal val ultraSettingsPatch = resourcePatch(
-    description = "Hides the Sync Ultra screen and the cloud backup that needs it, and shows " +
-            "the one row Sync left hidden.",
+    description = "Hides the Sync Ultra screen, the cloud backup that needs it, and the " +
+            "purchases there is nothing left to restore, and shows the one row Sync left " +
+            "hidden.",
 ) {
     execute {
         document(ROOT_SCREEN).use { document ->
@@ -67,6 +79,13 @@ internal val ultraSettingsPatch = resourcePatch(
                 ?: throw PatchException("No way in to the subscription to take out")
 
             theWayIn.setAttribute(OUT_OF_SIGHT, "false")
+
+            val restore = (0 until rows.length)
+                .map { rows.item(it) as Element }
+                .firstOrNull { it.getAttribute("android:title") == NOTHING_LEFT_TO_RESTORE }
+                ?: throw PatchException("No $NOTHING_LEFT_TO_RESTORE row to take out")
+
+            restore.setAttribute(OUT_OF_SIGHT, "false")
         }
 
         document(BACKUP_SCREEN).use { document ->
