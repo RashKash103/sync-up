@@ -1397,6 +1397,21 @@ measurement; the path changes on a real reinstall.
 **Note that `android:dependency` is not an answer here.** It only keys off a checkbox, so a row
 that should follow a list preference's value has to be turned on and off in code.
 
+**A website preview is drawn in a self post's body and not in a link post's, and that is
+Sync's own.** It reads as a patch that has stopped working — a post full of links and not one
+card — so it is worth knowing where the gate is. `Lnc/d;->e` asks `wc.q.a(url)` first, which is
+the setting and Sync's own filter of hosts and endings, and then asks the option set the body is
+being drawn with: `Lnc/a;->a` and a width in `Lnc/a;->e`. A link post's body is drawn with an
+option set that says no, and no marker is appended either.
+
+Measured rather than read, by swapping one post's `selftext` in the interceptor for two links —
+the same address bare and with words — and logging what `websitePreviewFor` answered. On
+r/wikipedia's link post both answered `worth=true` and neither drew a card or a superscript
+marker; on r/technology's self post the identical pair drew both. So the address, the setting
+and the markdown shape were all cleared, and only the kind of post was left. **A worded
+markdown link previews exactly as a bare address does** — that was the other hypothesis and it
+is wrong.
+
 **Sync's markdown mishandles a backslash escape inside `^( … )` and nowhere else.** Measured
 one shape per line of one post's words, by swapping a post's `selftext` in the interceptor for a
 battery and reading the view's own text back:
