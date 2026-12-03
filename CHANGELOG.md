@@ -1,3 +1,19 @@
+## [1.17.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Make room for a superscript in a comment ([28beff2](https://github.com/RashKash103/sync-up/commit/28beff2a543250418fb3558b41a25a09cfd1d129))
+* Open the problem report over Settings rather than behind it ([38f650b](https://github.com/RashKash103/sync-up/commit/38f650b506837256b7b9a3b83f4a3a571a99fed1))
+* Take out the purchases there is nothing left to restore ([ef81efc](https://github.com/RashKash103/sync-up/commit/ef81efcd15b5a29b2fe99d16c8029d6532223a24))
+* Tidy the settings rows this bundle adds ([9779391](https://github.com/RashKash103/sync-up/commit/97793916f733d7ca36a387e96645fd2f0ea32b05))
+
+### ✨ New Features
+
+* Gather this bundle's settings onto a Sync Up screen ([8803870](https://github.com/RashKash103/sync-up/commit/8803870313525bcc21c0a3dad569054dca4de89c))
+* Offer the switch for website previews ([6020d7e](https://github.com/RashKash103/sync-up/commit/6020d7ed1ba6915e93332b8baba1492f9885ef96))
+* Read Instagram posts in Sync, from a Kittygram you host ([182d459](https://github.com/RashKash103/sync-up/commit/182d459b7f2ae6df05911e23d1dfb88edc5a30b0))
+* Read X posts in Sync, from a Shitter you host ([fcae3ef](https://github.com/RashKash103/sync-up/commit/fcae3ef7fc38016d4554daa00e990e80f6539bdb))
+
 ## [1.17.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2026-12-01)
 
 ### 🐛 Bug Fixes
