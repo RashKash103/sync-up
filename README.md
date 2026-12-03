@@ -682,6 +682,16 @@ service being asked.
   it recognises the host, which is Reddit, Imgur and a couple besides. Any address in a
   post body is written as a link instead. An address already written as a link is left
   alone.
+- <a name="fix-a-superscript-holding-brackets"></a>**Fix a superscript holding brackets** — Sync's markdown reads a backslash escape correctly
+  everywhere except inside a superscript, where `^(\[2\])` comes out as `\2])`: the bracket
+  eaten, its backslash kept, and the superscript's own closing parenthesis left among the words.
+  Wikipedia's citation markers are written exactly that way and carry a link besides, so a post
+  quoting an article reads as though part of the sentence had been lost. The backslash is taken
+  off a bracket that sits inside a superscript, which is the one pair Sync draws correctly
+  without it, and the marker is then drawn as a small raised `[2]` as it should be. Every other
+  escape is left exactly as written: letting an asterisk out would ask for emphasis where the
+  writer asked for an asterisk.
+
 - <a name="show-polls"></a>**Show polls** — Reddit answers a poll post with the options, what each has been given,
   when voting closes, and which one you chose. Sync has never read any of it, so a poll arrives
   as a post with an empty body and is drawn as nothing at all. The options are written under the

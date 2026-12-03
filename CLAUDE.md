@@ -1397,6 +1397,64 @@ measurement; the path changes on a real reinstall.
 **Note that `android:dependency` is not an answer here.** It only keys off a checkbox, so a row
 that should follow a list preference's value has to be turned on and off in code.
 
+**Sync's markdown mishandles a backslash escape inside `^( … )` and nowhere else.** Measured
+one shape per line of one post's words, by swapping a post's `selftext` in the interceptor for a
+battery and reading the view's own text back:
+
+| written | drawn |
+| --- | --- |
+| `^(\[2\])` | `\2])` — the `[` eaten, the `\` kept, the `)` leaked |
+| `[^(\[2\])](url)` | `\2])`, superscripted and linked |
+| `\[2\]` | `[2]` |
+| `[\[2\]](url)` | `[2]`, linked, **not** superscripted |
+| `[^([2])](url)` | `[2]`, superscripted and linked — what a citation should look like |
+| `[[2]](url)` | `[2]` |
+| `[a \(b\) c](url)` | `a (b) c` |
+| `^([2](url))` | the raw markdown, unparsed — a superscript *around* a link does not work |
+
+So the correction is to take the backslash off a bracket that is inside a superscript, and
+nothing else: `\*` unescaped would ask for emphasis where the writer asked for an asterisk, and
+`\)` unescaped would end the superscript early. `superscriptBracketsPatch` is that one rule.
+
+**The two rewrites have to agree about where a link's words end.** Taking the escape off a
+citation's brackets leaves a *bare* `]` among the words, and `tappableLinksPatch` read the words
+as "anything but a `]`" — so it stopped at the wrong one, failed to recognise the link, and
+wrapped its address a second time, which is the same doubled address by another road. Markdown's
+own rule is the one both follow now: the words end at the `]` that a `(` follows. The order
+matters only in that the superscript rewrite runs first — on the response path the *innermost*
+interceptor runs first, so the one added later is the one that sees the wire.
+
+**A battery is how to settle what the app's markdown does.** Swapping one post's `selftext` for
+a numbered list of shapes, in the interceptor and gated on that post's id, renders them all in
+one run and `uiautomator dump` reads them back as characters. That is a `chore:` diagnostic and
+is deleted once it has answered; it cost one round to get the escaping of the battery *itself*
+wrong, so check that what reaches the device is `\[` and not `\\[`.
+
+**`Rebuilding APK failed: Failed to decode res/...` is the temp filesystem being full, not a
+resource fault.** It named `mtrl_navigation_bar_colored_item_tint.xml`, which nothing here
+touches, and it was reproducible until a gigabyte of old APKs was taken off `/tmp` — a tmpfs on
+this machine, which the scratch directory lives on. Each patched Sync is 70 MB, so a day's
+builds fill it. Check `df -h /tmp` before believing a resource error.
+
+**A link's words may carry an escaped bracket, and reading them as "anything but a bracket"
+wraps the link a second time.** `tappableLinksPatch` matches a markdown link whole and puts it
+back untouched, precisely so the address inside one is never also seen as a bare address — but
+its run of link words stopped at the first `]`, and Wikipedia's citations arrive as
+`[^(\[2\])](https://en.wikipedia.org/…)`, whose words are a Reddit superscript holding an
+escaped `[2]`. The run therefore stopped *inside* the words, the link went unrecognised, and its
+address was wrapped again: `[^(\[2\])]([https://…](https://…))`. Sync draws that as `,\2]))`
+with the link's source gone, which reads as this bundle having eaten part of the sentence.
+
+Three things about diagnosing it. **Sync mangles that citation on its own** — a control build
+carrying only `Spoof client` renders `\2]) (en.wikipedia.org)`, so the `\2]` and the stray `)`
+are Sync's handling of `^(` and `\[` inside link words and not ours; only the *missing source*
+was. **Read the characters, not the screen**: `uiautomator dump` gives the view's own text, and
+one `)` against ` (en.wikipedia.org)` is what named the fault, where the pixels only said
+"weird". And **bisecting the options file is quick** — the three control patches plus half the
+rest, five rounds over 52 patches, about four minutes each. `test/test_request_parsing.py` now
+pins the shape; the words are read as a run of either an escape and what it escapes or any other
+character that is not a bracket.
+
 **Sharing and copying both go through `RedditHelper` (`Ld7/f;`)**, which is where an address
 handed out can be changed. `u(Context, subject, url)` builds the SEND intent for a link — it is
 the one that rebuilds a `v.redd.it` address, which is how to tell it from `t`, the one that

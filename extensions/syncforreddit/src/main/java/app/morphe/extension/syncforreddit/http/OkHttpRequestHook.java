@@ -15,6 +15,7 @@ import app.morphe.extension.syncforreddit.http.imgur.FixImgurProxyPatch;
 import app.morphe.extension.syncforreddit.http.posts.FixPostLookupPatch;
 import app.morphe.extension.syncforreddit.http.submit.InsertPicturePatch;
 import app.morphe.extension.syncforreddit.http.submit.SubmitPicturePatch;
+import app.morphe.extension.syncforreddit.http.posts.SuperscriptBracketsPatch;
 import app.morphe.extension.syncforreddit.http.posts.TappableLinksPatch;
 import app.morphe.extension.syncforreddit.http.posts.WebsitePreviewImagePatch;
 import app.morphe.extension.syncforreddit.redirects.imgur.ImgurUnblock;
@@ -185,6 +186,10 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         interceptors.add(new UndeleteRedditPatch());
         interceptors.add(new PlayCommentVideoPatch());
         interceptors.add(new TappableLinksPatch());
+        // Below the one that writes bare addresses as links: both rewrite the same words, and
+        // this one takes a backslash off a bracket rather than adding any, so neither can make
+        // work for the other whichever order they run in.
+        interceptors.add(new SuperscriptBracketsPatch());
         interceptors.add(new ArchivedProfilePatch());
         // Ahead of the undelete: both of these answer by reissuing the request against an
         // ordinary Imgur address, and a request reissued from here carries on down the chain
