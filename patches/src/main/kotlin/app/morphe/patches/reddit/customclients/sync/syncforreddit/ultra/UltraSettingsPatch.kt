@@ -11,6 +11,26 @@ private const val BACKUP_SCREEN = "res/xml/cat_backup.xml"
 /** The privacy screen, which holds a row Sync shipped hidden. */
 private const val PRIVACY_SCREEN = "res/xml/cat_analytics.xml"
 
+/** Where a link in a comment is drawn, and so where the switch for it is looked for. */
+private const val COMMENTS_SCREEN = "res/xml/cat_comments.xml"
+
+/**
+ * Sync's own switch for drawing a card under a link instead of the link.
+ *
+ * <p>It is a real setting that this bundle's unlocking already reads, and it sits on the Sync
+ * Ultra screen — which is hidden outright, because what is left on it needs servers that no
+ * longer answer. So the feature was reachable and the switch was not, which is how it reads as
+ * forced on: a comment holding several links becomes several cards tall and there is nothing to
+ * press. Reported as issue #64.
+ */
+private const val WEBSITE_PREVIEWS = "ultra_website_previews"
+
+private const val CHECK_BOX =
+    "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference"
+
+private const val CATEGORY_HEADER =
+    "com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference"
+
 /**
  * *Log out on exit*, which this bundle unlocks the behaviour of and which nothing in the app ever
  * makes visible.
@@ -98,6 +118,30 @@ internal val ultraSettingsPatch = resourcePatch(
                 throw PatchException("No cloud backup to take out")
             }
             theirs.forEach { it.setAttribute(OUT_OF_SIGHT, "false") }
+        }
+
+        // **The switch goes where the cards are seen, not back onto the screen it came from.**
+        // That screen is hidden for good reason, and a reader looking for why a comment is full
+        // of cards looks at the comments settings — where the switch for drawing media in a
+        // comment already is, which is the setting this one interacts with.
+        document(COMMENTS_SCREEN).use { document ->
+            val headers = document.getElementsByTagName(CATEGORY_HEADER)
+            val category = (0 until headers.length)
+                .map { headers.item(it) as Element }
+                .firstOrNull { it.getAttribute("app:categoryTitle") == "General" }
+                ?.parentNode as? Element
+                ?: throw PatchException("No General category in comments for the preview switch")
+
+            val row = document.createElement(CHECK_BOX)
+            row.setAttribute("android:key", WEBSITE_PREVIEWS)
+            row.setAttribute("android:title", "Show website previews")
+            row.setAttribute(
+                "android:summary",
+                "Draw a card with a picture and a description under a link in a comment",
+            )
+            // **No default of its own.** The key is Sync's and may already hold the reader's
+            // answer; writing one here would overrule it the first time this screen is opened.
+            category.appendChild(row)
         }
 
         document(PRIVACY_SCREEN).use { document ->
