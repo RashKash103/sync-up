@@ -1071,6 +1071,34 @@ category. **`preview_sites` (*Incognito Mode*) in `cat_ultra.xml` looks like the
 not**: its key is read by nothing whatever in the app, so revealing it would offer a switch that
 cannot do anything.
 
+**A `LineHeightSpan` must say a floor, not a subtraction, and `setText` is why.**
+`TextView.setText` hands a `Spanned` to `TextUtils.stringOrSpannedString`, which wraps it in a
+`SpannedString` of its own — so the text read back afterwards is never the object that was handed
+over, and a guard asking "have I already given *this* text room" can never match. A span that
+subtracts from `metrics.ascent` is then laid over the same words again on every bind, and each
+one subtracts again: a post body carrying four reference markers came out with gaps between its
+lines several times the height of the text, growing every time the row was reused. Ask for a
+floor instead — `metrics.ascent = min(metrics.ascent, wanted)` — so saying it twice says what
+saying it once said, and ask the *text* whether it already carries the span rather than keeping a
+note beside the view, since the wrap copies the spans across.
+
+**`getLayout()` answers at that moment and what it answers is wrong.** Asked, from inside a
+`post()` on the view, which line each of a post body's three reference markers sat on, it said
+the first for all three — so a span meant for one line was laid across the whole paragraph. What
+is certainly on the line with nothing above it is what the text *opens with*, so `start == 0` is
+the question to ask.
+
+**Turning on a setting nobody could reach before is how a patch's own bug surfaces.** This one
+shipped in v1.17.0-dev.5 and was reported on issue #64 as `Show website previews` misbehaving
+when a comment thread is collapsed and opened. It is not the previews: a preview marks each link
+with a superscript number, which is the first time a *post body* carries one, and collapsing a
+thread is simply what binds the row again. **The control build settles it** — every patch but
+`Make room for a superscript`, same post, same settings — and the body there is drawn tight and
+correct. Measure the line bands rather than diffing the screenshots: the fix shifts everything
+down by a few pixels, so a pixel diff says 20% differ either way, while the gaps between text
+lines read `16, 15, 8, 7, 50, …` for the control, `106, 150, 196` for the broken build, and the
+control's own numbers again once it is fixed.
+
 ### The settings search reaches twenty-five screens, and rows on any other cannot be found
 
 **Searching the settings is not a search of the settings.** `Lpa/o1;` is the fragment that holds
