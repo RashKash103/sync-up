@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.settings.SettingsRows;
 
 /**
  * The way in that does not need a post in front of you.
@@ -26,7 +27,15 @@ public final class ProblemSettings {
     /** What the row is called in `cat_root.xml`, and the only place it is looked up by. */
     private static final String KEY = "sync_up_report_problem";
 
-    /** The toggle beside it, shown with it and never on its own. */
+    /**
+     * The toggle, which is on a screen of its own.
+     *
+     * <p><b>Not beside the row any more.</b> Every row on the main settings screen is a way in
+     * to another screen, so a bare switch among them read as a setting belonging to nothing —
+     * it carries no icon either, a switch having no room for one, which made it look more
+     * adrift still. It is on *Everything else* now, with the rest of what this bundle adds
+     * there, so the two are looked up one at a time rather than together.
+     */
     private static final String IN_MENUS = "sync_up_report_in_menus";
 
     private ProblemSettings() {}
@@ -34,16 +43,22 @@ public final class ProblemSettings {
     /** Called as a settings screen finishes loading its rows, whichever screen that is. */
     public static void settle(pa.d screen) {
         try {
+            // On a different screen from the row, so neither may stand in for the other: an
+            // early return on the row not being there left the toggle hidden for good.
+            Preference inMenus = screen.y(IN_MENUS);
+            if (inMenus != null) {
+                inMenus.H0(true);
+            }
+
             Preference row = screen.y(KEY);
             if (row == null) {
                 // Every other screen in the app, which is the ordinary case.
                 return;
             }
             row.H0(true);
-            Preference inMenus = screen.y(IN_MENUS);
-            if (inMenus != null) {
-                inMenus.H0(true);
-            }
+            // It is the one row of ours among Sync's own ways in to a screen, which draw their
+            // icons from a layout of Sync's rather than the preference library's.
+            SettingsRows.alignWithSyncsOwn(row);
             row.A0(tapped -> {
                 Activity where = activityOf(tapped.k());
                 if (where != null) {

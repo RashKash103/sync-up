@@ -61,6 +61,12 @@ private const val SETTINGS_SCREEN = "Lpa/d;"
 
 private const val ROOT_SCREEN = "res/xml/cat_root.xml"
 
+/** *Everything else*, which is where the app's own meta rows live. */
+private const val THE_META_SCREEN = "res/xml/cat_other.xml"
+
+private const val CATEGORY_HEADER =
+    "com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference"
+
 /** The row this one is put after: the last of the ones that are not about reading Reddit. */
 private const val THE_LAST_ROW = "Everything else"
 
@@ -113,22 +119,39 @@ internal val reportProblemSettingsPatch = resourcePatch(
             row.setAttributeNS(ANDROID_NAMESPACE, "android:icon", ROW_ICON)
             row.setAttribute("app:isPreferenceVisible", "false")
 
-            // Whether the menus carry it. Hidden with the row above, and never hidden on its
-            // own: the settings row has to stay reachable or there is no way to turn the menu
-            // rows back on.
+            last.parentNode.insertBefore(row, last.nextSibling)
+        }
+
+        // Whether the menus carry it, which goes on *Everything else* rather than beside the
+        // row on the main screen. Every row there is a navigation row, so a bare switch among
+        // them read as a stray setting that belonged to nothing — it carried no icon either,
+        // since a switch has no room for one, which made it look more adrift still.
+        document(THE_META_SCREEN).use { document ->
+            val screen = document.getElementsByTagName("PreferenceScreen").item(0) as? Element
+                ?: throw PatchException("The Everything else screen is not a screen")
+
+            val category = document.createElement("PreferenceCategory")
+
+            val header = document.createElement(CATEGORY_HEADER)
+            header.setAttribute("app:categoryTitle", "Reporting a problem")
+            category.appendChild(header)
+
+            // Never hidden on its own: the settings row has to stay reachable or there is no
+            // way to turn the menu rows back on.
             val inMenus = document.createElement(CHECK_BOX)
             inMenus.setAttributeNS(ANDROID_NAMESPACE, "android:key", IN_MENUS_KEY)
             inMenus.setAttributeNS(ANDROID_NAMESPACE, "android:title", "Show it in menus")
             inMenus.setAttributeNS(
                 ANDROID_NAMESPACE,
                 "android:summary",
-                "Offer the report row where a problem happens, not only here",
+                "Offer \"Report a Sync problem\" where a problem happens, not only in Settings",
             )
             inMenus.setAttributeNS(ANDROID_NAMESPACE, "android:defaultValue", "true")
             inMenus.setAttribute("app:isPreferenceVisible", "false")
+            category.appendChild(inMenus)
 
-            last.parentNode.insertBefore(row, last.nextSibling)
-            last.parentNode.insertBefore(inMenus, row.nextSibling)
+            // Last, under what the app says about itself. It is a switch somebody sets once.
+            screen.appendChild(category)
         }
     }
 }

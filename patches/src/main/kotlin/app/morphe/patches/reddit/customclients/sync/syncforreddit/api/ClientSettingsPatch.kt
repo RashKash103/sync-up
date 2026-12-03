@@ -11,6 +11,9 @@ private const val CATEGORY_HEADER = "$PREFERENCES.defaults.CategoryHeaderPrefere
 private const val ROW = "$PREFERENCES.defaults.SyncPreference"
 private const val ROOT_ROW = "$PREFERENCES.custom.RootPreference"
 
+/** What draws a screen's own title, and so has to stay at the top of it. */
+private const val HEADER = "$PREFERENCES.HeaderPreference"
+
 /** The way in to the screen these rows are added to, as the main settings screen names it. */
 private const val THE_WAY_IN = "Everything else"
 
@@ -74,8 +77,16 @@ internal val clientSettingsPatch = resourcePatch(
                 "outline_image_24",
             )
 
-            // First, since signing in is what the rest of the app waits on.
-            screen.insertBefore(category, screen.firstChild)
+            // First among the screen's own sections, since signing in is what the rest of the
+            // app waits on — but **after** the HeaderPreference, which is what draws the
+            // screen's title. Put in front of that instead, the section sat above the title,
+            // and scrolling took the title off the screen and left a gap where it had been.
+            val title = document.getElementsByTagName(HEADER).item(0)
+            if (title == null) {
+                screen.insertBefore(category, screen.firstChild)
+            } else {
+                screen.insertBefore(category, title.nextSibling)
+            }
 
             // Beside the people Sync credits. This is the one place in the app that says the
             // app has been patched at all; everywhere else reads as Sync's own.
