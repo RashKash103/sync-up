@@ -1,4 +1,4 @@
-package app.morphe.extension.syncforreddit.http.instagram;
+package app.morphe.extension.syncforreddit.mirrored;
 
 import androidx.annotation.Nullable;
 
@@ -18,16 +18,15 @@ import app.morphe.extension.shared.Logger;
  *
  * @noinspection unused
  */
-public final class InstagramBanner {
-    /** What a mirrored post says instead. */
-    private static final String MIRRORED =
-            "This post is mirrored from Instagram.\nOpen it there to like, comment, or follow";
+public final class MirroredWords {
+    /** What a mirrored post says instead, in the words of wherever it came from. */
+    private static String mirrored(Mirrored.Source source) {
+        return "This post is mirrored from " + source.named + ".\nOpen it there to "
+                + source.takingPart;
+    }
 
-    /** What Sync calls a comment's score, which an Instagram comment does not have. */
+    /** What Sync calls a comment's score, which a mirrored comment does not have. */
     private static final String POINTS = " point";
-
-    /** What it is instead. Sync pluralises whatever this is by appending an "s". */
-    private static final String LIKES = " like";
 
     /** What Sync writes where a score is not to be shown, which reads oddly on a mirror. */
     private static final String HIDDEN = "[score hidden]";
@@ -41,10 +40,10 @@ public final class InstagramBanner {
     /** What Sync calls the number under a profile's name. */
     private static final String KARMA = " karma";
 
-    /** What Instagram calls it. */
+    /** What a mirrored account has instead. */
     private static final String FOLLOWERS = " followers";
 
-    private InstagramBanner() {}
+    private MirroredWords() {}
 
     /**
      * Called where a profile's header is about to write the number under the name.
@@ -54,11 +53,11 @@ public final class InstagramBanner {
      */
     public static String karmaWord() {
         try {
-            if (Instagram.profileIsMirrored()) {
+            if (MirroredProfiles.isMirrored()) {
                 return FOLLOWERS;
             }
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "instagram: could not word the header: " + ex);
+            Logger.printInfo(() -> "mirrored: could not word the header: " + ex);
         }
         return KARMA;
     }
@@ -81,11 +80,11 @@ public final class InstagramBanner {
      */
     public static String followerCount(int count) {
         try {
-            if (Instagram.profileIsMirrored()) {
+            if (MirroredProfiles.isMirrored()) {
                 return t7.e0.d(count);
             }
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "instagram: could not shorten the count: " + ex);
+            Logger.printInfo(() -> "mirrored: could not shorten the count: " + ex);
         }
         return Integer.toString(count);
     }
@@ -93,18 +92,18 @@ public final class InstagramBanner {
     /**
      * Called where Sync is about to write `r/` in front of a feed's name.
      *
-     * @return Nothing for a mirrored post, whose feed is an Instagram account and is named with
+     * @return Nothing for a mirrored post, whose feed is somebody's account and is named with
      *         an `@` so it can never be taken for a subreddit. `r/@natgeo` says plainly that
      *         this is a mirror wearing Reddit's clothes; `@natgeo` is simply what the account
      *         is called. Everything of Reddit's keeps its prefix.
      */
     public static String feedPrefix(@Nullable xa.d post) {
         try {
-            if (post != null && Instagram.isOurs(post.U())) {
+            if (post != null && Mirrored.is(post.U())) {
                 return "";
             }
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "instagram: could not word the feed: " + ex);
+            Logger.printInfo(() -> "mirrored: could not word the feed: " + ex);
         }
         return A_SUBREDDIT;
     }
@@ -118,11 +117,11 @@ public final class InstagramBanner {
      */
     public static String hiddenWord(@Nullable xa.d comment) {
         try {
-            if (comment != null && Instagram.isOurs(comment.U())) {
+            if (comment != null && Mirrored.is(comment.U())) {
                 return "";
             }
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "instagram: could not word the hidden score: " + ex);
+            Logger.printInfo(() -> "mirrored: could not word the hidden score: " + ex);
         }
         return HIDDEN;
     }
@@ -141,11 +140,11 @@ public final class InstagramBanner {
      */
     public static String delimiterWord(@Nullable xa.d comment) {
         try {
-            if (comment != null && Instagram.isOurs(comment.U()) && comment.M0()) {
+            if (comment != null && Mirrored.is(comment.U()) && comment.M0()) {
                 return "";
             }
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "instagram: could not word the delimiter: " + ex);
+            Logger.printInfo(() -> "mirrored: could not word the delimiter: " + ex);
         }
         return DELIMITER;
     }
@@ -159,11 +158,13 @@ public final class InstagramBanner {
      */
     public static String scoreWord(@Nullable xa.d comment) {
         try {
-            if (comment != null && Instagram.isOurs(comment.U())) {
-                return LIKES;
+            Mirrored.Source source = comment == null ? null : Mirrored.sourceOf(comment.U());
+            if (source != null) {
+                // Singular: Sync pluralises whatever this is by appending an "s".
+                return " " + source.likes.substring(0, source.likes.length() - 1);
             }
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "instagram: could not word the score: " + ex);
+            Logger.printInfo(() -> "mirrored: could not word the score: " + ex);
         }
         return POINTS;
     }
@@ -177,12 +178,13 @@ public final class InstagramBanner {
     public static String wording(@Nullable ya.c thread, String said) {
         try {
             xa.d post = thread == null ? null : thread.e0();
-            if (post != null && Instagram.isOurs(post.U())) {
-                return MIRRORED;
+            Mirrored.Source source = post == null ? null : Mirrored.sourceOf(post.U());
+            if (source != null) {
+                return mirrored(source);
             }
         } catch (Throwable ex) {
             // Saying the ordinary thing is a far better outcome than a thread that will not draw.
-            Logger.printInfo(() -> "instagram: could not word the notice: " + ex);
+            Logger.printInfo(() -> "mirrored: could not word the notice: " + ex);
         }
         return said;
     }

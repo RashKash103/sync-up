@@ -1,4 +1,4 @@
-package app.morphe.extension.syncforreddit.http.instagram;
+package app.morphe.extension.syncforreddit.mirror;
 
 import android.app.AlertDialog;
 import android.content.Context;
@@ -18,7 +18,7 @@ import app.morphe.extension.shared.Logger;
  * instance asks for a password and without the password, and the alert's whole point is to fix
  * that where the reader is rather than four screens away.
  */
-public final class InstagramCredentials {
+public final class MirrorCredentials {
     /** Which of the two is being typed. */
     public enum Which {
         USER,
@@ -28,11 +28,11 @@ public final class InstagramCredentials {
     /** How far a typed field is held off the edges of its dialog, before the screen's density. */
     private static final int AN_EDGE = 20;
 
-    private InstagramCredentials() {}
+    private MirrorCredentials() {}
 
     /** @return What the row for this should say, which for a password is never what it is. */
-    public static String saying(Which which) {
-        String held = held(which);
+    public static String saying(MirrorSite site, Which which) {
+        String held = held(site, which);
         if (held == null) {
             return "Not set";
         }
@@ -45,7 +45,8 @@ public final class InstagramCredentials {
      * @param afterwards What to run once something has changed, for whatever is showing the
      *                   state of it. May be null.
      */
-    public static void ask(Context context, Which which, @Nullable Runnable afterwards) {
+    public static void ask(Context context, MirrorSite site, Which which,
+                           @Nullable Runnable afterwards) {
         try {
             boolean secret = which == Which.PASSWORD;
             EditText typing = new EditText(context);
@@ -56,7 +57,7 @@ public final class InstagramCredentials {
             // putting it back on the screen is the one thing keeping it out of a backup was
             // meant to avoid. A username is, so it can be corrected rather than retyped.
             if (!secret) {
-                String held = held(which);
+                String held = held(site, which);
                 typing.setText(held == null ? "" : held);
                 typing.setSelection(typing.getText().length());
             }
@@ -69,15 +70,15 @@ public final class InstagramCredentials {
                     .setTitle(secret ? "Password" : "Username")
                     .setView(heldOffTheEdges(context, typing))
                     .setPositiveButton("Save", (dialog, button) -> {
-                        put(which, typing.getText().toString().trim());
+                        put(site, which, typing.getText().toString().trim());
                         if (afterwards != null) {
                             afterwards.run();
                         }
                     })
                     .setNegativeButton("Cancel", null);
-            if (held(which) != null) {
+            if (held(site, which) != null) {
                 asking.setNeutralButton("Clear", (dialog, button) -> {
-                    put(which, "");
+                    put(site, which, "");
                     if (afterwards != null) {
                         afterwards.run();
                     }
@@ -85,20 +86,20 @@ public final class InstagramCredentials {
             }
             asking.show();
         } catch (Exception ex) {
-            Logger.printInfo(() -> "instagram: could not ask for the " + which + ": " + ex);
+            Logger.printInfo(() -> "mirror: could not ask for the " + which + ": " + ex);
         }
     }
 
     @Nullable
-    static String held(Which which) {
-        return which == Which.USER ? InstagramServer.user() : InstagramServer.password();
+    static String held(MirrorSite site, Which which) {
+        return which == Which.USER ? MirrorServer.user(site) : MirrorServer.password(site);
     }
 
-    private static void put(Which which, String typed) {
+    private static void put(MirrorSite site, Which which, String typed) {
         if (which == Which.USER) {
-            InstagramServer.setUser(typed);
+            MirrorServer.setUser(site, typed);
         } else {
-            InstagramServer.setPassword(typed);
+            MirrorServer.setPassword(site, typed);
         }
     }
 

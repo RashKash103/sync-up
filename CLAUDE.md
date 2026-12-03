@@ -1543,6 +1543,368 @@ ordinary thread, with the author's handle as the subreddit.
   address of a server the reader runs says that they run one and where. Same reasoning as the
   client id.
 
+### Reading X in Sync: what the real pages taught
+
+The parser was written against a Shitter with a mocked X behind it, which got the markup right
+and the content wrong. Seven real pages, scraped once each, broke eight separate things. What
+follows is what they say, so the next question is answered by reading rather than by scraping.
+
+**A post ends where the next item begins, not where the replies do.** X lets somebody post a
+thread of their own and the instance writes each continuation as another `timeline-item` under
+`after-tweet`, before `class="replies"`. Reading everything down to the replies as one post gave
+the first tweet the pictures and the video of the whole thread: measured as 30 pictures
+attributed to a post that has four, and a video played from it that belonged to a tweet much
+further down.
+
+**Replies are grouped into conversations.** Each `<div class="reply thread…">` is one chain and
+the items inside answer one another in order; only the first carries `Replying to`. A real post
+had 16 conversations, the longest three deep. Split on `reply thread` rather than on `reply` —
+`replying-to` begins with the same letters and splitting on that found 58 where there were 29.
+
+**A reply can be nothing but a gif, and the content block is then genuinely empty.** The picture
+lives in a `<source src>` inside `<video class="gif">`, with its still in that video's `poster`.
+Four replies running on one real thread were exactly this, and reading only the words drew an
+author line with a blank underneath.
+
+**Media has three shapes, and only one of them is the obvious one.** A photo is
+`class="still-image" href="/pic/orig/…"`; a video is `<video … data-url>` pointing at an **HLS
+playlist**, with the mp4 beside it as `class="video-download" href`; a gif is the `<source>`
+above. The download link is signed — `/video/<hmac>/<encoded url>` — and tolerates an extra
+query parameter, measured as `200 video/mp4` with and without one. The instance ignores `Range`
+and answers 200 for a range request, which ExoPlayer copes with.
+
+**Links in a post are already marked up, in three kinds**: a mention as `href="/Name"`, a
+hashtag as `href="/search?f=tweets&q=%23tag"`, and an address as itself. Stripping the tags took
+every one of them with it. They are rewritten to X's own addresses rather than the instance's,
+since an address of the reader's server has no business in anything they tap or pass on.
+
+**A quote is a post inside a post**: `class="quote quote-big"` with a `quote-link`, the quoted
+author's `username`, and `quote-text`. Where X would not give it the card reads
+`class="quote unavailable"`.
+
+**X says why it refuses a post, and the page carries the words.** A suspended author answers
+with `class="unavailable-box"` holding *This post is from a suspended account.* — and that page
+holds no `timeline-item` at all, so every other pattern finds nothing and the reader was told
+only that there was no post on the page. Read the refusal before anything else.
+
+**A profile page parses from the same patterns** plus the card above it: `profile-card-avatar`
+(an address on **pbs.twimg.com**, not a proxied path), `profile-card-fullname`,
+`profile-card-username`, `profile-bio`, four `profile-stat-num` in the order posts, following,
+followers, likes, and `class="show-more"><a href="?cursor=…"` for the next page.
+
+### A mirrored video, and the rebuild that swallowed it
+
+**Sync rebuilds a video address at parse time, and nothing downstream ever sees the instance.**
+`Lc8/b;->a(JSONObject, I, I, I)Lwa/a;` asks whether the address contains `v.redd.it` and, where
+it does, replaces it with `https://v.redd.it/<last path segment>/HLSPlaylist.m3u8`. A mirrored
+video borrows that host so Sync will draw it as something to play at all — the app classifies by
+host and never by what the file is — so every mirrored video was handed to the player as a
+Reddit address built out of a fragment of an X one. Measured by logging what the player was
+asked about: `https://v.redd.it/HBXscuR_HAOYNdOP.mp4%3Ftag=29/HLSPlaylist.m3u8`. It is the same
+rebuild that made *Copy link* hand out nonsense.
+
+**The two hooks that existed sat downstream of it.** `CustomExoPlayerView.initPlayer` and the
+viewer's own dispatch were both being handed the rebuilt address, which is why answering them
+changed nothing. Answer the parser's test instead, and the address survives to the player.
+
+**And answer it for every mirrored site.** `readsAsRedditVideo` asked only whether the address
+was Instagram's, so an address on any other instance fell through, found the borrowed marker and
+was rebuilt anyway. That one line is the whole of why X video was broken while Instagram video
+worked.
+
+`ImageViewerFragment.X3(String)` is the viewer's dispatcher and reads like a map of what it can
+play: `mediadownloads.mlb.com` **and** an address ending `.mp4` go to `J4`, which plays a file
+directly; `v.redd.it` rebuilds and goes to the same `J4`; gfycat and redgifs to `i4`;
+`redditmedia.com` and `preview.redd.it` to `s4`; `.gif` to `o4`. Dropping the borrowed marker
+is not an answer: the post is then drawn as a link to a website with the reader's own server
+written across the bottom of it, measured on a device.
+
+**A signed media path carries its query escaped, so an ending has to be read past `%3F`.**
+Shitter serves a video from `/video/<hmac>/<the escaped original>`, which ends
+`…x.mp4%3Ftag=29` — there is no literal `?` in it, so reading the ending only to a `?` found
+none and called a video a picture. Both spellings are cut before the last dot is looked for.
+
+**And the word under a profile's name is told by the `about`, which only one mirror was
+saying.** `MirroredProfiles.notice` is what makes the header read `followers` rather than
+`karma`, and it is called from the `about` claim — the X mirror never called it, so a mirrored X
+profile read `5596025 karma` while the Instagram mirror's read `997 followers`, for the same kind
+of number in the same place.
+
+### Two mirrors, one `@`, and whose account it is
+
+**A mirrored feed is named with a leading `@` and nothing else**, which is what keeps it from
+ever being taken for a subreddit — and nothing in it says *which* service. With both mirrors
+installed each claimed every handle Sync asked about, and whichever interceptor was registered
+first answered: tapping the author of an **X** post logged `instagram: asking who <handle> is`,
+Kittygram was asked for an account it has never had, and the screen said *There doesn't seem to
+be anything here*. Every mirrored X profile was broken that way, and the Instagram one was
+broken in exactly the same way in the other order — the symptom is indistinguishable from the
+feature simply not existing.
+
+So a handle is claimed only by the service a post carrying it was actually read from.
+`MirroredHandles` is written wherever a feed name is minted — `X.feedFor` and
+`Instagram.feedFor`, which is the same moment the reader is given a name to tap.
+`test_instagram_links.py` holds the ownership rules, because which mirror loses depends on
+registration order and is a poor thing to settle on a device.
+
+**Ambiguity only exists where two mirrors are set up, and the one-mirror case is worth
+answering.** With one address set, an `@` can mean nothing else — Reddit has never allowed the
+character in a username — so an unread handle is still that service's, and the two cases where
+nothing was noted are answered rather than refused: an account typed into the search panel as
+*Open u/@handle*, and any account at all after the process has been rebuilt. Measured both ways
+on a device: with both mirrors set, a searched handle opens a blank Reddit profile and logs
+nothing; with one, it opens that account's own timeline.
+
+**`Mirrored.is` answers about a post's id, not about a feed.** Reading it as "is this name one
+of ours" answers no for every account: the row's picture was found, logged, and thrown away on
+the next line. What proves a feed is ours is that something was noted against it, since only
+this bundle mints those keys.
+
+### The circle at the head of a row, and three ways not to fill it
+
+**It is the subreddit's picture, and Sync fills it from the reader's subscriptions** — so an
+account on another service is in none of them and every row on a mirrored timeline drew a grey
+circle with an `r` in it, beside a heading that drew the account's own picture correctly.
+
+Three things that look like the answer:
+
+- **Answering `/r/@handle/about` does not reach it.** Measured on a device: the app never asks
+  for one. It is answered anyway, because it was being answered *wrongly* — the path carries no
+  `comments`, so it read as a request for the feed itself and was handed a listing where Sync
+  reads one subreddit.
+- **A drawable set by hand does not stick.** The view is `SubView`, which extends Sync's own
+  `CustomImageView`: it is driven by the app's Glide pipeline and by `onSubredditIconsUpdated`,
+  an event the app raises whenever its icons change, so what is set by hand is replaced the
+  moment either speaks. The picture was fetched, drawn, and gone, with nothing logged at all.
+- **Hooking the method that takes a feed's name is half of it.** `SubView` has `K(String)` for a
+  feed and `M(String)` for an account, both of the same shape, and a row under a profile goes
+  through the second. `L(Lxa/d;)V` is the one handed the post and **has two registers**, so
+  nothing can be read back there; `K` and `M` have four, which is what makes an answer readable.
+
+What works is to ask the app to fetch it: `CustomImageView.o(String)` is its own loader, so the
+instance's password and client certificate are offered, the picture is cached on disk like every
+other, and the request is cancelled with the row. `f()` beside it takes back whatever was being
+fetched, which matters because a recycled row otherwise draws the account's picture under the
+colour filter the letter path left behind.
+
+### Shared mirror machinery must not live in one mirror's patch
+
+Every hook that dresses Sync's views for a mirrored post answers through the `Mirrored*`
+extension classes, which ask what service a post came from rather than assuming one — so none of
+it belongs to either mirror. It all lived inside `instagramPatch` regardless, and a build
+carrying only `Read X posts in Sync` therefore held, measured in the dex, **no call site at all**
+for the chip, the toolbar, or the menus. On a device that is `0 points • 0 comments`, an `r/` in
+front of an account's name, arrows where a heart belongs, and menu entries answering 404.
+
+`MirroredOutwards` was among them, which is worse than cosmetic: it is the rewrite that takes the
+reader's own server out of every address the app hands over, so an X-only build would have copied
+and shared the instance's address. `mirroredViewsPatch` now carries all of it and both mirrors
+depend on it. **The check is one command**: patch with each mirror alone and count the call sites
+per extension class in the dex; the two must come out identical.
+
+### A link in a comment is drawn as a card with its address written across it
+
+**Sync draws any link inside a comment as a preview card, and the card carries the URL as its
+text.** For a mirrored reply that means the reader's own server is written on the screen, under
+words like `GIF¹` — measured on a real X thread, where a reply carrying a gif read
+`(1) https://<the instance>/pic/video.twimg.com%2F…`. A picture reply reads the same way with a
+thumbnail beside it.
+
+**`Show media in a comment where it sits` is what answers it, and two things stood in the way.**
+That patch already draws a Reddit link as the picture it points at, and the mirror's link is no
+different in kind — so the whole of the work was letting it reach one.
+
+**The shape has to be known before the comment is drawn, and for a mirror nothing said it.**
+`CommentMediaSizes` reads the sizes Reddit sends beside the comments off the reply and waits,
+bounded, for the few Reddit did not send — so by the time a comment reaches the screen every size
+is in hand and a picture goes in at the right shape the first time. **A mirrored thread never
+reaches that interceptor**: ours is registered first and answers the request outright, so the
+body it fabricates is never read by anything downstream. Measured as `the shape of
+…tweet_video…mp4 is not known yet, leaving it as Sync drew it`, six replies running, with each
+still measured half a second later — after the text had been built. Nothing draws a comment
+twice, so the card stood. `MirroredMedia` starts the measuring as the thread is parsed and waits
+for it where the thread is handed back, which is the same bargain the Reddit path strikes.
+
+**And where it cannot be drawn, the link must not point at the instance at all.** A build
+without that patch, or a reader who has left it off, is otherwise handed a card naming their own
+server — which is how this was first measured, with the setting off. The link then points at the
+reply on X instead, which anybody can follow and which says nothing about the reader. Note that
+`measure()` fetches through `HttpURLConnection`, which `MirrorTls` has installed a host-aware
+factory and an `Authenticator` on, so an instance behind mutual TLS or a password is measured
+like any other.
+
+**Ending the address in the kind of file it is was tried first and is not the answer on its
+own** — the ending is what Sync classifies media by, and it is right for a post, but a comment's
+card is drawn from the link regardless. It is still needed: `isMedia` reads the ending, so a
+proxied `/pic/…mp4` is recognised because the ending survived into the path.
+
+### What the six-shape sweep found on a mirrored feed
+
+Run after the mirror work was otherwise finished, against a mirrored profile with real counts,
+with a Reddit feed in the same shape as the control. Three things, none of which showed in the
+shape the work had been checked in.
+
+**Half the shapes were throwing real counts away.** `PostDescriptionTextView.H`'s fifth
+parameter gates the score-and-comments block, and it was answered for every mirrored post — the
+right answer for an Instagram grid item, which has neither and so read `0 points • 0 comments`,
+and the wrong one for an X timeline, where the instance writes the likes, the replies and the
+reposts into every row. List, Compact and Smaller cards keep their counts in that line and the
+other three keep them in a view of their own, so it went wrong in exactly half the shapes.
+Measured: a mirrored row said `@jack • 2y • x` where a Reddit row in the same shape said
+`7 points • 25 comments`. The question is now asked of the post rather than of its being a
+mirror, and the word is corrected a frame later — the hook runs at the top of the method that
+writes the line, so there is nothing to reword yet when it runs.
+
+**The repost chip was spaced unlike its neighbours**, by the same mistake the heart had made and
+in the other direction: it copied the comment chip's compound drawable padding straight across
+without adding back the empty edge of that chip's own box. Measured in Slides at 18 pixels
+against the comment chip's 26; 26 against 26 after.
+
+**A mirrored poll's own vote link was being read into the feed row's preview**, where a Reddit
+poll says nothing of the kind — `hideLinkFromPlain` wraps Reddit's own *View Poll* in a `swap`
+and the one this bundle adds was not wrapped. A card read `Poll · 482 votes …` and then
+`Vote on this poll on X` underneath it.
+
+**Note what the shapes actually do**, since it is not guessable and the earlier note here was
+written from a subreddit feed: on a mirrored profile, List, Compact and Smaller cards put the
+counts in the line under the title, Small cards and Cards write them as their own lines, and
+**only Slides draws them as chips**. So the heart chip is reachable in Slides and in the post
+screen, and nowhere else.
+
+### A pinned post is Reddit's `stickied`, and a timeline row is a copy that forgot
+
+**Sync already badges a stickied post and the badge is drawn from the title line**, which every
+shape of row and the post screen both use: `Lq8/e;->h` appends an icon span and the word `Pinned`
+where `Lxa/d;->U0()` is true, then `Archived` and `Locked` from `d()` and `m0()`. So a post the
+account has pinned to the top of its own page needs no drawing of its own — `stickied: true` in
+the fabricated post is the whole of it, and the row then reads exactly as a pinned Reddit post's
+does. Confirmed side by side against r/announcements: the same blue pin. The mirror's guard in
+that method skips the archived and locked badges and sits after the pinned one, so nothing had to
+move.
+
+**Only a timeline says a post is pinned.** The instance writes `<div class="pinned">` into the
+row on a profile page; a post asked for on its own carries no such mark, so reading it anywhere
+else invents one.
+
+**And `XThreads.copyInto` is how a timeline's rows are made, which makes anything left out of it
+invisible on a profile and present on the same post opened as a thread.** It had been copying
+twelve of the post's twenty fields: a row on a profile had already lost whether its video was a
+looping gif and lost the quoted post entirely, and the pinned mark and the poll would have gone
+the same way. **Anything added to `XStatus.Post` has to be added there too** — the symptom is not
+a crash or a log line, it is a profile that quietly reads as a thinner thing than a thread.
+
+### A poll on a mirrored post is Reddit's poll, handed over in Reddit's shape
+
+**Nothing draws it twice.** This bundle already reads `poll_data` off a Reddit post and draws the
+options, the bars and the heading into the body, so a mirrored poll written into the same shape is
+drawn by that — identically, and with nothing to drift apart. The whole of the work is translating
+what the instance writes.
+
+The markup is `<div class="poll">` holding one `<div class="poll-meter">` per option — with
+` leader` on the winning one — each carrying `poll-choice-bar` (whose width is the share),
+`poll-choice-value` and `poll-choice-option`, and closed by
+`<span class="poll-info">482 votes • 2 days</span>`. The separator is U+2022. The status is
+`Final results` once it has closed and otherwise how long is left, written as coarsely as `58
+seconds`, `1 hour`, `1 day`, `4 weeks`.
+
+**Two things do not translate, and both are carried beside the rest rather than faked.** The
+instance gives words where Reddit gives a closing moment, so a timestamp built back out of `1
+hour` would be a guess drawn as a fact; and X has no equivalent of `reddit.com/poll/<id>`, so the
+way to vote is the post on X — which must carry `MirrorAddress.LEAVES_THE_APP`, or this bundle's
+own rewriting catches it and reopens the post the reader is already on. `Polls` reads three keys
+of ours (`sync_up_poll_says`, `sync_up_poll_closed`, `sync_up_poll_on`) and leaves a Reddit poll
+exactly as it was.
+
+**The counts have to be handed out so that they add up.** The page holds whole percents and one
+total, so rounding each share on its own gives 121, 299, 58 and 5 of a stated 482 — and the
+drawer then reports `483 votes`, because it takes whichever of the sum and the stated total is
+larger. The remainder goes to the options that lost most to rounding instead.
+
+**Where `Show polls` is not in the build, or is turned off, a mirrored poll is simply not drawn**,
+exactly as a Reddit poll is not. That is the reader's own choice and nothing here overrides it.
+
+**A poll card can be put in front of a real Shitter rather than guessed at.** The mock X behind
+`test/fixtures/shitter/mockx.py` takes a `card.legacy` with `name: poll4choice_text_only` and
+`binding_values` carrying `choice{n}_label`, `choice{n}_count`, `end_datetime_utc` and
+`counts_are_final`, and the instance then renders its own markup — which is where
+`poll_running.html` and `poll_closed.html` came from. Flush the instance's redis between
+renders or the page is served from its cache.
+
+### Two things about dressing Sync's own views
+
+**The chip is dressed at `VotingChip.p(Lxa/d;)`, and the sweep that dresses a row runs earlier.**
+A heart set from the row sweep was overwritten: measured as the chip reading `0 likes` at that
+moment and `3551 likes` by the time a reader saw it, because the app writes the number
+afterwards. `VotingChip` is one class which *is* the text view, so that is the one place to wait.
+
+**A chip of Sync's asks for a minimum width, and that is what makes a replacement read
+wrongly.** `VotingChip` asks for 231 pixels whatever is in it — which is what an up arrow, a gap,
+the number, a gap and a down arrow come to — and it draws its content centred. Replacing the two
+arrows with one heart leaves the content 104 pixels narrower than the chip, so the heart sits 52
+pixels in from the left and the number 52 in from the right: an icon-to-number gap of 73 against
+the comment chip's 25 standing right beside it, which is what a reader sees as the heart being
+spaced unlike everything else. **Nothing re-measures it**, because `wrap_content` cannot go below
+a minimum, so taking the drawables away is not enough — the minimum has to go too, and be given
+back when a recycled row is handed a Reddit post. Measured after: 30 pixels against the bubble's
+29.
+
+**And the gap itself is read off the row rather than guessed.** Sync's comment chip carries a
+compound drawable padding of 10 and draws its bubble well inside a box of 63, so what is seen is
+that 10 plus the empty edge of the box. An icon scaled to *ink* what the bubble inks has next to
+no empty edge of its own, so copying the 10 straight across draws it tighter than its neighbour;
+the box's own margin is added back.
+
+**`setTag(int, Object)` demands a key that is a real resource id** and throws
+`IllegalArgumentException` for anything else — so marking a view with a hash of our own throws on
+the first call and does nothing, silently, because the throw is caught and logged where nothing
+is reading. Keep such a mark in a `WeakHashMap` keyed by the view, as the rest of this bundle
+does.
+
+### A hostname whose CNAME target carries an underscore does not resolve on Android
+
+Two instances were unreachable from the app and from Firefox while Chrome and curl were fine:
+both names were `CNAME` to `_fauna.…`, and a leading underscore is legal in DNS but not in a
+*hostname*. Android's resolver and Firefox's DoH refuse it; glibc, Chrome and curl follow it.
+Measured on the device as `No address associated with hostname` for the name beside a clean
+ping of its address. Nothing in the app can work round it — the fix is an A record or a CNAME
+target without the underscore — so check this before believing a reachability bug.
+
+**A mirrored X timeline is built and renders. What follows is why it took three goes, since
+each of the three reads as the feature simply not existing.**
+
+**It is asked for by name, never by address.** Opening a mirrored account through
+*Open u/@handle* logged **not one request** at first: `CasualActivity.e1(Context, String)`
+builds the `user###Overview###<name>###null` descriptor, and claiming `/user/@handle` rather
+than `/r/@handle` was necessary and not sufficient. The screen drew its chips and said
+*There doesn't seem to be anything here* without asking anybody anything.
+
+**And with two mirrors installed, whichever interceptor was registered first answered for every
+handle** — so an X account was asked of Kittygram, which has never had it. See *Two mirrors,
+one `@`, and whose account it is*: a handle is claimed only by the service a post carrying it
+was read from, and where only one mirror is set up an unread handle goes to it.
+
+**Verification is against pages scraped once, not against the mock.** The profile route asks X
+for `UserResultByScreenNameQuery` and then `UserWithProfileTweetsQueryV2` (the names are in
+Shitter's `consts.nim`), and a locally mocked X answers `User "<handle>" not found` for every
+payload tried — including ones carrying the account at `user_result.result`,
+`user_results.result`, `user.result` and `user_result_by_screen_name.result`, at the top level
+and inside `data`, with both a `legacy` and a `core` block, which between them cover every path
+the binary's own strings mention. **The thread route works from the same mock**, so this is
+something inside the profile route rather than the session or the proxy, and it is still
+unsolved. A real page replayed from disk is what the timeline is checked against instead, which
+is also what `test/fixtures/shitter/real_profile.html` is.
+
+The paths, read off Shitter's source so they do not have to be found again: a user is parsed by
+`parseGraphUser`, which reads `user_result.result` then `user_results.result` then the node
+itself where it has a `core`; a profile timeline is read from
+`data.user_result.result.timeline_response.timeline.instructions`. The two payloads are in
+`test/fixtures/shitter/payloads/`, so an attempt starts from them.
+
+**Both mirrors answer a timeline.** `InstagramPatch.timeline` and `XPatch`'s equivalent each
+claim the account feed Sync asks for, and both were measured on a device — `@natgeo` with
+267.1M followers and its posts listed, and `@jack` the same. The note that used to stand here
+saying the Instagram half was unbuilt was simply out of date; check before repeating it.
+
 **Two things about Kittygram itself, both upstream bugs, both worth knowing before running one.**
 The image build fails at `lapis migrate` with `Don't know column type 'id'`, because the
 migrations use `types.id` and lapis's sqlite backend has no such type — the last migration drops
@@ -1550,7 +1912,12 @@ that column anyway. And **most of the environment variables its own config docum
 nothing**: OpenResty only exposes what `nginx.conf` declares with `env`, and only eight are
 declared, which does not include `REQUIRE_API_TOKEN` or `SECRET`. `ALLOW_JSON` is one of the
 eight, which is why `/p/<shortcode>?json=true` is what this builds on rather than the
-token-gated `/api/posts/`. It needs no Instagram credentials at all: `web_session.cookies`
+token-gated `/api/posts/`. **It defaults to off and is read as a literal string** —
+`allow_json = os.getenv("ALLOW_JSON") == "true" or false` in `config.lua` — so an instance
+started without it serves its website perfectly and answers nothing this bundle can read. That
+is the first thing to check against an instance that looks reachable and gives nothing, and it
+is said on the reader's own page in the README rather than only here. It needs no Instagram
+credentials at all: `web_session.cookies`
 defaults to false and comments are fetched anonymously.
 
 **An error page is the only thing that says why, and it is written so that reading it carelessly
@@ -2364,9 +2731,15 @@ Current, from this project's own patches:
   A mirrored video therefore carries `v.redd.it` as a parameter the instance ignores, which is
   what makes it draw as a video. **The cost is that Sync then badges it `reddit ▶`**, since it
   believes it is one — noted below as cosmetic.
-- **A mirrored video is badged `reddit ▶`.** The consequence of the above: the play button over a
-  video carries Reddit's own wording. Everything else about the post reads as Instagram's. Left
-  for now, since the alternative was half of Instagram drawn as a website link.
+- **A mirrored video would be badged `reddit ▶`, and `MirroredViews.settleBadge` answers it.**
+  The consequence of the above: Sync picks the badge from the host of the media, which is
+  Reddit's for anything a mirror wants played. The plain `play_video` badge Sync already carries
+  for what it cannot name is drawn instead, keyed on the marker both mirrors write rather than on
+  either of them — so it covers X and Instagram alike, which was measured rather than assumed.
+  **Sync asks in two of the six shapes**: `IndicatorView.b` is reached from `SimpleHolder.h`,
+  `CardImageHolder.h` and `SmartMediaView.b`, and across a sweep of all six on a mirrored feed it
+  ran in Cards and Slides and in none of the other four. So a shape showing no badge at all is
+  Sync's doing, not this bundle's.
 - **Instagram's several-pictures post is Reddit's gallery, and the contract is exact.** A
   carousel carries neither `image_url` nor `video_url` but an `images` array; four of twenty real
   posts were these. Sync reads `gallery_data.items[].media_id` as a key into `media_metadata`,
@@ -2395,15 +2768,23 @@ fell through to Sync, which handed the address to a browser — measured on the 
 this bundle makes a link of is one it will also open; it was already right for the caption,
 which is what made the two disagree.
 
+**An account named in a mirrored post opens inside Sync.** `XLinks.opensAccount` and
+`InstagramLinks.opensAccount` catch a tap on an account's own address at `Ly7/b;->b` and hand
+the handle to `CasualActivity.e1`, consuming the tap — there is no address that reaches a
+mirrored feed, so it cannot be done by rewriting. What counts as an account is kept on each
+service rather than shared: X allows fifteen characters of letters, digits and underscores and
+keeps a list of paths for itself, where Instagram allows thirty and periods and keeps a different
+one. Note that both this and the rewrite are injected at index 0 of the same method, so whichever
+goes in **last runs first** — the account question has to be asked before the rewrite turns a
+mention into something it no longer recognises.
+
 **A mirrored account's own feed is reached only by tapping the author.** An address of the
   form `reddit.com/r/@name` is not recognised by `LinkHelper` as a subreddit — its matching
   rejects the `@` — so such a link opens Sync's own WebView showing reddit.com instead. Tapping
   the author row works, because Sync opens a profile by name rather than by address, and
-  `/user/@name` is claimed by the interceptor. **Measured both ways.** So a mention in a caption
-  points at `instagram.com/<name>`, which reads correctly and leaves the app; making one open
-  the mirrored feed instead needs Sync's own "open this account" entry point rather than a URL.
-  The profile screen is also asking for things the interceptor does not answer — an `about` for
-  an account that has none — and that pass is not finished.
+  `/user/@name` is claimed by the interceptor. **Measured both ways.** A mention therefore still
+  points at `instagram.com/<name>` or `x.com/<name>`, which is right for anything handed out, and
+  the tap on one is answered rather than rewritten — see `opensAccount` above.
 - **A mirrored feed row shows no counts, and an age that is approximate.** A grid item is a
   thinner thing than a post: Instagram gives it no timestamp and no counts at all, only when a
   post is asked for by itself. The age is recovered from the media id, which carries the moment

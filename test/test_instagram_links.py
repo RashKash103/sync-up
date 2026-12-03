@@ -154,6 +154,47 @@ public final class z {
     "android/net/Uri.java": """
 package android.net;
 public class Uri {
+    private final String raw;
+    private Uri(String raw) { this.raw = raw; }
+    // Enough of one to tell an address that could be an instance from one that could not:
+    // a scheme this bundle will talk, and a host to talk it to.
+    public static Uri parse(String address) { return new Uri(address); }
+    public String getScheme() {
+        int at = raw == null ? -1 : raw.indexOf("://");
+        return at < 0 ? null : raw.substring(0, at);
+    }
+    public String getHost() {
+        int at = raw == null ? -1 : raw.indexOf("://");
+        if (at < 0) return null;
+        String rest = raw.substring(at + 3);
+        int end = rest.length();
+        for (String stop : new String[]{"/", "?", "#"}) {
+            int where = rest.indexOf(stop);
+            if (where >= 0 && where < end) end = where;
+        }
+        String host = rest.substring(0, end);
+        int colon = host.indexOf(':');
+        if (colon >= 0) host = host.substring(0, colon);
+        return host.isEmpty() ? null : host;
+    }
+    /** The two-argument form, which keeps whatever is named as allowed. */
+    public static String encode(String raw, String allow) {
+        if (raw == null) return null;
+        StringBuilder out = new StringBuilder();
+        for (int each = 0; each < raw.length(); each++) {
+            char letter = raw.charAt(each);
+            boolean plain = (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z')
+                    || (letter >= '0' && letter <= '9') || "-_.~".indexOf(letter) >= 0
+                    || (allow != null && allow.indexOf(letter) >= 0);
+            if (plain) {
+                out.append(letter);
+            } else {
+                out.append('%').append(String.format("%02X", (int) letter));
+            }
+        }
+        return out.toString();
+    }
+
     public static String encode(String raw) {
         if (raw == null) return null;
         StringBuilder out = new StringBuilder();
@@ -434,6 +475,118 @@ public class InstagramLinksTest {
 """
 
 
+X_TEST = r"""
+package app.morphe.extension.syncforreddit.http.x;
+
+import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
+
+/**
+ * The same promise for X as the one above it keeps for Instagram: nothing this bundle hands
+ * out may say where the reader's own server is.
+ *
+ * <p>A mirrored post's pictures and video are served by that server, and Sync's own
+ * <i>Copy link</i> and <i>Share</i> hand an address out as readily as a browser would. An
+ * address on it tells whoever receives it that the reader self-hosts and where -- which is
+ * exactly the thing a front end exists to avoid saying.
+ */
+public final class XLinksTest {
+    private static int checks;
+
+    public static void main(String[] args) {
+        String instance = "https://shitter.example";
+        MirrorAddress.setInstance(XSite.IT, instance);
+
+        // Anything on the reader's own server is handed out as X's own address instead.
+        String media = instance + "/pic/media%2FabcDEF.jpg";
+        check(!XLinks.outwardsToTheInstance(media).contains("shitter.example"),
+                "A picture on the reader's own server was handed out as such");
+        check(XLinks.outwardsToTheInstance(media).startsWith("https://x.com"),
+                "A picture was not handed back to X: " + XLinks.outwardsToTheInstance(media));
+
+        // And inside a sentence, which is what sharing text does.
+        String said = "Look at " + instance + "/jack/status/20 for this";
+        check(!XLinks.outwards(said).contains("shitter.example"),
+                "The reader's own server survived inside shared text: " + XLinks.outwards(said));
+
+        // A thread of ours is handed out as the post it mirrors rather than as our own name.
+        String ours = "https://www.reddit.com/r/x/comments/" + X.idFor("20") + "/_/";
+        String outwards = XLinks.outwards(ours);
+        check(!outwards.contains("/r/x/comments/"),
+                "A mirrored thread was handed out under our own name: " + outwards);
+        check(outwards.contains("x.com"), "A mirrored thread lost its real address: " + outwards);
+
+        // Everything else is left exactly as it was.
+        for (String other : new String[] {
+                "https://www.reddit.com/r/all/comments/abc123/_/",
+                "https://example.com/shitter.example",
+                "", "no address here at all",
+        }) {
+            check(other.equals(XLinks.outwards(other)),
+                    "Changed something that was not ours: " + other);
+        }
+
+        // **A picture of X's own is never handed to the app.** Glide would fetch it straight
+        // from X with the reader's own connection, so it is turned back into the instance's
+        // `/pic/` form, which is what a profile's own picture arrives as.
+        String theirs = "https://pbs.twimg.com/profile_images/1/jack_400x400.jpg";
+        String routed = X.mediaAt(instance, theirs);
+        check(routed.startsWith(instance + "/pic/"),
+                "A picture on X's own host was not routed: " + routed);
+        check(!routed.contains("pbs.twimg.com"),
+                "X's own host survived the rewrite: " + routed);
+        check(routed.contains("%2F"), "The path was not escaped: " + routed);
+
+        // A path the instance already gave is made absolute, and told what it is.
+        check(X.mediaAt(instance, "/pic/x.jpg").startsWith(instance + "/pic/x.jpg"),
+                "A proxied path was mangled");
+
+        // **Sync reads the kind of file off the end of the address with an `endsWith`**, and
+        // the instance's own paths end in nothing it knows -- so what it did with one was draw
+        // a website preview card with the whole address written across it, which on a reply
+        // carrying a gif read `GIF` over the reader's own server. The ending is carried as a
+        // parameter the instance ignores, and **it has to stay last**: anything appended after
+        // it stops the address being media at all.
+        for (String[] each : new String[][]{
+                {"/pic/orig/media%2Fabc", ".jpg"},
+                {"/pic/orig/media%2Fabc.png", ".png"},
+                {"/video/abcdef/https%3A%2F%2Fvideo.twimg.com%2Fx.mp4%3Ftag=29", ".mp4"},
+        }) {
+            String ends = X.mediaAt(instance, each[0]);
+            check(ends.endsWith("sync-up=" + each[1]),
+                    "The ending was not last: " + ends);
+            String withPost = X.mediaAt(instance, each[0], "1234567890");
+            check(withPost.endsWith("sync-up=" + each[1]),
+                    "The post pushed the ending off the end: " + withPost);
+            check(withPost.contains("sync-up-s=1234567890"),
+                    "The post it belongs to was lost: " + withPost);
+        }
+
+        // A video must say so as well, and Sync asks that by host rather than by ending -- so
+        // the words it looks for are the name of a parameter, which keeps the ending last.
+        String plays = X.mediaAt(instance, "/video/abc/x", "1234567890", true);
+        check(plays.contains("v.redd.it"), "A video did not read as one: " + plays);
+        check(plays.endsWith("sync-up=.mp4"), "The ending was not last: " + plays);
+        String still = X.mediaAt(instance, "/pic/orig/media%2Fabc", "1234567890", false);
+        check(!still.contains("v.redd.it"), "A picture read as a video: " + still);
+
+        // With no instance set there is nothing of the reader's to leak, and nothing throws.
+        MirrorAddress.setInstance(XSite.IT, null);
+        check(media.equals(XLinks.outwardsToTheInstance(media)),
+                "Rewrote an address with no instance set");
+
+        System.out.println("Passed " + checks + " X link checks.");
+    }
+
+    private static void check(boolean passed, String failure) {
+        if (!passed) {
+            throw new AssertionError(failure);
+        }
+        checks++;
+    }
+}
+"""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
@@ -455,8 +608,23 @@ def main():
         # The username rule lives here, so an address and a caption agree about what a
         # handle is.
         instagram / "InstagramCaptions.java",
+        # The gate every injected hook asks lives in the shared mirror layer now, and is kept
+        # light enough to compile here on purpose.
+        instagram / "InstagramSite.java",
+        instagram.parent.parent / "mirror/MirrorAddress.java",
+        instagram.parent.parent / "mirror/MirrorSite.java",
+        instagram.parent.parent / "mirror/MirrorSites.java",
         # The switch lives in Sync's own settings, so the gate reads them through this.
         instagram.parent.parent / "settings/SyncUpSettings.java",
+        # Reached from `Instagram` for the wording of a mirrored profile's header.
+        instagram.parent.parent / "mirrored/MirroredProfiles.java",
+        instagram.parent.parent / "mirrored/MirroredHandles.java",
+        project / "test/java/app/morphe/extension/syncforreddit/http/MirroredHandlesTest.java",
+        # X keeps the same promise about the reader's own server, so it is checked the same
+        # way and in the same run.
+        instagram.parent.parent / "http/x/X.java",
+        instagram.parent.parent / "http/x/XLinks.java",
+        instagram.parent.parent / "http/x/XSite.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -479,10 +647,21 @@ def main():
         test.write_text(TEST, encoding="utf-8")
         written.append(test)
 
+        xtest = temporary / "stubs/app/morphe/extension/syncforreddit/http/x/XLinksTest.java"
+        xtest.parent.mkdir(parents=True, exist_ok=True)
+        xtest.write_text(X_TEST, encoding="utf-8")
+        written.append(xtest)
+
         subprocess.run([tool("javac"), "--release", "11", "-nowarn",
                         "-d", str(classes), *map(str, written)], check=True)
         subprocess.run([tool("java"), "-cp", str(classes),
+                        "app.morphe.extension.syncforreddit.http.MirroredHandlesTest"],
+                       check=True)
+        subprocess.run([tool("java"), "-cp", str(classes),
                         "app.morphe.extension.syncforreddit.http.instagram.InstagramLinksTest"],
+                       check=True)
+        subprocess.run([tool("java"), "-cp", str(classes),
+                        "app.morphe.extension.syncforreddit.http.x.XLinksTest"],
                        check=True)
 
 

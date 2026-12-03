@@ -19,7 +19,7 @@ import java.util.List;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
-import app.morphe.extension.syncforreddit.http.instagram.InstagramAlerts;
+import app.morphe.extension.syncforreddit.mirror.MirrorAlerts;
 import app.morphe.extension.syncforreddit.redirects.RedirectAlerts;
 
 /**
@@ -361,7 +361,7 @@ public final class SettingsAlerts {
     private static List<SettingsAlert> whatIsWrong() {
         List<SettingsAlert> saying = new ArrayList<>();
         add(saying, RedirectAlerts.whatIsWrong());
-        add(saying, InstagramAlerts.whatIsWrong());
+        add(saying, MirrorAlerts.whatIsWrong());
 
         List<SettingsAlert> shown = new ArrayList<>();
         for (SettingsAlert alert : saying) {

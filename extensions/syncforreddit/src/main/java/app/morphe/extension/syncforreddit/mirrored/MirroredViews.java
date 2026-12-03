@@ -16,7 +16,6 @@ import androidx.annotation.Nullable;
 import java.lang.reflect.Field;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.syncforreddit.http.instagram.Instagram;
 import app.morphe.extension.syncforreddit.http.instagram.InstagramLinks;
 
 /**
@@ -133,60 +132,14 @@ public final class MirroredViews {
     }
 
     /**
-     * Called as the toolbar is filled in.
+     * Called as the toolbar is filled in, which Sync does more than once per screen.
      *
-     * <p>The line under a feed's name says how the list is sorted, and above a mirrored post's
-     * comments it said <i>Top</i> — an order Instagram does not answer in and that this bundle
-     * refuses to change. A reader who taps it is told as much, and is then left looking at a
-     * label still claiming the thing they were just told was not so.
-     *
-     * <p>Decided from the name above it rather than from any post: a feed named with a leading
-     * `@` is an Instagram account, which is exactly why the `@` is there, and no subreddit can
-     * be named that way.
-     *
-     * <p><b>Deferred.</b> The name is written after this runs, and more than once — it says
-     * `instagram` while the post is being fetched and the account's own handle once it has
-     * arrived — so a question asked now is asked of the wrong name.
+     * <p>The whole of what a mirrored thread's heading needs is in {@link MirroredToolbar} —
+     * the order line, the name, the author's picture, and the service's own mark — since each
+     * of the four has to be undone as well as done and one bar is reused for every screen.
      */
     public static void settleSortLabel(Object toolbar) {
-        try {
-            if (!(toolbar instanceof View)) {
-                return;
-            }
-            View bar = (View) toolbar;
-            bar.post(() -> {
-                try {
-                    View named = within(bar, A_TITLE);
-                    View order = within(bar, AN_ORDER);
-                    if (!(named instanceof TextView) || !(order instanceof TextView)) {
-                        return;
-                    }
-                    CharSequence says = ((TextView) named).getText();
-                    boolean named_ = says != null && Instagram.handleIn(says.toString()) != null;
-                    if (!named_ && !aboutOurThread(bar)) {
-                        return;
-                    }
-                    // Emptied rather than taken away: this toolbar is reused from screen to
-                    // screen, and a view hidden here would stay hidden on the next feed, which
-                    // does have an order.
-                    ((TextView) order).setText("");
-
-                    // **And the name, until the post says what it really is.** A thread of ours
-                    // is asked for as `reddit.com/r/instagram/comments/ig…`, so until the post
-                    // lands Sync draws the subreddit it was asked for — the word `instagram`,
-                    // beside a sort of `Top` — and a reader watches both sit there for as long
-                    // as the instance takes to answer. Blank reads as loading; a borrowed
-                    // subreddit and an order that cannot be changed read as the wrong post.
-                    if (!named_) {
-                        ((TextView) named).setText("");
-                    }
-                } catch (Throwable ex) {
-                    Logger.printInfo(() -> "mirrored: could not word the order: " + ex);
-                }
-            });
-        } catch (Throwable ex) {
-            Logger.printInfo(() -> "mirrored: could not reach the order: " + ex);
-        }
+        MirroredToolbar.settle(toolbar);
     }
 
     /**
@@ -211,7 +164,13 @@ public final class MirroredViews {
      */
     public static boolean readsAsRedditVideo(@Nullable String address) {
         try {
-            if (Instagram.isOurAddress(address)) {
+            // **Every mirrored site, not just the first one that needed this.** Asking only
+            // about Instagram meant an address on any other instance fell through to the test
+            // below, found the borrowed `v.redd.it` marker in it, and was rebuilt into a Reddit
+            // address that resolves nowhere -- which is the whole of why a mirrored X video
+            // could not be played. Measured: the player was handed
+            // `https://v.redd.it/HBXscuR_HAOYNdOP.mp4%3Ftag=29/HLSPlaylist.m3u8`.
+            if (Mirrored.isOurAddress(address)) {
                 return false;
             }
         } catch (Throwable ex) {
@@ -231,67 +190,11 @@ public final class MirroredViews {
      */
     public static boolean playsDirectly(@Nullable String address) {
         try {
-            return Instagram.isOurAddress(address);
+            return Mirrored.isAVideoOfOurs(address);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "mirrored: could not read the video address: " + ex);
             return false;
         }
-    }
-
-    /**
-     * @return Whether the screen this toolbar belongs to is showing a thread of ours.
-     *
-     *         <p>Read off the address the activity was started with, which carries our own id,
-     *         because the post itself does not exist yet: the thread arrives before its post
-     *         does, and until then there is nothing to ask. Every string the activity was
-     *         handed is looked at rather than one key by name, since the key is Sync's own.
-     */
-    private static boolean aboutOurThread(View bar) {
-        try {
-            Activity where = activityOf(bar);
-            if (where == null || where.getIntent() == null) {
-                return false;
-            }
-            Intent started = where.getIntent();
-            if (InstagramLinks.isOurThread(started.getDataString())) {
-                return true;
-            }
-            Bundle extras = started.getExtras();
-            if (extras == null) {
-                return false;
-            }
-            for (String key : extras.keySet()) {
-                Object held = extras.get(key);
-                if (!(held instanceof String)) {
-                    continue;
-                }
-                String said = (String) held;
-                // **The id, not the address.** Measured: the screen is started with
-                // `SUB = instagram` and `POST_ID = ig…`, and no data uri at all — so looking
-                // for a thread address of ours found nothing, which is why the words it was
-                // meant to take away stayed on the screen. The id carries our own prefix and
-                // is there from the first frame.
-                if (InstagramLinks.isOurThread(said) || Instagram.isOurs(said)) {
-                    return true;
-                }
-            }
-        } catch (Throwable ex) {
-            Logger.printInfo(() -> "mirrored: could not read what the screen shows: " + ex);
-        }
-        return false;
-    }
-
-    /** @return The activity a view belongs to, by unwrapping whatever it was given. */
-    @Nullable
-    private static Activity activityOf(View view) {
-        Context context = view.getContext();
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) {
-                return (Activity) context;
-            }
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 
     /** @return The view this one holds under that name, by the name rather than a number. */
@@ -360,11 +263,18 @@ public final class MirroredViews {
      *         <p>Sync picks the badge from the address of the media, which is how it tells a
      *         Reddit video from a Redgifs one — and a mirrored video is handed to it under
      *         Reddit's own video host, because that is what makes Sync play it rather than draw
-     *         it as a link. The cost is a badge reading <i>reddit</i> over an Instagram video.
+     *         it as a link. The cost would be a badge reading <i>reddit</i> over a mirrored
+     *         video, on either service: both mirrors write the same marker, so the test is the
+     *         marker rather than one of the two.
      *
      *         <p>So that one case is answered with the plain video badge Sync already carries
      *         for everything it cannot name. Everything else about a mirror is left alone: a
      *         carousel keeps the album badge, which says something true.
+     *
+     *         <p><b>Sync asks this in two of the six shapes.</b> `IndicatorView.b` is reached
+     *         from `SimpleHolder.h`, `CardImageHolder.h` and `SmartMediaView.b`, and measured
+     *         across all six on a mirrored feed it runs in Cards and Slides and in none of the
+     *         other four — so a shape drawing no badge at all is Sync, not this.
      */
     public static boolean settleBadge(Object indicator, @Nullable xa.d post) {
         try {
@@ -372,7 +282,7 @@ public final class MirroredViews {
                 return false;
             }
             String media = post.e1();
-            if (media == null || !media.contains(Instagram.READS_AS_VIDEO)) {
+            if (media == null || !media.contains(A_REDDIT_VIDEO)) {
                 return false;
             }
             ImageView badge = (ImageView) indicator;

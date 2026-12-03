@@ -54,6 +54,19 @@ public abstract class d {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /**
+     * The address a post points at, where it was overridden -- the first of the three
+     * `LinkHelper.a` tries.
+     */
+    public String H0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** The second of the three: the address as the post itself carries it. */
+    public String Z0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** Where the post's media is, which Sync classifies by host rather than by extension. */
     public String e1() {
         throw new UnsupportedOperationException("Stub");

@@ -7,13 +7,13 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.syncforreddit.http.instagram.Instagram;
 
 /**
  * The chip row on a mirrored account's own profile.
  *
  * <p>A mirrored feed is reached from inside the app now — a tapped mention opens it rather than
- * handing the address to Instagram — so the way out has to be offered somewhere, and the chip
+ * handing the address to the service itself — so the way out has to be offered somewhere, and
+ * the chip
  * row beside <i>About</i> is where a profile keeps the things that are about the profile.
  *
  * <p>The chip is declared in Sync's own layout beside its own, so it costs nothing to find and
@@ -26,9 +26,6 @@ public final class MirroredProfile {
     /** The chip's own id, declared where it is used in the layout. */
     private static final String THE_CHIP = "sync_up_instagram_open";
 
-    /** Where an account lives, which is the thing the chip is for. */
-    private static final String INSTAGRAM = "https://www.instagram.com/";
-
     /**
      * Chips of Sync's own that cannot work on a mirror.
      *
@@ -37,7 +34,7 @@ public final class MirroredProfile {
      * sent to Reddit about a username it has never had. `Trophies` has nothing to list.
      *
      * <p>What stays: `About`, which the interceptor answers; `Share`, which is swapped back for
-     * Instagram's own address on the way out; `Paint user`, which is kept in the per-account
+     * the service's own address on the way out; `Paint user`, which is kept in the per-account
      * settings and so works on any name at all; and the two that choose the section and the
      * order, which are answered elsewhere.
      *
@@ -152,7 +149,7 @@ public final class MirroredProfile {
         if (parts.length < 3) {
             return null;
         }
-        return Instagram.handleIn(parts[2]);
+        return Mirrored.handleIn(parts[2]);
     }
 
     @Nullable
@@ -165,15 +162,23 @@ public final class MirroredProfile {
     /**
      * Hands the account over with no package named.
      *
-     * <p>Not forced into a browser: an Instagram address offered to whoever will take it is
-     * taken by Instagram's own app where that is installed, which is where somebody asking to
+     * <p>Not forced into a browser: the service's own address offered to whoever will take it is
+     * taken by that service's own app where it is installed, which is where somebody asking to
      * see the real account wants to end up, and by a browser where it is not. It is the same
      * way out that <i>Open in browser</i> already takes on a mirrored post.
      */
     private static void open(View from, String handle) {
         try {
-            String address = INSTAGRAM + handle + "/";
-            Logger.printInfo(() -> "mirrored: opening @" + handle + " outside the app");
+            Mirrored.Source source = Mirrored.sourceOfHandle(handle);
+            if (source == null) {
+                // Nothing read says whose this is, which is only reachable where the row was
+                // drawn by one mirror and the account noted by neither. Left alone rather than
+                // guessed at: a wrong service is worse than no way out.
+                Logger.printInfo(() -> "mirrored: nothing says what service @" + handle + " is");
+                return;
+            }
+            String address = source.accountAt(handle);
+            Logger.printInfo(() -> "mirrored: opening @" + handle + " on " + source.named);
             y7.a.X(from.getContext(), address);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "mirrored: could not open @" + handle + ": " + ex);

@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
 import okhttp3.HttpUrl;
 
 /**
@@ -80,6 +81,12 @@ public final class InstagramLinks {
      *         mistake on all of them.
      */
     public static String rewrite(@Nullable String address) {
+        if (address != null
+                && address.contains(app.morphe.extension.syncforreddit.mirror.MirrorAddress.LEAVES_THE_APP)) {
+            // The one link offered as a way out of a mirror. Catching it here is what sent a
+            // reader who tapped it straight back into the app they were trying to leave.
+            return address;
+        }
         if (address == null || address.isEmpty()) {
             return address;
         }

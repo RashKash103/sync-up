@@ -1,4 +1,4 @@
-package app.morphe.extension.syncforreddit.http.instagram;
+package app.morphe.extension.syncforreddit.mirror;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,26 +15,26 @@ import app.morphe.extension.syncforreddit.http.ArchiveRequests;
  * password is wrong, the certificate is not the one it wanted. Asking once, on purpose, from a
  * row that says what came back separates those out before a reader goes looking at posts.
  *
- * <p>`/api/info` is what it asks: it is the one endpoint Kittygram serves without a token, it
- * answers JSON naming the instance's own version, and it needs nothing of Instagram's — so it
- * says whether the server is reachable and willing without spending any of its rate limit.
+ * <p>What it asks for is the site's own cheapest endpoint — Kittygram's `/api/info`, which
+ * answers JSON naming the instance's own version. It has to cost the instance nothing and say
+ * plainly that it is the right kind of server, without spending any of its rate limit.
  */
-final class InstagramCheck {
+public final class MirrorCheck {
     /** Long enough for a server waking up, short enough to wait out while looking at the row. */
     private static final int LONG_ENOUGH = 10000;
 
-    private InstagramCheck() {}
+    private MirrorCheck() {}
 
     /** @return What to put on the row, in a few words a reader can act on. */
-    static String tryIt() {
-        String instance = Instagram.instance();
+    public static String tryIt(MirrorSite site) {
+        String instance = MirrorAddress.instance(site);
         if (instance == null || instance.isEmpty()) {
             return "No address set yet";
         }
-        String asked = instance + "/api/info";
+        String asked = instance + site.checkPath();
         try {
             Map<String, String> headers = new HashMap<>(1);
-            String authorization = InstagramServer.authorization();
+            String authorization = MirrorServer.authorization(site);
             if (authorization != null) {
                 headers.put("Authorization", authorization);
             }
@@ -43,21 +43,21 @@ final class InstagramCheck {
 
             if (said.answered()) {
                 // It answers its own version, which is worth showing: it is the one thing that
-                // says this is a Kittygram rather than something else at the same address.
+                // says this is the right front end rather than something else at that address.
                 String version = between(said.body, "\"version\":\"", "\"");
                 return version == null
                         ? "Answered. It is there and talking"
-                        : "Answered. Kittygram " + version;
+                        : "Answered. " + site.frontEnd() + " " + version;
             }
 
             switch (said.code) {
                 case 401:
                 case 403:
-                    return InstagramServer.asksForAPassword()
+                    return MirrorServer.asksForAPassword(site)
                             ? "Refused the password. Check the username and password"
                             : "Asked for a password. Turn that on above and fill it in";
                 case 404:
-                    return "Answered, but not as a Kittygram. Check the address";
+                    return "Answered, but not as a " + site.frontEnd() + ". Check the address";
                 case 502:
                 case 503:
                 case 504:
@@ -66,10 +66,10 @@ final class InstagramCheck {
                     return "Answered " + said.code;
             }
         } catch (Exception ex) {
-            Logger.printInfo(() -> "instagram: could not reach " + asked + ": " + ex);
+            Logger.printInfo(() -> "mirror: could not reach " + asked + ": " + ex);
             String said = String.valueOf(ex);
             if (said.contains("SSLHandshakeException") || said.contains("CertPath")) {
-                return InstagramServer.asksForACertificate()
+                return MirrorServer.asksForACertificate(site)
                         ? "Would not take the certificate. Check it and its password"
                         : "Wanted a certificate. Turn that on below and attach one";
             }

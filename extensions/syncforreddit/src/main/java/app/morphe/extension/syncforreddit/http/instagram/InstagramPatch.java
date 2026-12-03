@@ -16,7 +16,9 @@ import java.util.List;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.requests.PatchedditInterceptor;
 import app.morphe.extension.syncforreddit.http.ArchiveRequests;
+import app.morphe.extension.syncforreddit.mirror.MirrorServer;
 import app.morphe.extension.syncforreddit.http.comments.FixMoreCommentsPatch;
+import app.morphe.extension.syncforreddit.mirrored.MirroredHandles;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.Protocol;
@@ -45,6 +47,15 @@ import okhttp3.ResponseBody;
  * @noinspection unused
  */
 public class InstagramPatch extends PatchedditInterceptor {
+    static {
+        // **Registered here as well as in the site's own class.** A site registers itself as
+        // that class is first loaded, and nothing touches one until a request of its own is
+        // answered — so anything asking the register earlier, such as a client being built at
+        // startup, found nothing at all. Building this interceptor is the earliest moment the
+        // site is certainly wanted.
+        app.morphe.extension.syncforreddit.mirror.MirrorSites.register(InstagramSite.IT);
+    }
+
     /** What Sync's own thread requests look like, which is how one of ours is recognised. */
     private static final String COMMENTS = "comments";
 
@@ -181,7 +192,7 @@ public class InstagramPatch extends PatchedditInterceptor {
                 return null;
             }
         }
-        return Instagram.handleIn(segments.get(1));
+        return oursIn(segments.get(1));
     }
 
     /**
@@ -258,7 +269,32 @@ public class InstagramPatch extends PatchedditInterceptor {
                 return null;
             }
         }
-        return Instagram.handleIn(segments.get(1));
+        return oursIn(segments.get(1));
+    }
+
+    /**
+     * @return The handle inside a feed name, where a post carrying it was read from <i>this</i>
+     *         service, and null otherwise.
+     *
+     *         <p><b>The `@` says a mirror, and nothing says which mirror.</b> With both
+     *         installed, each claimed every handle and whichever interceptor came first
+     *         answered — so tapping the author of an <b>X</b> post asked Kittygram for an
+     *         account it has never had, and the screen said *There doesn't seem to be anything
+     *         here*. Measured as `instagram: asking who <handle> is` against an X profile.
+     *
+     *         <p>{@link MirroredHandles} is written as a thread or a timeline is built, which
+     *         is the same moment the reader is given a name to tap, so the ordinary way in is
+     *         always noted. A handle nobody has is left to Reddit, as it was before any of this
+     *         existed.
+     */
+    @Nullable
+    private static String oursIn(String named) {
+        String handle = Instagram.handleIn(named);
+        if (handle == null
+                || !MirroredHandles.mayBeClaimedBy(InstagramSite.IT.keyPrefix(), handle)) {
+            return null;
+        }
+        return handle;
     }
 
     /**
@@ -279,7 +315,7 @@ public class InstagramPatch extends PatchedditInterceptor {
         if (!"about".equals(withoutSuffix(segments.get(2)))) {
             return null;
         }
-        String handle = Instagram.handleIn(segments.get(1));
+        String handle = oursIn(segments.get(1));
         // Watched for either answer: the header that follows is told by this which word to use,
         // and a Reddit profile opened after a mirrored one must not inherit it.
         Instagram.noticeProfile(handle != null);
@@ -353,7 +389,7 @@ public class InstagramPatch extends PatchedditInterceptor {
      */
     @Nullable
     private static Map<String, String> asTheReader() {
-        String authorization = InstagramServer.authorization();
+        String authorization = MirrorServer.authorization(InstagramSite.IT);
         if (authorization == null) {
             return null;
         }

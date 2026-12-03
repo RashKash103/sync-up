@@ -454,8 +454,8 @@ service being asked.
   caption, its picture, and its comments, read from a
   [Kittygram](https://codeberg.org/irelephant/kittygram) instance you host yourself. The
   author's handle stands in for the subreddit, and tapping it shows their other posts. It is
-  set up under Settings → Link handling, where *Instagram posts* sits among Sync's own switches
-  for which links it opens itself, and *Instagram mirror* below it takes the address of your
+  set up under Settings → Link handling, where *Instagram posts (Experimental)* sits among Sync's own switches
+  for which links it opens itself, and *Instagram mirror (Experimental)* below it takes the address of your
   instance along with a username and password or a client certificate where it asks for one.
   *Try it* asks the instance whether it is there and says what came back. Nothing is fetched
   until an address is set, nothing is ever asked of Instagram or Meta directly — pictures come
@@ -463,9 +463,44 @@ service being asked.
   or copying one hands out Instagram's own address rather than anything naming your server.
   The address, the password, and the certificate are kept in a file of their own that Sync's
   Backup cannot write out, so a restored copy says at the top of the settings which of them has
-  to be given again. There are public Kittygram instances and this deliberately does not offer
+  to be given again.
+  **Your instance needs `ALLOW_JSON=true`.** This reads a post through Kittygram's own JSON
+  rather than by scraping its pages, and that is served only where the instance was started
+  with that variable set to the literal `true` — it defaults to off, and most of the variables
+  Kittygram's own config documents do nothing at all unless its `nginx.conf` declares them,
+  which it does for only eight. An instance without it serves its website perfectly and answers
+  nothing this can read, so *Try it* is the thing to run before anything else.
+  There are public Kittygram instances and this deliberately does not offer
   them: a public one sees every post you open, which is most of what a front end exists to
   avoid.
+- <a name="read-x-posts-in-sync"></a>**Read X posts in Sync** — Opens an X post as a thread, with its
+  words, its pictures or its video, and the replies under it, read from a
+  [Shitter](https://codeberg.org/shitter/shitter) instance you host yourself. The author's
+  handle stands in for the subreddit. A post has no title on X, so its first paragraph stands
+  as one and the rest is the body, which means nothing is ever said twice; the mentions,
+  hashtags, and addresses in it stay tappable and point at X rather than at your server. A post
+  the author carried on into a thread of their own is read as their answers to it, the
+  conversations underneath it keep the shape X gave them rather than being flattened, and a post
+  that quotes another shows what it quoted. Several pictures open as a gallery, a gif or a
+  picture in a reply is drawn where it stands rather than as a card naming your server, a poll
+  is drawn with its options and their shares the same way a Reddit poll is, and the likes are
+  counted with a heart rather than Reddit's arrows. A post the account has pinned to the top of
+  its page is badged on the feed the same way a pinned Reddit post is, and tapping an account
+  named in a post opens that account's own mirrored feed rather than leaving for a browser.
+  It is set up under Settings → Link handling, where *X posts (Experimental)* sits among Sync's own switches
+  for which links it opens itself, and *X mirror (Experimental)* below it takes the address of your instance
+  along with a username and password or a client certificate where it asks for one. *Try it*
+  asks the instance whether it is there and says what came back.
+  **An instance needs a real X account.** Shitter is a Nitter fork and X removed guest access
+  in 2024, so an instance can only read posts while signed in to one; X has been known to ban
+  accounts used this way, so do not use one you care about. Nothing is fetched until an address
+  is set, nothing is ever asked of X directly — pictures and video come through your own
+  instance — and a mirrored post cannot be voted on or replied to, so sharing or copying one
+  hands out the post's own address on X rather than anything naming your server. The address,
+  the password, and the certificate are kept in a file of their own that Sync's Backup cannot
+  write out, so a restored copy says at the top of the settings which of them has to be given
+  again. Where X refuses a post — a suspended account, or one that has been deleted — the
+  instance says which and so does this, rather than claiming nothing was there.
 - <a name="add-archive-links-to-menus"></a>**Add archive links to menus** — Adds Wayback Machine and archive.today options to the
   menu behind a post's overflow button and to the one behind a link, next to *Open in
   browser*, for reading a page since taken down or put behind a paywall. Nothing is

@@ -14,7 +14,8 @@ import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
+import app.morphe.extension.syncforreddit.mirrored.MirroredHandles;
 
 /**
  * Where an Instagram post is read from, and how one is named so that Sync will ask for it.
@@ -83,14 +84,7 @@ public final class Instagram {
     /** @return The reader's own instance as a base address, or null where none is set. */
     @Nullable
     public static String instance() {
-        try {
-            SharedPreferences settings = store();
-            String typed = settings == null ? null : settings.getString(INSTANCE, "");
-            return tidy(typed);
-        } catch (Exception ex) {
-            Logger.printInfo(() -> "instagram: could not read the instance: " + ex);
-            return null;
-        }
+        return MirrorAddress.instance(InstagramSite.IT);
     }
 
     /**
@@ -102,18 +96,7 @@ public final class Instagram {
      *         self-host and, on a home address, where they are.
      */
     public static boolean isOurAddress(@Nullable String address) {
-        if (address == null || address.isEmpty()) {
-            return false;
-        }
-        String instance = instance();
-        if (instance == null || instance.isEmpty() || !address.startsWith(instance)) {
-            return false;
-        }
-        // Up to a boundary, so that a host merely beginning with the same characters is not
-        // taken for it: the instance is kept without its trailing slash, so what follows is
-        // either nothing or the start of a path.
-        String rest = address.substring(instance.length());
-        return rest.isEmpty() || rest.charAt(0) == '/' || rest.charAt(0) == '?';
+        return MirrorAddress.isOurAddress(InstagramSite.IT, address);
     }
 
     /**
@@ -124,10 +107,8 @@ public final class Instagram {
      * against stubs, and a gate reaching into a preference screen would take the whole of
      * androidx with it.
      */
-    private static final String ON = "sync_up_instagram";
 
     /** Whether the switch has been looked at since the address stopped being the switch. */
-    private static final String ADOPTED = "sync_up_instagram_adopted";
 
     /** @return Whether the patch was applied at all. Overridden by the patch. */
     public static boolean isPatchIncluded() {
@@ -143,16 +124,7 @@ public final class Instagram {
      *         looks like, and it is the one worth saying something about.
      */
     public static boolean isAskedFor() {
-        // The flag is what keeps the alerts quiet in a build without this patch, where the
-        // switch can still be set: it is one of Sync's own and so travels in a backup, which
-        // may well land in a copy that was never patched for this at all.
-        return isPatchIncluded() && askedFor();
-    }
-
-    /** @return What the switch says, without asking whether this build has the patch. */
-    private static boolean askedFor() {
-        adoptWhatTheAddressSaid();
-        return SyncUpSettings.flag(ON, false);
+        return MirrorAddress.isAskedFor(InstagramSite.IT);
     }
 
     /**
@@ -161,81 +133,18 @@ public final class Instagram {
      *         fetched until both are true.
      */
     public static boolean isOn() {
-        // Not the patch flag: every caller is code the patch injected, so reaching one at all
-        // says the patch is there, and asking again would only make this untestable offline.
-        if (!askedFor()) {
-            return false;
-        }
-        String instance = instance();
-        return instance != null && !instance.isEmpty();
+        return MirrorAddress.isOn(InstagramSite.IT);
     }
 
-    /**
-     * Called once, so that a mirror set up before there was a switch keeps working.
-     *
-     * <p>Before there was a switch, an address being set <b>was</b> the switch. Somebody who had
-     * set one would otherwise come back to a mirror that had silently stopped working, so the
-     * switch adopts what the address already said, once, the first time anything reads it.
-     */
-    private static void adoptWhatTheAddressSaid() {
-        try {
-            SharedPreferences ours = store();
-            if (ours == null || ours.getBoolean(ADOPTED, false)) {
-                return;
-            }
-            ours.edit().putBoolean(ADOPTED, true).apply();
-
-            String instance = instance();
-            if (instance == null || instance.isEmpty()) {
-                return;
-            }
-            SharedPreferences syncs = SyncUpSettings.store();
-            if (syncs != null && !syncs.contains(ON)) {
-                syncs.edit().putBoolean(ON, true).apply();
-                Logger.printInfo(() ->
-                        "instagram: turned the switch on for the instance already set");
-            }
-        } catch (Exception ex) {
-            Logger.printInfo(() -> "instagram: could not adopt the address: " + ex);
-        }
-    }
 
     /** Sets it, which is the whole of turning the feature on or, with nothing, off again. */
     public static void setInstance(@Nullable String typed) {
-        SharedPreferences settings = store();
-        if (settings == null) {
-            return;
-        }
-        String address = tidy(typed);
-        String before = instance();
-        settings.edit().putString(INSTANCE, address == null ? "" : address).apply();
-
-        // Setting a first address turns the switch on. Two gates is one too many for somebody
-        // who has just gone to the trouble of typing in the address of a server they run: a
-        // reader who sets one and does not notice a switch elsewhere would get nothing, and
-        // nothing is exactly what a broken feature looks like. Only the first time, so a switch
-        // deliberately turned off is not turned back on by correcting a port.
-        if (address != null && !address.isEmpty() && (before == null || before.isEmpty())) {
-            try {
-                SharedPreferences syncs = SyncUpSettings.store();
-                if (syncs != null && !syncs.getBoolean(ON, false)) {
-                    syncs.edit().putBoolean(ON, true).apply();
-                    Logger.printInfo(() -> "instagram: turned the switch on with the address");
-                }
-            } catch (Exception ex) {
-                Logger.printInfo(() -> "instagram: could not turn the switch on: " + ex);
-            }
-        }
-        Logger.printInfo(() -> "instagram: the instance is now "
-                + (address == null ? "unset" : address));
+        MirrorAddress.setInstance(InstagramSite.IT, typed);
     }
 
     @Nullable
     static SharedPreferences store() {
-        Context context = Utils.getContext();
-        return context == null
-                ? null
-                : context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+        return MirrorAddress.store();
     }
 
     /**
@@ -244,30 +153,7 @@ public final class Instagram {
      */
     @Nullable
     static String tidy(@Nullable String typed) {
-        if (typed == null) {
-            return null;
-        }
-        String address = typed.trim();
-        while (address.endsWith("/")) {
-            address = address.substring(0, address.length() - 1);
-        }
-        if (address.isEmpty()) {
-            return null;
-        }
-        if (!address.contains("://")) {
-            address = "https://" + address;
-        }
-        if (!address.startsWith("http://") && !address.startsWith("https://")) {
-            return null;
-        }
-        // A host and nothing else. Anything carrying a path is a misunderstanding of the
-        // setting rather than an instance, and quietly appending to it would ask the wrong
-        // server for the wrong thing.
-        String host = address.substring(address.indexOf("://") + 3);
-        if (host.isEmpty() || host.contains("/")) {
-            return null;
-        }
-        return address;
+        return MirrorAddress.tidy(typed);
     }
 
     /** @return Where to ask that instance for a post, with its comments attached. */
@@ -480,34 +366,29 @@ public final class Instagram {
 
     // endregion
 
-    /**
-     * Whether the profile last asked about is a mirrored account.
-     *
-     * <p>For the header, which draws a number and the word `karma` — Reddit's word for a thing
-     * Instagram does not have. The view that draws it is handed nothing but the number, so it
-     * cannot be asked whose profile it is; what can be done is to watch the request that always
-     * comes immediately before it.
-     *
-     * <p><b>Kept honest by watching Reddit's as well as ours.</b> Every `about` for an ordinary
-     * user clears this, so a Reddit profile opened after an Instagram one cannot inherit the
-     * wording. Volatile rather than synchronised: one is written and read per screen.
-     */
-    private static volatile boolean lastProfileWasMirrored;
-
-    /** Called for every profile asked about, ours or Reddit's. */
+    /** Called by the interceptor as a profile is answered, so the header can be worded. */
     public static void noticeProfile(boolean mirrored) {
-        lastProfileWasMirrored = mirrored;
+        app.morphe.extension.syncforreddit.mirrored.MirroredProfiles.notice(mirrored);
     }
 
-    /** @return Whether the profile being drawn is a mirrored account. */
+    /** @return Whether the profile last asked for was a mirrored one. */
     public static boolean profileIsMirrored() {
-        return lastProfileWasMirrored;
+        return app.morphe.extension.syncforreddit.mirrored.MirroredProfiles.isMirrored();
     }
+
 
     // region Handles
 
-    /** @return The feed name a mirrored post carries, which is never a subreddit's. */
+    /**
+     * @return The feed name a mirrored post carries, which is never a subreddit's.
+     *
+     *         <p>Noted as this service's as it is minted, because the name alone cannot say: a
+     *         handle is a handle on either service, and with both mirrors installed each
+     *         claimed every `@name`. Measured — tapping the author of an <b>X</b> post logged
+     *         `instagram: asking who <handle> is`, and the screen said there was nothing there.
+     */
     public static String feedFor(String handle) {
+        MirroredHandles.note(InstagramSite.IT.keyPrefix(), handle);
         return A_HANDLE + handle;
     }
 

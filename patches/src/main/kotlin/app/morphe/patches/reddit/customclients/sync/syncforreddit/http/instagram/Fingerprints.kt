@@ -464,6 +464,25 @@ internal val viewerDispatchFingerprint = Fingerprint(
 )
 
 /** The viewer's own way of playing a plain file, which is what a mirrored video is. */
+/**
+ * Where a post's media is read out of the answer and a video's address is settled.
+ *
+ * <p>**This is where a mirrored video was lost, long before any player saw it.** The address is
+ * rebuilt here, at parse time, into `https://v.redd.it/<id>/HLSPlaylist.m3u8` -- so everything
+ * downstream, the player and *Copy link* alike, was handed an address that points at Reddit and
+ * resolves nowhere. Measured by logging what the player was asked about: it never once saw the
+ * instance.
+ *
+ * <p>Found by the shape rather than by the name: it is the only method taking a `JSONObject` and
+ * three ints and answering Sync's own media model.
+ */
+internal val mediaAddressFingerprint = Fingerprint(
+    definingClass = "Lc8/b;",
+    name = "a",
+    parameters = listOf("Lorg/json/JSONObject;", "I", "I", "I"),
+    returnType = "Lwa/a;",
+)
+
 internal const val PLAYS_IT_PLAINLY = "J4"
 
 /** The viewer itself, so an injected call to that method names the class it lives on. */

@@ -12,8 +12,10 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.syncforreddit.http.instagram.Instagram;
-import app.morphe.extension.syncforreddit.http.instagram.InstagramServer;
+import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
+import app.morphe.extension.syncforreddit.mirror.MirrorServer;
+import app.morphe.extension.syncforreddit.mirror.MirrorSite;
+import app.morphe.extension.syncforreddit.mirror.MirrorSites;
 import app.morphe.extension.shared.requests.Requester;
 
 /**
@@ -186,8 +188,11 @@ public final class ArchiveRequests {
             // A server the reader runs themselves is very often behind one asking for a client
             // certificate, and a certificate names whoever holds it — so it is offered to that
             // one host and to nothing else, asked of the address rather than of the caller.
-            if (Instagram.isOurAddress(url)) {
-                InstagramServer.offerOn(connection);
+            for (MirrorSite site : MirrorSites.all()) {
+                if (MirrorAddress.isOurAddress(site, url)) {
+                    MirrorServer.offerOn(site, connection);
+                    break;
+                }
             }
             connection.setUseCaches(false);
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);

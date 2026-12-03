@@ -13,7 +13,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.syncforreddit.http.instagram.Instagram;
 
 /**
  * Taking away what a mirrored post cannot do, in both of the shapes Sync's menus come in.
@@ -50,6 +49,11 @@ public final class MirroredMenus {
             {"Add to multi", Mirrored.Ability.COLLECT_THE_FEED.name()},
             {"Watch", Mirrored.Ability.REPLY.name()},
             {"Unwatch", Mirrored.Ability.REPLY.name()},
+            // Both ask Reddit about a domain or a name it has never had. Their words carry
+            // what they are about, so they are read after that has been taken off: the row
+            // says `Explore domain (x)` and `Filter…`.
+            {"Explore domain", Mirrored.Ability.SEARCH_REDDIT.name()},
+            {"Filter", Mirrored.Ability.SEARCH_REDDIT.name()},
     };
 
     /**
@@ -60,6 +64,18 @@ public final class MirroredMenus {
      * ButterKnife's field names survive the minifier, so the row is named instead.
      */
     private static final String A_FEED_FIELD = "mSubreddit";
+
+    /**
+     * The rows whose words are written in code, so there is nothing to read at the moment the
+     * sheet is bound — which is the only moment a row can be taken out without the sheet
+     * having to be corrected afterwards.
+     *
+     * <p>Measured: `mSubreddit`, `mProfile` and `mExplore` all answer `null` when the rows are
+     * bound, while every other row already carries its words from the layout. The feed and
+     * *Explore domain* are hidden on a mirror, so they are named here; the author's row stays
+     * and is only reworded, which costs no height and can wait for the frame after.
+     */
+    private static final String[] WRITTEN_IN_CODE_AND_HIDDEN = {"mSubreddit", "mExplore"};
 
     /** The one entry of the profile's own sheet a mirrored account cannot answer. */
     private static final String THE_COMMENTS = "Comments";
@@ -152,14 +168,14 @@ public final class MirroredMenus {
         try {
             if (sheet instanceof s9.f) {
                 String[] parts = String.valueOf(((s9.f) sheet).Y3()).split("###");
-                if (parts.length >= 3 && Instagram.handleIn(parts[2]) != null) {
+                if (parts.length >= 3 && Mirrored.handleIn(parts[2]) != null) {
                     return true;
                 }
             }
         } catch (Throwable ex) {
             Logger.printInfo(() -> "mirrored: could not read what the sheet is about: " + ex);
         }
-        return Instagram.profileIsMirrored();
+        return MirroredProfiles.isMirrored();
     }
 
     /**
@@ -212,6 +228,7 @@ public final class MirroredMenus {
                 return;
             }
             int taken = 0;
+            View first = null;
             for (Field each : sheet.getClass().getDeclaredFields()) {
                 if (!View.class.isAssignableFrom(each.getType())) {
                     continue;
@@ -224,17 +241,37 @@ public final class MirroredMenus {
                 View row = (View) held;
 
                 // The feed, which on a mirror is the account and so says nothing the row above
-                // it has not said already.
-                if (A_FEED_FIELD.equals(each.getName())) {
+                // it has not said already, and *Explore domain*, which asks Reddit about a
+                // host it has never had. Both are named rather than read, because neither has
+                // its words yet.
+                boolean written = false;
+                for (String named : WRITTEN_IN_CODE_AND_HIDDEN) {
+                    if (named.equals(each.getName())) {
+                        written = true;
+                        break;
+                    }
+                }
+                if (written) {
                     row.setVisibility(View.GONE);
                     taken++;
                     continue;
+                }
+                if (first == null) {
+                    first = row;
                 }
                 Mirrored.Ability ability = meant(saidBy(row));
                 if (ability != null && !Mirrored.may(id, ability)) {
                     row.setVisibility(View.GONE);
                     taken++;
                 }
+            }
+            // **And the rows that are not fields.** *Filter…* is one, and it was being taken
+            // out by the pass a frame later — which is after Material has measured the sheet
+            // and settled where it will slide to, so the menu opened tall and corrected itself
+            // a moment after. That correction is what a reader sees as a jump. Walking here
+            // costs nothing and leaves the first measure already right.
+            if (first != null && first.getParent() instanceof ViewGroup) {
+                taken += hide((ViewGroup) first.getParent(), id);
             }
             int hidden = taken;
             Logger.printDebug(() -> "mirrored: took " + hidden + " rows out before it was drawn");
@@ -308,8 +345,7 @@ public final class MirroredMenus {
             // mirror wearing Reddit's clothes. The feed and the account are the same thing on
             // Instagram, so the feed's row goes and the account's keeps its own name.
             if (says != null && says.startsWith(A_FEED_ROW)) {
-                child.setVisibility(View.GONE);
-                taken++;
+                taken += takeOut(child);
                 continue;
             }
             if (says != null && says.startsWith(AN_ACCOUNT_ROW)) {
@@ -319,12 +355,57 @@ public final class MirroredMenus {
 
             Mirrored.Ability ability = meant(says);
             if (ability != null && !Mirrored.may(id, ability)) {
-                child.setVisibility(View.GONE);
-                taken++;
+                taken += takeOut(child);
                 continue;
             }
         }
         return taken;
+    }
+
+    /**
+     * @return 1 where this row was still showing, and nought where it was already out.
+     *
+     *         <p>What the count is <b>for</b> is deciding whether the sheet has to be settled
+     *         again, so counting a row that was already hidden asks for a correction that
+     *         nothing needs — and that correction is the jump this is trying to avoid.
+     */
+    private static int takeOut(View row) {
+        if (row.getVisibility() == View.GONE || row.getParent() == null) {
+            return 0;
+        }
+        // **A cell of a grid leaves a hole where a row leaves nothing.** The thread's own
+        // *Comment actions* is a grid of twelve, and hiding the first of them — the reply,
+        // which a mirror cannot carry — left the grid starting with a gap: reported as an
+        // action missing from the beginning. A row in a list closes up behind itself, so only
+        // a cell is taken out of the tree instead, and the grid reflows. These sheets are
+        // built afresh each time they are opened, so nothing has to be put back.
+        if (isACell(row)) {
+            ((ViewGroup) row.getParent()).removeView(row);
+            return 1;
+        }
+        row.setVisibility(View.GONE);
+        return 1;
+    }
+
+    /**
+     * @return Whether this is one cell of a grid rather than one row of a list, read from the
+     *         shape of its parent: a grid lays its children out side by side, a list does not.
+     */
+    private static boolean isACell(View row) {
+        try {
+            ViewGroup within = (ViewGroup) row.getParent();
+            if (within == null || within.getChildCount() < 2) {
+                return false;
+            }
+            if (within instanceof android.widget.GridLayout) {
+                return true;
+            }
+            // A list's rows are each as wide as the list; a grid's are not.
+            int wide = within.getWidth();
+            return wide > 0 && row.getWidth() > 0 && row.getWidth() * 2 < wide;
+        } catch (Throwable ex) {
+            return false;
+        }
     }
 
     /** @return How many views inside this one have words of their own, counting no further. */
@@ -484,13 +565,35 @@ public final class MirroredMenus {
         if (said == null || said.isEmpty()) {
             return null;
         }
-        String words = said.trim();
+        String words = plainly(said);
         for (String[] each : MEANS) {
             if (words.equalsIgnoreCase(each[0])) {
                 return Mirrored.Ability.valueOf(each[1]);
             }
         }
         return null;
+    }
+
+    /**
+     * @return A row's words with what varies taken off, so that one entry in the table above
+     *         answers for every shape of it.
+     *
+     *         <p>Only a trailing `…` and a trailing parenthesis go, both of which Sync uses for
+     *         exactly this: `Filter…` is the row and `(x)` is the domain the post came from. A
+     *         loose match would be the alternative and would be worse — `Filter` is a word that
+     *         could begin a row this knows nothing about, and hiding one of those would take
+     *         away something that works.
+     */
+    private static String plainly(String said) {
+        String words = said.trim();
+        int bracket = words.indexOf('(');
+        if (bracket > 0) {
+            words = words.substring(0, bracket).trim();
+        }
+        while (words.endsWith("…") || words.endsWith(".")) {
+            words = words.substring(0, words.length() - 1).trim();
+        }
+        return words;
     }
 
     /**

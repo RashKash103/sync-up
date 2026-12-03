@@ -24,6 +24,8 @@ import app.morphe.extension.syncforreddit.http.profile.ArchivedProfilePatch;
 import app.morphe.extension.syncforreddit.http.imgur.RecoverThumbnailsPatch;
 import app.morphe.extension.syncforreddit.http.imgur.UndeleteImgurPatch;
 import app.morphe.extension.syncforreddit.http.undelete.UndeleteRedditPatch;
+import app.morphe.extension.syncforreddit.mirror.MirrorTls;
+
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 
@@ -59,6 +61,17 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
     /**
      * Adds what the hook listens with, in the order it listens in.
      */
+    /**
+     * Gives a client the interceptors and, where a mirrored site wants one, the means to offer
+     * its client certificate.
+     *
+     * <p><b>The certificate is why this is here and not only on our own connections.</b> Sync
+     * hands Glide a client of its own, so every picture and every profile picture on an
+     * instance behind mutual TLS failed the handshake while the words of the post arrived
+     * perfectly — which reads as the instance half-working. The factory offers it to the
+     * reader's own instance and to nothing else, so a client that also talks to Reddit gives
+     * nothing away.
+     */
     private static void addInterceptors(OkHttpClient.Builder builder) {
         init();
         for (Interceptor interceptor : HOOK.getInterceptors()) {
@@ -67,6 +80,18 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         for (Interceptor interceptor : HOOK.getNetworkInterceptors()) {
             builder.addNetworkInterceptor(interceptor);
         }
+        // **After the interceptors, not before.** Each mirrored site registers itself as its
+        // own class is first loaded, and it is building the interceptors that loads them -- so
+        // asked any earlier the register is empty, no site is found to have a certificate, and
+        // the client is built without one. Measured: not one line logged and every picture
+        // still refused.
+        MirrorTls.offerOn(builder);
+        MirrorTls.offerEverywhere();
+        // Added last, so it runs last of the application interceptors and therefore sees the
+        // request as it will go out: one that another of ours rewrote to the instance is
+        // stamped too, whichever of them made it.
+        builder.addInterceptor(MirrorTls.theirPassword());
+        MirrorTls.answerChallenges();
     }
 
     public static void init() {
@@ -154,6 +179,9 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // undelete to look for in it and nothing for the rest to correct — and the first
         // interceptor added is the one that gets to short-circuit the chain.
         interceptors.add(new InstagramPatch());
+        // Beside the Instagram mirror and for the same reason: a mirrored post is not
+        // Reddit's and never reaches it, so nothing below has anything to say about one.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.x.XPatch());
         interceptors.add(new UndeleteRedditPatch());
         interceptors.add(new PlayCommentVideoPatch());
         interceptors.add(new TappableLinksPatch());

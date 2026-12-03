@@ -201,12 +201,14 @@ def main():
         sync / "app/morphe/extension/syncforreddit/redirects/ClientCertificate.java",
         sync / "app/morphe/extension/syncforreddit/http/instagram/InstagramReasons.java",
         sync / "app/morphe/extension/syncforreddit/http/instagram/InstagramCaptions.java",
+        sync / "app/morphe/extension/syncforreddit/http/x/XStatus.java",
         tests / "RequestParsingTest.java",
         tests / "ImgurIdsTest.java",
         tests / "ImgurRoutesTest.java",
         tests / "ClientCertificateTest.java",
         tests / "instagram/InstagramReasonsTest.java",
         tests / "instagram/InstagramCaptionsTest.java",
+        tests / "x/XStatusTest.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -225,7 +227,8 @@ def main():
                         "-d", str(classes), *map(str, sources)], check=True)
         for name in ("RequestParsingTest", "ImgurIdsTest", "ImgurRoutesTest",
                      "ClientCertificateTest", "instagram.InstagramReasonsTest",
-                     "instagram.InstagramCaptionsTest"):
+                     "instagram.InstagramCaptionsTest",
+                     "x.XStatusTest"):
             subprocess.run([tool("java"), "-cp", str(classes),
                             "app.morphe.extension.syncforreddit.http." + name], check=True)
 

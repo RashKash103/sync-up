@@ -2,6 +2,8 @@ package app.morphe.extension.syncforreddit.http.instagram;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -50,7 +52,8 @@ final class InstagramThreads {
         data.put("author_fullname", "t2_" + Instagram.idFor("instagram"));
         data.put("title", "This post could not be shown");
         String at = "https://www.instagram.com/p/" + shortcode + "/";
-        data.put("selftext", InstagramCaptions.escaped(reason) + "\n\n[The post itself is on Instagram](" + at + ")");
+        data.put("selftext", InstagramCaptions.escaped(reason) + "\n\n[The post itself is on Instagram]("
+                + at + (at.indexOf('?') < 0 ? "?" : "&") + MirrorAddress.LEAVES_THE_APP + ")");
         data.put("created_utc", System.currentTimeMillis() / 1000L);
         data.put("score", 0);
         data.put("ups", 0);
@@ -60,8 +63,12 @@ final class InstagramThreads {
                 + Instagram.idFor(shortcode) + "/_/");
         data.put("domain", DOMAIN);
         data.put("is_self", true);
-        data.put("url", "https://" + DOMAIN + "/p/" + shortcode + "/");
-        data.put("thumbnail", "self");
+        // The permalink and no thumbnail: an address pointing elsewhere is read as a link post,
+        // which draws Sync's grey card in the corner -- on a card that is already explaining
+        // itself, one more thing saying nothing.
+        data.put("url", "https://www.reddit.com/r/" + Instagram.feedFor("instagram")
+                + "/comments/" + Instagram.idFor(shortcode) + "/_/");
+        data.put("thumbnail", "");
         data.put("profile_img", "");
         data.put("over_18", false);
         data.put("spoiler", false);
@@ -146,6 +153,14 @@ final class InstagramThreads {
         }
 
         String avatar = info == null ? "" : info.optString("profile_picture", "");
+        // **A grid item carries no picture of its own**, so a row under a mirrored timeline
+        // drew the app's placeholder for a subreddit it has never heard of while the heading
+        // above it drew the account's own. The account's is noted against the feed, which is
+        // what a row's circle is filled from.
+        if (!avatar.isEmpty()) {
+            app.morphe.extension.syncforreddit.mirrored.MirroredCounts
+                    .notePicture(Instagram.feedFor(handle), Instagram.mediaAt(instance, avatar));
+        }
 
         JSONArray children = new JSONArray();
         for (int each = 0; each < items.length(); each++) {
@@ -379,8 +394,18 @@ final class InstagramThreads {
             data.put("preview", preview(instance, picture, shortcode));
         }
 
-        data.put("profile_img", user == null ? ""
-                : Instagram.mediaAt(instance, user.optString("profile_picture", "")));
+        String face = user == null ? ""
+                : Instagram.mediaAt(instance, user.optString("profile_picture", ""));
+        data.put("profile_img", face);
+        // Kept beside the post as well, because the comments screen's toolbar is settled from
+        // the view rather than from the post and has nothing to read this off.
+        app.morphe.extension.syncforreddit.mirrored.MirroredCounts
+                .notePicture(Instagram.idFor(shortcode), face);
+        // And against the feed, because a row under one draws the picture of what Sync believes
+        // is a subreddit rather than of whoever wrote the post — which on a mirror left every
+        // row with the app's placeholder for a subreddit it has never heard of.
+        app.morphe.extension.syncforreddit.mirrored.MirroredCounts
+                .notePicture(Instagram.feedFor(handle), face);
 
         // Everything Sync's parser goes on to read. Absent is not the same as empty to it.
         data.put("over_18", false);
@@ -484,11 +509,12 @@ final class InstagramThreads {
         if (newline > 0) {
             written = written.substring(0, newline).trim();
         }
-        if (written.length() <= 160) {
-            return written;
-        }
-        int space = written.lastIndexOf(' ', 160);
-        return written.substring(0, space > 80 ? space : 160).trim() + "…";
+        // **Cut at a sentence rather than at a count.** A caption cut at a hundred and sixty
+        // characters and ended with an ellipsis reads as the post written twice, since the
+        // whole of it follows directly underneath — measured on a real post. One sentence reads
+        // as a heading, which is what a title over a self post is, and `bodyOf` then drops it
+        // from the words below so nothing is said twice at all.
+        return app.morphe.extension.syncforreddit.mirrored.Mirrored.headingOf(written);
     }
 
     /**
