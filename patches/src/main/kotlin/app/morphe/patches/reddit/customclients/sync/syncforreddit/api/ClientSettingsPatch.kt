@@ -1,8 +1,9 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.api
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.settingsSearchPatch
 import app.morphe.patches.util.drawableNamed
 import org.w3c.dom.Element
 
@@ -30,7 +31,19 @@ private const val CREDITS = "Credits"
 internal val clientSettingsPatch = resourcePatch(
     description = "Adds the rows for the client id, redirect URI, and user agent to the settings.",
 ) {
+    dependsOn(settingsSearchPatch)
+
     execute {
+        // *Everything else* is not one of the screens Sync searches, and this is where the
+        // client credentials go -- so searching for the one row a reader is most likely to have
+        // been told to go and set found nothing at all. Measured on a device.
+        GatheredSettings.searchOn(
+            "cat_other",
+            "Everything else",
+            "outline_info_24",
+            reference = "OTHER",
+        )
+
         // The credits are something to read where they stand rather than a setting.
         GatheredSettings.notGathered("sync_up_credit", "sync_up_repository")
         GatheredSettings.gather(

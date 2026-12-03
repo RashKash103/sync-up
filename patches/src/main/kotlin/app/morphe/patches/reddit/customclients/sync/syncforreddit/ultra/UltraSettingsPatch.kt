@@ -3,6 +3,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ultra
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.settingsSearchPatch
 import org.w3c.dom.Element
 
 private const val ROOT_SCREEN = "res/xml/cat_root.xml"
@@ -102,7 +103,19 @@ internal val ultraSettingsPatch = resourcePatch(
             "purchases there is nothing left to restore, and shows the one row Sync left " +
             "hidden.",
 ) {
+    dependsOn(settingsSearchPatch)
+
     execute {
+        // *Privacy* is not searched either, and `Log out on exit` lives there -- a row this
+        // bundle is the only reason anybody can see, since nothing in the app ever made its
+        // category visible.
+        GatheredSettings.searchOn(
+            "cat_analytics",
+            "Privacy",
+            "outline_lock_24",
+            reference = "ANALYTICS",
+        )
+
         // The switch this patch reveals is Sync's own key, so the gathered screen would not
         // find it by name the way it finds this bundle's.
         GatheredSettings.gather(

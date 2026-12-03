@@ -1071,17 +1071,53 @@ category. **`preview_sites` (*Incognito Mode*) in `cat_ultra.xml` looks like the
 not**: its key is read by nothing whatever in the app, so revealing it would offer a switch that
 cannot do anything.
 
-**The settings search looks like a third gap and is not. Do not "fix" it.** `Lpa/o1;->N3` drops
-every key beginning `ultra_` from the search index unless the copy is paid for, which reads
-exactly like a thing to answer. Two measurements say otherwise. The screens indexed at all are a
-fixed list of twenty-five in `Lpa/o1;->C3`, and **`cat_analytics` is not among them**, so *Log
-out on exit* was never searchable whichever way the filter went — a search finding nothing there
-is Sync not indexing that screen, not the Ultra gate. And of the screens that *are* indexed, the
-only ones carrying `ultra_` keys are `cat_ultra`, hidden outright, and `cat_backup`, whose cloud
-rows are hidden because the servers are gone. Answering it was tried and reverted: with it
-answered, searching `cloud` offered *Cloud backup now*, *Restore from cloud backup* and *Remove
-cloud backup* — three rows taken out of the screen on purpose, handed straight back by the
-search.
+### The settings search reaches twenty-five screens, and rows on any other cannot be found
+
+**Searching the settings is not a search of the settings.** `Lpa/o1;` is the fragment that holds
+it, and `C3` names **exactly twenty-five** screens as it is built, handing each to
+`O3(xmlId, ArrayList)` — which loads that screen's XML, reads every row into a list of its own,
+and takes the row off again. `S3(query)` then calls `L3(query, screenName, list, icon, screen,
+dark)` once per list on every keystroke, matching `title.toLowerCase().contains(query)` and
+**skipping anything with no title or no key**. A tapped result goes to
+`PreferencesActivity.M0(screen, key)`, where `screen` is the integer a row leading there carries
+— which is why a screen of ours can be navigated to at all.
+
+The twenty-five, read off `C3` and resolved: `cat_ultra` (only when the copy is paid for),
+`cat_general`, `cat_experimental`, `cat_animations`, `cat_tablet`, `cat_monet_advanced`, the six
+`cat_post_*_view`, `cat_comment_view_customization`, `cat_awards`, `cat_posts`, `cat_comments`,
+`cat_messaging`, `cat_images`, `cat_links`, `cat_history`, `cat_data`, `cat_filters`,
+`cat_backup`, `cat_security`, and `cat_dark`. **`cat_other`, `cat_analytics`, `cat_root` and
+`cat_developer` are not among them**, and neither is any screen this bundle writes — so the
+client credentials, *Log out on exit*, the translation screen, both mirror screens and all five
+redirect screens were unfindable, which reads exactly like a setting that was never added.
+`settingsSearchPatch` names each of those screens once more in both places; `GatheredSettings.searchOn`
+is how a patch asks for it, and every id is looked up by name on the device because a resource this
+bundle adds has no id to compile against.
+
+**`O3` only descends one level.** It walks the screen's top-level children and, for each
+`PreferenceCategory`, that category's children — and no further. A row nested deeper is indexed
+by nothing, so a sub-category is a row nobody can search for.
+
+**Answer the `ultra_` filter per key, never as a blanket.** `N3` drops every key beginning
+`ultra_` unless the copy is paid for, and `ultra_disabled*` always. Answering it wholesale was
+tried and reverted: searching `cloud` then offered *Cloud backup now*, *Restore from cloud
+backup* and *Remove cloud backup*, three rows taken out of the screen on purpose because the
+servers are gone. What is answered instead is a named key at a time, generated from what each
+patch declared it `unlocks`.
+
+**And `N3` is handed a null key.** A `PreferenceCategory` carries none, so Sync's own
+`StringUtils.startsWith` tolerating null is load bearing: an injected `key.equals("...")` threw
+`NullPointerException` on the first category of the first screen indexed and **took the app down
+the moment the search was opened**. Ask the constant, not the key.
+
+**Three ways a device sweep of the search lies, all of which cost a round here.** The query is
+echoed into the field, so grepping the dump for the title finds the *field* whenever the query
+is the title — every "found" in the first two sweeps was that. `adb shell input text` is run
+through the device's shell, so a query holding `'`, `(` or `)` is mangled and the search comes
+back empty, which reads as a missing row. And the match is `contains`, so a query that is not
+literally a substring of the title finds nothing — "media in comments" does not match *Show
+media in a comment where it sits*. Read result rows below the search field, skip the `EditText`,
+and build each query out of the title itself.
 
 **A row offered for a setting of Sync's own must not write a default, or upgrading changes
 behaviour.** `Show website previews` is the worked example. `ultra_website_previews` is Sync's
@@ -1099,6 +1135,14 @@ therefore declares **no default at all**, so it draws what is stored and writes 
 Measured rather than reasoned: the key was absent before, the row was drawn on two screens, and
 the key was still absent afterwards. The read in `websitePreviewFor` is byte-identical to
 v1.16.0's, so an upgrade from 1.16.0 to 1.17.0 changes nothing about when a preview is drawn.
+
+**And it belongs on `cat_links` under `Link styles`, not among the comment settings.** It first
+went on `cat_comments`, which says the setting is about comments — and it is not: a post's own
+body draws a card under every link in it just the same, measured on a post carrying six of them.
+`Link styles` already holds Sync's `Expanded comment links` and `Expanded selftext links`, which
+is this question asked about each of the two places, so the switch reads as the pair's
+companion. Verified both ways on ordinary Reddit comments rather than on a mirrored post: cards
+drawn with it on, none with it off, same thread and same links.
 
 ### Moderator features: measured, and deliberately not built
 

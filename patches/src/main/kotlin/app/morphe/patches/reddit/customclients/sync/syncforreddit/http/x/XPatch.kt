@@ -1,8 +1,6 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.http.x
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirrorsSectionIn
-import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -10,21 +8,24 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.returnEarly
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.http.instagram.openLinkFingerprint
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.http.interceptHttpRequests
-import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.answerTheScreenLookupWith
-import app.morphe.patches.util.drawableNamed
-import app.morphe.patches.util.HEART_MARK
-import app.morphe.patches.util.X_MARK
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirroredLinksPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirroredPicturePatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirroredVideoPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirroredViewsPatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirrorsSectionIn
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.answerTheScreenLookupWith
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.settingsSearchPatch
+import app.morphe.patches.util.HEART_MARK
+import app.morphe.patches.util.X_MARK
+import app.morphe.patches.util.drawableNamed
 import app.morphe.patches.util.requireExtensionMethods
 import app.morphe.patches.util.writeBrandMark
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import org.w3c.dom.Element
 
@@ -91,6 +92,8 @@ private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/androi
 internal val xSettingsPatch = resourcePatch(
     description = "Adds the X switch to Link handling and the screen that sets it up.",
 ) {
+    dependsOn(settingsSearchPatch)
+
     execute {
         GatheredSettings.page(
             "X mirror (Experimental)",
@@ -100,6 +103,13 @@ internal val xSettingsPatch = resourcePatch(
             files = listOf("res/xml/cat_sync_up_x.xml"),
             ours = listOf("sync_up_x"),
             section = "Mirrors",
+        )
+
+        GatheredSettings.searchOn(
+            "cat_sync_up_x",
+            "X mirror",
+            "sync_up_brand_x_row",
+            reference = "SYNC_UP_X",
         )
         writeBrandMark("sync_up_brand_x", X_MARK)
         // The same outlines the heading carries, tinted for a row: a settings row gives its

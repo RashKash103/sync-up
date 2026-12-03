@@ -160,6 +160,50 @@ internal object GatheredSettings {
     fun theirRows(): Set<String> =
         groups.values.flatMapTo(linkedSetOf()) { it.unlocks + it.theirs }
 
+    /**
+     * A settings screen that Sync's own search cannot reach, and what a result for it needs.
+     *
+     * <p><b>Sync searches twenty-five screens and no others.</b> The list is written into the
+     * fragment that holds the search, one call per screen, so every screen this bundle adds is
+     * missing from it -- and so are two of Sync's own that this bundle puts rows on. A reader
+     * searching for one of those rows is told there is no such setting, which reads exactly
+     * like a setting that was never added.
+     *
+     * <p>Declared by the patch that writes the screen, for the same reason everything else here
+     * is: it is the only thing that knows the file it wrote and the number a row leading there
+     * carries. Nothing is resolved at patch time -- a resource this bundle adds has no id until
+     * the table is rebuilt -- so these are names, looked up on the device.
+     *
+     * @param xml       The screen's file, without `res/xml/` and without `.xml`.
+     * @param title     What a result says underneath itself, which is where tapping it goes.
+     * @param icon      The drawable drawn beside a result, by name. Read at patch time, so a
+     *                  name the shrinker replaced with a stub is refused rather than taking the
+     *                  search down the first time something is typed.
+     * @param reference The integer resource naming the screen, which is the one a row leading
+     *                  to it carries. It is what a tapped result is opened with.
+     */
+    data class Searchable(
+        val xml: String,
+        val title: String,
+        val icon: String,
+        val reference: String,
+    )
+
+    private val searchable = linkedMapOf<String, Searchable>()
+
+    /**
+     * Asks for this screen to be searched as well as Sync's own twenty-five.
+     *
+     * <p>Say it only for a screen Sync does not already search. Naming one of its own would
+     * index that screen twice, and every row on it would be found twice over.
+     */
+    fun searchOn(xml: String, title: String, icon: String = "", reference: String) {
+        searchable[xml] = Searchable(xml, title, icon, reference)
+    }
+
+    /** @return Every screen a patch asked to have searched, in the order they asked. */
+    fun searchableScreens(): Collection<Searchable> = searchable.values
+
     /** @return Every screen of ours declared, in the order the patches declared them. */
     fun ourPages(): Collection<Page> = pages.values
 }

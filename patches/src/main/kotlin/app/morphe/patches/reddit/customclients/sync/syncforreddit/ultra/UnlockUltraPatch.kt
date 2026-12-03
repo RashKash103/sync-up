@@ -143,20 +143,24 @@ private val BEHIND_THE_SUBSCRIPTION = listOf(
 )
 
 /**
- * **The settings search is deliberately left alone, and the reasoning is worth keeping.**
+ * **The question the search asks is never answered as a blanket, and the reasoning is worth
+ * keeping.**
  *
  * <p>`Lpa/o1;->N3` filters what goes into the search index and drops every key beginning
- * `ultra_` unless the copy is paid for, which reads exactly like a thing to answer. It is not.
+ * `ultra_` unless the copy is paid for, which reads exactly like a thing to answer with
+ * `uc.b.j()` alongside the rest. It is not. With it answered, searching `cloud` offered *Cloud
+ * backup now*, *Restore from cloud backup* and *Remove cloud backup* — three rows taken out of
+ * the screen on purpose, because the servers behind them are gone — handed straight back by the
+ * search. It was tried and reverted.
  *
- * <p>Two measurements settle it. The screens that are indexed at all are a fixed list of
- * twenty-five in `Lpa/o1;->C3`, and `cat_analytics` — the privacy screen holding *Log out on
- * exit* — **is not among them**, so that row was never searchable whether or not the filter let
- * it through; a search finding nothing is Sync not indexing the screen. And of the screens that
- * *are* indexed, the only ones carrying `ultra_` keys are `cat_ultra`, which this bundle hides
- * outright, and `cat_backup`, whose cloud rows it hides because the servers are gone. So
- * answering the question gains nothing and costs something: with it answered, searching `cloud`
- * offered *Cloud backup now*, *Restore from cloud backup* and *Remove cloud backup* — three rows
- * taken out of the screen on purpose, handed straight back by the search.
+ * <p>What is answered instead is that one filter, for the handful of `ultra_` keys this bundle
+ * is the reason a reader can reach, and for no others. That is `settingsSearchPatch`, which
+ * reads them off what each patch declared it unlocks rather than from a list written down
+ * twice.
+ *
+ * <p>Note also that the filter was never the whole of why *Log out on exit* could not be found.
+ * The screens indexed at all are a fixed list of twenty-five, and `cat_analytics` is not among
+ * them, so the row was unreachable by search on two counts. That patch answers both.
  */
 
 @Suppress("unused")
