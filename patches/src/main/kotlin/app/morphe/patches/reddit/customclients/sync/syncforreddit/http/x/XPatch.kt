@@ -1,6 +1,8 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.http.x
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirrorsSectionIn
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -90,7 +92,20 @@ internal val xSettingsPatch = resourcePatch(
     description = "Adds the X switch to Link handling and the screen that sets it up.",
 ) {
     execute {
+        GatheredSettings.page(
+            "X mirror (Experimental)",
+            "The Shitter instance you host, and what it asks for",
+            "sync_up_brand_x_row",
+            reference = "SYNC_UP_X",
+            files = listOf("res/xml/cat_sync_up_x.xml"),
+            ours = listOf("sync_up_x"),
+            section = "Mirrors",
+        )
         writeBrandMark("sync_up_brand_x", X_MARK)
+        // The same outlines the heading carries, tinted for a row: a settings row gives its
+        // icon no colour of its own, and the heading's copy is a white stroke that the code
+        // drawing it colours in.
+        writeBrandMark("sync_up_brand_x_row", X_MARK, "?attr/colorControlNormal")
         writeBrandMark("sync_up_heart", HEART_MARK)
 
         document("res/values/integers.xml").use { document ->
@@ -176,42 +191,34 @@ internal val xSettingsPatch = resourcePatch(
         )
 
         document(LINKS_SCREEN).use { document ->
-            val headers = document.getElementsByTagName(CATEGORY_HEADER)
-            val openedInApp = (0 until headers.length)
-                .map { headers.item(it) as Element }
-                .firstOrNull { it.getAttribute("app:categoryTitle") == OPENED_IN_APP }
-                ?.parentNode as? Element
-                ?: throw PatchException("No $OPENED_IN_APP section to put the switch in")
+            // **One section both mirrors share**, found or made rather than placed here: the
+            // switch and the way in to the setting-up screen are one feature and belong
+            // together. See `mirrorsSectionIn`.
+            val mirrors = mirrorsSectionIn(document)
 
             val on = document.createElement(CHECK_BOX)
             on.setAttributeNS(ANDROID_NAMESPACE, "android:key", ON_KEY)
             on.setAttributeNS(ANDROID_NAMESPACE, "android:title", "X posts (Experimental)")
+            on.setAttributeNS(
+                ANDROID_NAMESPACE,
+                "android:summary",
+                "Read an X post as a thread instead of leaving for a browser",
+            )
             on.setAttributeNS(ANDROID_NAMESPACE, "android:defaultValue", "false")
             on.setAttribute("app:isPreferenceVisible", "false")
-            openedInApp.appendChild(on)
-
-            val screen = document.getElementsByTagName("PreferenceScreen").item(0) as? Element
-                ?: throw PatchException("The Link handling screen is not a screen")
-
-            val category = document.createElement("PreferenceCategory")
-            category.setAttribute("app:isPreferenceVisible", "false")
-
-            val header = document.createElement(CATEGORY_HEADER)
-            header.setAttribute("app:categoryTitle", "X")
-            category.appendChild(header)
+            mirrors.appendChild(on)
 
             val row = document.createElement(ROOT_ROW)
             row.setAttributeNS(ANDROID_NAMESPACE, "android:title", "X mirror (Experimental)")
             row.setAttributeNS(
                 ANDROID_NAMESPACE,
                 "android:summary",
-                "The Shitter you host, and what it asks for",
+                "The Shitter instance you host, and what it asks for",
             )
-            drawableNamed("outline_dns_24")?.let { row.setAttribute("app:custom_icon", it) }
+            drawableNamed("sync_up_brand_x_row")?.let { row.setAttribute("app:custom_icon", it) }
             row.setAttribute("app:preference_ref", "@integer/$OUR_SCREEN_ID")
-            category.appendChild(row)
-
-            screen.insertBefore(category, openedInApp.nextSibling)
+            row.setAttribute("app:isPreferenceVisible", "false")
+            mirrors.appendChild(row)
         }
     }
 }

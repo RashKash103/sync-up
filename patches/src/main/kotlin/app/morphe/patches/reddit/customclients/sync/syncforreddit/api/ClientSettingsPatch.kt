@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.api
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.util.drawableNamed
 import org.w3c.dom.Element
@@ -30,6 +31,20 @@ internal val clientSettingsPatch = resourcePatch(
     description = "Adds the rows for the client id, redirect URI, and user agent to the settings.",
 ) {
     execute {
+        // The credits are something to read where they stand rather than a setting.
+        GatheredSettings.notGathered("sync_up_credit", "sync_up_repository")
+        GatheredSettings.gather(
+            "Reddit client",
+            "What Sync signs in to Reddit and Imgur as",
+            ours = listOf(
+                "sync_up_client_id",
+                "sync_up_redirect_uri",
+                "sync_up_user_agent",
+                "sync_up_imgur_client_id",
+            ),
+            icon = "outline_account_circle_24",
+        )
+
         document("res/xml/cat_other.xml").use { document ->
             val screen = document.getElementsByTagName("PreferenceScreen").item(0) as? Element
                 ?: throw PatchException("The Other settings screen is not a screen")

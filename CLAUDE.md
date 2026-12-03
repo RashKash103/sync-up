@@ -1083,6 +1083,23 @@ answered, searching `cloud` offered *Cloud backup now*, *Restore from cloud back
 cloud backup* — three rows taken out of the screen on purpose, handed straight back by the
 search.
 
+**A row offered for a setting of Sync's own must not write a default, or upgrading changes
+behaviour.** `Show website previews` is the worked example. `ultra_website_previews` is Sync's
+own key, declared in `cat_ultra.xml` with **`android:defaultValue="true"`** — but that screen is
+hidden outright, so on an ordinary device the key is never written, and
+`UltraFeatures.websitePreviewFor` reads it with a default of **false**. Previews are therefore
+off unless something wrote the key.
+
+Offering the switch somewhere reachable is what issue #64 asked for, and the trap is that a row
+carrying `android:defaultValue` would be written by `setDefaultValues` the first time its screen
+is inflated — turning previews **on** for everybody who upgrades, which is a behaviour change
+nobody asked for and which looks exactly like the bug being reported. The row this bundle adds
+therefore declares **no default at all**, so it draws what is stored and writes nothing.
+
+Measured rather than reasoned: the key was absent before, the row was drawn on two screens, and
+the key was still absent afterwards. The read in `websitePreviewFor` is byte-identical to
+v1.16.0's, so an upgrade from 1.16.0 to 1.17.0 changes nothing about when a preview is drawn.
+
 ### Moderator features: measured, and deliberately not built
 
 A patch adding the six moderator scopes was written, tried on a device and then **taken out

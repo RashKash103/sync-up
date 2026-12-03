@@ -2,6 +2,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ultra
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import org.w3c.dom.Element
 
 private const val ROOT_SCREEN = "res/xml/cat_root.xml"
@@ -91,6 +92,24 @@ internal val ultraSettingsPatch = resourcePatch(
             "hidden.",
 ) {
     execute {
+        // The switch this patch reveals is Sync's own key, so the gathered screen would not
+        // find it by name the way it finds this bundle's.
+        GatheredSettings.gather(
+            "Media in comments",
+            "Drawing a picture or a video where its link sits",
+            unlocks = listOf(WEBSITE_PREVIEWS),
+        )
+
+        // **A row this patch reveals is a row this patch is answerable for.** `Log out on exit`
+        // was shipped inside a category carrying `app:isPreferenceVisible="false"` that nothing
+        // ever undid, so nobody could reach it; this patch undoes it, which makes it one of the
+        // settings a reader gained from the patches and so one to gather.
+        GatheredSettings.gather(
+            "Privacy",
+            unlocks = listOf(SHIPPED_HIDDEN),
+            icon = "outline_lock_24",
+        )
+
         document(ROOT_SCREEN).use { document ->
             val rows = document.getElementsByTagName("*")
             val theWayIn = (0 until rows.length)

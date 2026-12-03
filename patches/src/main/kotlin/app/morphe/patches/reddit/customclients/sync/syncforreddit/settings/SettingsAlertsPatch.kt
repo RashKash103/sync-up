@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.settings
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -86,6 +87,10 @@ internal val settingsAlertsRowsPatch = resourcePatch(
     description = "Adds the rows an alert is shown in to the front page of the settings.",
 ) {
     execute {
+        // Blank rows the app fills at runtime by looking each up by key: a copy is a blank
+        // row for ever, and a second row under the same key for the lookup to find.
+        GatheredSettings.notGathered("sync_up_alert")
+
         // The views a row carries of its own, written first so that a row is only given a
         // layout that is actually there. Nothing cosmetic should be able to fail a patch or
         // take a screen down: where either drawing turns out to be one of the stubs the

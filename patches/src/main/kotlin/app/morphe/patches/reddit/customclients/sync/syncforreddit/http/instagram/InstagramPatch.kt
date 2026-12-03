@@ -1,6 +1,8 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.http.instagram
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.mirrored.mirrorsSectionIn
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -186,7 +188,20 @@ internal val instagramSettingsPatch = resourcePatch(
     description = "Adds the Instagram switch to Link handling and the screen that sets it up.",
 ) {
     execute {
+        GatheredSettings.page(
+            "Instagram mirror (Experimental)",
+            "The Kittygram instance you host, and what it asks for",
+            "sync_up_brand_instagram_row",
+            reference = "SYNC_UP_INSTAGRAM",
+            files = listOf("res/xml/cat_sync_up_instagram.xml"),
+            ours = listOf("sync_up_instagram"),
+            section = "Mirrors",
+        )
         writeBrandMark("sync_up_brand_instagram", INSTAGRAM_MARK)
+        // The same outlines the heading carries, tinted for a row: a settings row gives its
+        // icon no colour of its own, and the heading's copy is a white stroke that the code
+        // drawing it colours in.
+        writeBrandMark("sync_up_brand_instagram_row", INSTAGRAM_MARK, "?attr/colorControlNormal")
         writeBrandMark("sync_up_heart", HEART_MARK)
 
         // An id for the screen, which is how Sync tells its screens apart.
@@ -249,6 +264,10 @@ internal val instagramSettingsPatch = resourcePatch(
                     android:title="Kittygram"
                     android:summary="The front end your instance runs, and what this reads an Instagram post out of. Tap to open the project on Codeberg." />
                 <$SYNC_PREFERENCE
+                    android:key="sync_up_instagram_json"
+                    android:title="It needs ALLOW_JSON=true"
+                    android:summary="Start your instance with ALLOW_JSON set to true. It is off by default, and without it the instance serves its website but answers nothing here." />
+                <$SYNC_PREFERENCE
                     android:key="sync_up_instagram_selfhost"
                     android:title="You have to run your own"
                     android:summary="There are public instances, and this does not offer them: a public one sees every post you open and is shared with whoever else found it, which is most of what a front end exists to avoid. Running one is a container and a port."
@@ -274,49 +293,34 @@ internal val instagramSettingsPatch = resourcePatch(
         )
 
         document(LINKS_SCREEN).use { document ->
-            val headers = document.getElementsByTagName(CATEGORY_HEADER)
-            val openedInApp = (0 until headers.length)
-                .map { headers.item(it) as Element }
-                .firstOrNull { it.getAttribute("app:categoryTitle") == OPENED_IN_APP }
-                ?.parentNode as? Element
-                ?: throw PatchException("No $OPENED_IN_APP section to put the switch in")
+            // **One section both mirrors share**, found or made rather than placed here: the
+            // switch and the way in to the setting-up screen are one feature and belong
+            // together. See `mirrorsSectionIn`.
+            val mirrors = mirrorsSectionIn(document)
 
-            // Among Sync's own switches for what it opens itself, written the way they are:
-            // a title and nothing else, since the list is read as a list.
             val on = document.createElement(CHECK_BOX)
             on.setAttributeNS(ANDROID_NAMESPACE, "android:key", ON_KEY)
             on.setAttributeNS(ANDROID_NAMESPACE, "android:title", "Instagram posts (Experimental)")
+            on.setAttributeNS(
+                ANDROID_NAMESPACE,
+                "android:summary",
+                "Read an Instagram post as a thread instead of leaving for a browser",
+            )
             on.setAttributeNS(ANDROID_NAMESPACE, "android:defaultValue", "false")
-            // Hidden until the extension has given it something to do, so a build where the
-            // bytecode half did not apply shows no switch rather than one that does nothing.
             on.setAttribute("app:isPreferenceVisible", "false")
-            openedInApp.appendChild(on)
-
-            // The way in to the setting up, as its own section rather than inside one of Sync's:
-            // a category can be hidden whole, and a row of ours inside one would go with it.
-            val screen = document.getElementsByTagName("PreferenceScreen").item(0) as? Element
-                ?: throw PatchException("The Link handling screen is not a screen")
-
-            val category = document.createElement("PreferenceCategory")
-            category.setAttribute("app:isPreferenceVisible", "false")
-
-            val header = document.createElement(CATEGORY_HEADER)
-            header.setAttribute("app:categoryTitle", "Instagram")
-            category.appendChild(header)
+            mirrors.appendChild(on)
 
             val row = document.createElement(ROOT_ROW)
             row.setAttributeNS(ANDROID_NAMESPACE, "android:title", "Instagram mirror (Experimental)")
             row.setAttributeNS(
                 ANDROID_NAMESPACE,
                 "android:summary",
-                "The Kittygram you host, and what it asks for",
+                "The Kittygram instance you host, and what it asks for",
             )
-            drawableNamed("outline_dns_24")?.let { row.setAttribute("app:custom_icon", it) }
+            drawableNamed("sync_up_brand_instagram_row")?.let { row.setAttribute("app:custom_icon", it) }
             row.setAttribute("app:preference_ref", "@integer/$OUR_SCREEN_ID")
-            category.appendChild(row)
-
-            // Right after the list the switch is in, so the two read as one thing.
-            screen.insertBefore(category, openedInApp.nextSibling)
+            row.setAttribute("app:isPreferenceVisible", "false")
+            mirrors.appendChild(row)
         }
     }
 }

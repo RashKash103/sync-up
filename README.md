@@ -464,12 +464,9 @@ service being asked.
   The address, the password, and the certificate are kept in a file of their own that Sync's
   Backup cannot write out, so a restored copy says at the top of the settings which of them has
   to be given again.
-  **Your instance needs `ALLOW_JSON=true`.** This reads a post through Kittygram's own JSON
-  rather than by scraping its pages, and that is served only where the instance was started
-  with that variable set to the literal `true` — it defaults to off, and most of the variables
-  Kittygram's own config documents do nothing at all unless its `nginx.conf` declares them,
-  which it does for only eight. An instance without it serves its website perfectly and answers
-  nothing this can read, so *Try it* is the thing to run before anything else.
+  **Your instance needs `ALLOW_JSON=true`.** It is off by default, and without it the instance
+  serves its website but answers nothing this can read, so *Try it* is the thing to run before
+  anything else.
   There are public Kittygram instances and this deliberately does not offer
   them: a public one sees every post you open, which is most of what a front end exists to
   avoid.

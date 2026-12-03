@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.redirects
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.util.drawableNamed
@@ -41,6 +42,20 @@ internal val redirectsSettingsPatch = resourcePatch(
     description = "Adds the redirect screens to Sync's settings.",
 ) {
     execute {
+        GatheredSettings.page(
+            "Redirects",
+            "Reach a service that refuses this region another way",
+            "outline_swap_horiz_24",
+            reference = "SYNC_UP_REDIRECTS",
+            files = listOf(
+                "res/xml/cat_sync_up_redirects.xml",
+                "res/xml/cat_sync_up_redirects_imgur.xml",
+                "res/xml/cat_sync_up_redirects_ddg.xml",
+                "res/xml/cat_sync_up_redirects_rimgo.xml",
+                "res/xml/cat_sync_up_redirects_proxy.xml",
+            ),
+        )
+
         document("res/values/arrays.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
 

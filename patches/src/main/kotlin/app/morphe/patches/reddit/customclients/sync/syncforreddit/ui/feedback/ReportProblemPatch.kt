@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.feedback
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.Fingerprint
@@ -99,6 +100,14 @@ internal val reportProblemSettingsPatch = resourcePatch(
     description = "Adds the settings row that reports a problem with Sync.",
 ) {
     execute {
+        // The row that opens the report sheet is something to press where it stands; the
+        // switch beside it is the setting, and that one is gathered.
+        GatheredSettings.notGathered("sync_up_report_problem")
+        GatheredSettings.gather(
+            "Reporting a problem",
+            ours = listOf("sync_up_report_in_menus"),
+        )
+
         document(ROOT_SCREEN).use { document ->
             val rows = document.getElementsByTagName("*")
             val last = (0 until rows.length)

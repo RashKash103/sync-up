@@ -26,8 +26,23 @@ import app.morphe.patcher.patch.ResourcePatchContext
  *
  * <p>No colour is written into the drawing: a literal one would disappear in one of the two
  * themes, so it is tinted at runtime from the colour Sync has just given the words beside it.
+ *
+ * @param tint A theme attribute to tint the whole drawing with, for a copy that nothing tints
+ *             at runtime. **A settings row is that case**: the toolbar's mark is given its
+ *             colour by the code that draws it, and a row's icon is given none — so the same
+ *             outlines written without a tint are a white stroke on a white screen. Sync's own
+ *             row icons carry `android:tint="?attr/colorControlNormal"`, which is what this is
+ *             for.
  */
-internal fun ResourcePatchContext.writeBrandMark(named: String, outlines: List<String>) {
+internal fun ResourcePatchContext.writeBrandMark(
+    named: String,
+    outlines: List<String>,
+    tint: String? = null,
+) {
+    // On the tag itself rather than as a line of its own, so that leaving it out cannot leave
+    // a stray margin character behind in the written file.
+    val tinted = if (tint == null) "" else "\n    android:tint=\"$tint\""
+
     val paths = outlines.joinToString("\n") { data ->
         """
         |    <path
@@ -42,7 +57,7 @@ internal fun ResourcePatchContext.writeBrandMark(named: String, outlines: List<S
     get("res/drawable/$named.xml").writeText(
         """
         |<?xml version="1.0" encoding="utf-8"?>
-        |<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        |<vector xmlns:android="http://schemas.android.com/apk/res/android"$tinted
         |    android:width="24dp"
         |    android:height="24dp"
         |    android:viewportWidth="24"
