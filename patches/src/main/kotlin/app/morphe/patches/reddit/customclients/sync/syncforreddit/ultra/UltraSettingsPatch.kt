@@ -12,8 +12,19 @@ private const val BACKUP_SCREEN = "res/xml/cat_backup.xml"
 /** The privacy screen, which holds a row Sync shipped hidden. */
 private const val PRIVACY_SCREEN = "res/xml/cat_analytics.xml"
 
-/** Where a link in a comment is drawn, and so where the switch for it is looked for. */
-private const val COMMENTS_SCREEN = "res/xml/cat_comments.xml"
+/**
+ * Where Sync keeps its own settings for how a link is drawn, which is where this one belongs.
+ *
+ * <p><b>Not the comments screen, which is where it first went.</b> The setting governs a link in
+ * a post's own words as much as one in a comment -- measured on a post whose body carried six of
+ * them, every one drawn as a card -- so a switch sitting among the comment settings claims a
+ * narrower reach than it has. `Link styles` already holds `Expanded comment links` and
+ * `Expanded selftext links`, which is exactly this question asked about the two places.
+ */
+private const val LINKS_SCREEN = "res/xml/cat_links.xml"
+
+/** The category on that screen that is about how a link is drawn rather than who opens it. */
+private const val LINK_STYLES = "Link styles"
 
 /**
  * Sync's own switch for drawing a card under a link instead of the link.
@@ -95,8 +106,7 @@ internal val ultraSettingsPatch = resourcePatch(
         // The switch this patch reveals is Sync's own key, so the gathered screen would not
         // find it by name the way it finds this bundle's.
         GatheredSettings.gather(
-            "Media in comments",
-            "Drawing a picture or a video where its link sits",
+            "Link styles",
             unlocks = listOf(WEBSITE_PREVIEWS),
         )
 
@@ -139,24 +149,20 @@ internal val ultraSettingsPatch = resourcePatch(
             theirs.forEach { it.setAttribute(OUT_OF_SIGHT, "false") }
         }
 
-        // **The switch goes where the cards are seen, not back onto the screen it came from.**
-        // That screen is hidden for good reason, and a reader looking for why a comment is full
-        // of cards looks at the comments settings — where the switch for drawing media in a
-        // comment already is, which is the setting this one interacts with.
-        document(COMMENTS_SCREEN).use { document ->
+        document(LINKS_SCREEN).use { document ->
             val headers = document.getElementsByTagName(CATEGORY_HEADER)
             val category = (0 until headers.length)
                 .map { headers.item(it) as Element }
-                .firstOrNull { it.getAttribute("app:categoryTitle") == "General" }
+                .firstOrNull { it.getAttribute("app:categoryTitle") == LINK_STYLES }
                 ?.parentNode as? Element
-                ?: throw PatchException("No General category in comments for the preview switch")
+                ?: throw PatchException("No $LINK_STYLES section for the preview switch")
 
             val row = document.createElement(CHECK_BOX)
             row.setAttribute("android:key", WEBSITE_PREVIEWS)
             row.setAttribute("android:title", "Show website previews")
             row.setAttribute(
                 "android:summary",
-                "Draw a card with a picture and a description under a link in a comment",
+                "Draw a card with a picture and a description under a link in a post or a comment",
             )
             // **No default of its own.** The key is Sync's and may already hold the reader's
             // answer; writing one here would overrule it the first time this screen is opened.
