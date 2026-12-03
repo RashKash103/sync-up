@@ -54,6 +54,39 @@ public abstract class d {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /** Where the post's media is, which Sync classifies by host rather than by extension. */
+    public String e1() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /**
+     * Whether the score of this comment is being kept back, which Sync draws as a literal
+     * <code>[score hidden]</code> and decides the delimiter in front of it from.
+     */
+    public boolean M0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Whether Reddit has archived this post, which Sync badges beside the title. */
+    public boolean d() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Whether this post is locked, badged in the same place. */
+    public boolean m0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** This post's score, which on a mirror is a count of likes. */
+    public int L0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** How many comments this post has. */
+    public int q0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** A post's title, which is text a reader has to read whether or not there is a body. */
     public String b1() {
         throw new UnsupportedOperationException("Stub");

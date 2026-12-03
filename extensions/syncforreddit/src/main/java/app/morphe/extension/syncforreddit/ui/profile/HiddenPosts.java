@@ -283,6 +283,14 @@ public final class HiddenPosts {
                 return;
             }
 
+            // **Not on a profile that is not Reddit's.** A mirrored account is named with an
+            // `@`, and there is no hidden half of it to fetch: the archive knows nothing about
+            // Instagram. Offering it there is offering something that cannot answer.
+            if (author.startsWith("@")) {
+                chip.setVisibility(View.GONE);
+                return;
+            }
+
             chip.setOnClickListener(tapped -> ask(tapped, author));
             say(chip, author, sort);
         } catch (Throwable ex) {

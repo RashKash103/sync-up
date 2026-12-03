@@ -450,6 +450,22 @@ service being asked.
   sort the listing is left exactly as Reddit sent it and the chip says so. Where Reddit will
   not list a profile at all, so that everything shown came out of the archive, choosing Top or
   Hot is declined and says why rather than emptying the screen.
+- <a name="read-instagram-posts-in-sync"></a>**Read Instagram posts in Sync** — Opens an Instagram post as a thread, with its
+  caption, its picture, and its comments, read from a
+  [Kittygram](https://codeberg.org/irelephant/kittygram) instance you host yourself. The
+  author's handle stands in for the subreddit, and tapping it shows their other posts. It is
+  set up under Settings → Link handling, where *Instagram posts* sits among Sync's own switches
+  for which links it opens itself, and *Instagram mirror* below it takes the address of your
+  instance along with a username and password or a client certificate where it asks for one.
+  *Try it* asks the instance whether it is there and says what came back. Nothing is fetched
+  until an address is set, nothing is ever asked of Instagram or Meta directly — pictures come
+  through your own instance — and a mirrored post cannot be voted on or replied to, so sharing
+  or copying one hands out Instagram's own address rather than anything naming your server.
+  The address, the password, and the certificate are kept in a file of their own that Sync's
+  Backup cannot write out, so a restored copy says at the top of the settings which of them has
+  to be given again. There are public Kittygram instances and this deliberately does not offer
+  them: a public one sees every post you open, which is most of what a front end exists to
+  avoid.
 - <a name="add-archive-links-to-menus"></a>**Add archive links to menus** — Adds Wayback Machine and archive.today options to the
   menu behind a post's overflow button and to the one behind a link, next to *Open in
   browser*, for reading a page since taken down or put behind a paywall. Nothing is

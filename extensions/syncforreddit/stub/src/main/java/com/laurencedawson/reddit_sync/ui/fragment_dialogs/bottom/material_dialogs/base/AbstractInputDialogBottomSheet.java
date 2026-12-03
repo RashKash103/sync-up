@@ -28,6 +28,24 @@ public abstract class AbstractInputDialogBottomSheet {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /**
+     * Called at the very end of the sheet's {@code onViewCreated}, with the field built, the
+     * listeners bound and the keyboard already asked for. Empty on the base class, which is what
+     * makes it the hook for anything a subclass wants done once the sheet is whole.
+     */
+    public void E4() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /**
+     * Puts words in the field and leaves the cursor after them.
+     *
+     * <p>It reads the argument's length without checking it, so nothing may be passed.
+     */
+    public void H4(String text) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** Closes the sheet. Declared on the androidx base, which the minifier renamed. */
     public void x3() {
         throw new UnsupportedOperationException("Stub");

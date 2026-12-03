@@ -10,6 +10,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.RedirectGfycatPatch;
 import app.morphe.extension.syncforreddit.http.comments.FixMoreCommentsPatch;
 import app.morphe.extension.syncforreddit.http.comments.PlayCommentVideoPatch;
+import app.morphe.extension.syncforreddit.http.instagram.InstagramPatch;
 import app.morphe.extension.syncforreddit.http.imgur.FixImgurProxyPatch;
 import app.morphe.extension.syncforreddit.http.posts.FixPostLookupPatch;
 import app.morphe.extension.syncforreddit.http.submit.InsertPicturePatch;
@@ -148,6 +149,11 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
     @Override
     protected List<Interceptor> getInterceptors() {
         List<Interceptor> interceptors = new ArrayList<>();
+        // First, so that it is the outermost and answers without anything below it running. A
+        // mirrored post is not Reddit's and never reaches Reddit, so there is nothing for the
+        // undelete to look for in it and nothing for the rest to correct — and the first
+        // interceptor added is the one that gets to short-circuit the chain.
+        interceptors.add(new InstagramPatch());
         interceptors.add(new UndeleteRedditPatch());
         interceptors.add(new PlayCommentVideoPatch());
         interceptors.add(new TappableLinksPatch());

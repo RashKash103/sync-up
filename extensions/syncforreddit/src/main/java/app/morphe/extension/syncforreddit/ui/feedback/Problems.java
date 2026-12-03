@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.http.instagram.Instagram;
 
 /**
  * Reporting a problem with Sync, or with the patches, from where it happened.
@@ -497,9 +498,16 @@ public final class Problems {
         return new ArrayList<>(java.util.Arrays.asList(Area.values()));
     }
 
-    /** @return Whether this address is worth pointing an issue at. */
+    /**
+     * @return Whether this address is worth pointing an issue at.
+     *
+     *         <p><b>Never one on the reader's own server.</b> An issue opened here is public
+     *         and permanent, and a mirrored post's address is on an instance the reader runs:
+     *         it says what they self-host and, on a home address, where they are. It would also
+     *         tell whoever read the issue nothing, since nobody else can open it.
+     */
     public static boolean worthLinking(@Nullable String link) {
         return link != null && (link.startsWith("http://") || link.startsWith("https://"))
-                && Uri.parse(link).getHost() != null;
+                && Uri.parse(link).getHost() != null && !Instagram.isOurAddress(link);
     }
 }

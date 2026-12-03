@@ -153,7 +153,16 @@ public class FixMoreCommentsPatch extends PatchedditInterceptor {
      * a field is found here by its type, since the names do not survive the app being built.
      */
     @Nullable
-    private static String asked(Request request, String name) {
+    /**
+     * @return What a request carries under this name, whether in the address or in the form it
+     *         sent.
+     *
+     *         <p>Public because more than one patch needs it: anything answering
+     *         `/api/morechildren` has to read what was asked for, and the body can only be
+     *         reached by the field's type — okio is in the app under another name, so naming it
+     *         throws `NoClassDefFoundError` the first time it is reached.
+     */
+    public static String asked(Request request, String name) {
         String inAddress = request.url().queryParameter(name);
         if (inAddress != null && !inAddress.isEmpty()) {
             return inAddress;
