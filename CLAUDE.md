@@ -1397,6 +1397,42 @@ measurement; the path changes on a real reinstall.
 **Note that `android:dependency` is not an answer here.** It only keys off a checkbox, so a row
 that should follow a list preference's value has to be turned on and off in code.
 
+**A colour the app draws may be a literal in a layout rather than a colour resource.** The grey
+the album overview puts behind each picture is `#FF444442`, and it is written straight into
+`res/layout/fragment_image_grid_item.xml` as the background of the frame each one sits in.
+Searching the resource table for it finds nothing — of 741 colour entries the 205 carrying a
+literal hold `#ff424242` twice and nothing nearer — which is easy to read as "composed at draw
+time" and is simply the wrong place to have looked. `aapt2 dump resources` lists the colours;
+the layouts have to be unpacked and printed separately.
+
+**The picture viewer draws a still in the subsampling view, not in the PhotoView, and neither
+of the two obvious hooks reaches it.** `ImageViewerFragment` holds both — `mImageView`, a
+`uk.co.senab.photoview.PhotoView` inside a drag layout, and `mSubsamplingImageView`, a
+`com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView`. Both libraries keep their own
+names. A still goes to the subsampling one, which is handed a *file* and decodes it itself, so
+there is no drawable to wrap: `PhotoView.setImageDrawable` was hooked first and never once ran,
+measured with a log that fired unconditionally so that silence meant "not called".
+
+**`setTileBackgroundColor` is not the way to colour behind it, however much it looks like it.**
+Sync already calls it with white in `t4`, the library paints it behind every tile, and setting
+it to red for every picture put not one red pixel on the screen. What does work is the view's
+own background: the same red filled 8,099 of 8,192 sampled pixels. So the backdrop is a
+`Drawable` set as the view's background which, on each draw, asks the view where the picture is
+and fills only that — giving a matte the size of the picture that pans and zooms with it, rather
+than a screen that changes colour.
+
+Two details of that view, both found the hard way: **`sourceToViewRect` is private** while
+`sourceToViewCoord(float, float)` is public, so the two corners are mapped instead of the
+rectangle; and **`ImageSource.getUri()` is `protected`**, so it is read by reflection rather
+than through a stub — a call written against a stub compiles and then throws at run time, which
+is the failure this repository has paid for more than once.
+
+**And the gallery's pager cannot be driven by an ordinary swipe.** `adb shell input swipe` along
+the middle pans the zoomable picture, a slow one is read as the swipe-back and dismisses the
+viewer, and the chrome auto-hides so the `1 / 3` indicator is usually not in the capture to
+check against. Three measurements were taken of "image 2" that were image 1 before the
+indicator was read. Confirm the page before believing a capture of it.
+
 **A see-through window at the root of a task shows the wallpaper, and Sync asks for one for
 the whole time a screen is visible.** `BaseMaterialDragActivity.onPostResume` posts a runnable
 that calls `wc.n.b` -> `wc.n.c` (convertToTranslucent) and `onStop` calls `I0` -> `wc.n.a`

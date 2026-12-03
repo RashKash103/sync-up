@@ -341,6 +341,21 @@ service being asked.
   decode in is answered the library's own way, which every one of its decoders reads, and the
   colour each tile is filled with before the picture is drawn over it is the background behind
   the viewer rather than opaque white. On, under *Images > Deepzoom*.
+- <a name="back-a-see-through-picture-with-grey"></a>**Back a see-through picture with grey** — A picture whose ink is dark and whose background is
+  transparent is composited onto the viewer's black backdrop and disappears — not faintly, but
+  exactly, since black over black is black. A gallery was reported whose second and third pictures
+  measure an ink luminance of 0.0 out of 255 with 98% of each fully clear: line drawings that open
+  as an empty screen. Such a picture is given a grey sheet to sit on, the size of the picture
+  itself, so the rest of the screen stays black and it reads as a drawing on paper rather than as
+  the app changing colour; it pans and zooms with the picture. The grey is the one the album
+  overview already draws each picture on, so the viewer and the overview agree.
+
+  Only where the picture cannot be seen as it is. What is asked is not what the picture is of —
+  that is where this sort of guess goes wrong — but the one number that settles it: how bright the
+  ink is. A picture with no transparency, which is every photograph, is never looked at; one that
+  is merely soft-edged is left alone; and ink bright enough to read against black is left alone
+  too. The coloured drawing in that same gallery keeps its black backdrop.
+
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
   request is made to Imgur anyway, so a failure here leaves the app no worse off than without
