@@ -169,14 +169,22 @@ public final class Problems {
      * @return Whether there was anything to open it with.
      */
     public static boolean offerHere(Activity where, Area area, @Nullable String link) {
-        FragmentManager manager = manager();
+        // The screen being looked at first, and only then the last one Sync happened to show a
+        // sheet from. **Tapping the settings row looked as though it did nothing**: a manager
+        // is remembered from whatever sheet was opened before Settings was entered, that one
+        // belongs to an activity which is still alive but behind this one, and a sheet shown on
+        // it is a sheet nobody can see — until Settings is left, when it is suddenly there.
+        FragmentManager manager = managerOf(where);
+        if (manager == null) {
+            manager = manager();
+        }
         if (manager != null) {
             offer(where, manager, area, link);
             return true;
         }
-        // Nowhere Sync has shown a sheet from — a settings screen is the usual case. The same
-        // list is offered as a plain dialog rather than refusing: a reader wanting to report
-        // something should never meet a row that does nothing.
+        // Nowhere to show a sheet at all, which is an activity that is not androidx's. The
+        // same list is offered as a plain dialog rather than refusing: a reader wanting to
+        // report something should never meet a row that does nothing.
         asList(where, area, link);
         return true;
     }

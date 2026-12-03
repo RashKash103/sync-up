@@ -489,6 +489,33 @@ with its rows already loaded. A screen that does not hold the rows in question i
 whatever is turned off, since Sync colours every row's words as it draws them whatever state the
 row is in.
 
+**Where a setting lives decides whether it travels, and both answers are sometimes right for
+one feature.** The Instagram mirror is the worked example: the address, the password and the
+client certificate are in `sync_up_servers`, which Sync has never heard of, while the switches
+saying a password or a certificate is *needed* are `SyncCheckBoxPreference`s in Sync's own XML
+and so travel. That is deliberate rather than an oversight — a restored copy that already knows
+to ask for a password leaves only the password to fill in — but it is exactly what makes a
+restored copy look broken, so each missing secret raises a `SettingsAlert` naming it. Check the
+written backup rather than reasoning about it: it should hold the booleans and none of the
+secrets.
+
+**A backup restores by key, so moving a row between screens costs nothing and renaming one
+costs everything.** `PreferencesBackupFragment.i4()` reads `SharedPreferences.getAll()`, not the
+preference tree, so *Show it in menus* moving from the main screen to *Everything else* left
+every backup ever made working. What would break a restore is a key whose **type** changed,
+since `getBoolean` on what is now a string throws. Checked across every `sync_up_*` key this
+bundle has ever declared, back to v1.6.0: all six that existed then are still the same kind of
+row. A v1.6.0-era backup was restored onto the current build and every screen this bundle
+touches was opened afterwards — no crash, and the keys it did not carry kept their current
+values, since a restore merges rather than replaces.
+
+**Two gates on one feature is one too many.** The mirror is on when a switch says so *and* an
+address is set, and a reader who typed in the address of a server they run and did not notice a
+switch elsewhere would have got nothing — which is indistinguishable from a broken feature. So
+setting a first address turns the switch on, and a copy set up before the switch existed adopts
+what the address already said. Both happen exactly once, so a switch deliberately turned off is
+not turned back on by correcting a port.
+
 **Sync's Backup writes out the per-account settings file, so anything kept there travels in
 it.** The file is handed to whoever is helping and copied between devices, so nothing of ours
 that is a secret belongs in it: the client id and the three things beside it live in
@@ -1463,6 +1490,93 @@ sixteen and twenty-three entries respectively on one page. So filling a profile 
 archive is not a matter of one row appearing at the top, and a reader who taps for it gets a
 day's conversation back at once.
 
+**An Instagram post can be read as a thread, because Sync draws whatever Reddit-shaped JSON
+reaches it.** `instagramPatch` rewrites a post's address into
+`reddit.com/r/instagram/comments/<id>/_/` and answers the request that follows out of a Kittygram
+the reader hosts. Measured on a device: a caption, its picture and its comments drawn as an
+ordinary thread, with the author's handle as the subreddit.
+
+- **The link is caught at `Ly7/b;->b(Context, String)Z`, never at `->c`.** `c` is the method
+  that decides what to do with an address, and it **cannot carry an injected call at all**: it
+  takes a `[Lr0/d;`, so inline smali fails as `NoSuchElementException: Collection is empty`.
+  `b` takes no array, holds the address in `p1`, and copies it into the call afterwards — so
+  rewriting the parameter at index 0 reaches everything. It is reached from
+  `IntentActivity.onCreate` for a link arriving from outside and from `Ly7/a;->y` for one tapped
+  inside, so one hook covers both doors.
+- **An interceptor has to be added to `OkHttpRequestHook.getInterceptors()`**, and being *first*
+  is what lets it short-circuit: the first added is the outermost, so a fabricated answer never
+  runs past the undelete and the rest. Depending on `interceptHttpRequests` installs the hook but
+  registers nothing.
+- **Sync decides what to draw by the ending of `url`.** A proxied address has none, so the post
+  was taken for a link to a website that happens to carry a picture and was drawn with the whole
+  address in a strip underneath. A trailing parameter ending in `.jpg` fixes it, and the instance
+  ignores a parameter it does not know.
+- **Mark a mirrored post `locked` and `archived`.** Sync then draws *This is an archived post.
+  You will not be able to vote or comment* and withholds the affordances itself, which is most of
+  the write suppression for nothing. The rest is refused in the interceptor, since an id of ours
+  would otherwise be sent to Reddit about a post it has never heard of.
+- **Never hand Sync a `cdninstagram.com` address.** Glide would fetch it straight from Meta with
+  the reader's own connection, which is the whole of what a frontend exists to avoid. Everything
+  goes through `<instance>/mediaproxy?url=…`, which answers `image/jpeg`.
+- **Everything Sync hands out has to be swapped back.** Three methods on `Ld7/f;` copy —
+  `a(Context, CharSequence, Z)` and `b(CharSequence, Context)` say *Text copied to clipboard*,
+  `c(Context, String)` says *URL copied* — and three share: `s(Context, String)`,
+  `t(Context, String, String)`, and `u`, which is the one that rebuilds a `v.redd.it` address.
+  All six are static, and Sync's *Copy…* list (title, permalink, link, username) arrives at
+  them, so hooking the six covers every menu. `ImgurShare.insteadOf` already hooks the same
+  ones; two rewrites on one method coexist.
+- **`Copy link` hands out the picture's address, which is the reader's own server.** That is a
+  leak rather than an untidiness: it tells whoever receives it that the reader runs an instance
+  and where. The shortcode is therefore written into the proxied address as an ignored parameter
+  when it is built, so the whole thing can be turned back into Instagram's own post address with
+  nothing remembered. `test/test_instagram_links.py` holds that guarantee, because an emulator
+  under load is a poor place to prove something that must always hold.
+- **The archived strip is drawn in `Lpb/a;->z(Lya/c;)V`, and its `const-string` writes over the
+  thread's own register.** The method tests `ya.c.u0()` and then loads the words into the very
+  register the thread arrived in, so a call placed after it is handed the string twice and the
+  class fails to verify — which takes the app down the moment any thread is opened, and says
+  nothing at patch time. The thread is copied into `v0`, which the branch just above has
+  finished with, before the string is loaded. Verified by alternating a mirrored post and a
+  genuinely archived Reddit post four times in one process: each keeps its own wording.
+- **The address is kept in `sync_up_servers`, a file of our own.** Sync's Backup walks the
+  settings it knows and writes them all out, and that file is handed to whoever is helping: the
+  address of a server the reader runs says that they run one and where. Same reasoning as the
+  client id.
+
+**Two things about Kittygram itself, both upstream bugs, both worth knowing before running one.**
+The image build fails at `lapis migrate` with `Don't know column type 'id'`, because the
+migrations use `types.id` and lapis's sqlite backend has no such type — the last migration drops
+that column anyway. And **most of the environment variables its own config documents silently do
+nothing**: OpenResty only exposes what `nginx.conf` declares with `env`, and only eight are
+declared, which does not include `REQUIRE_API_TOKEN` or `SECRET`. `ALLOW_JSON` is one of the
+eight, which is why `/p/<shortcode>?json=true` is what this builds on rather than the
+token-gated `/api/posts/`. It needs no Instagram credentials at all: `web_session.cookies`
+defaults to false and comments are fetched anonymously.
+
+**An error page is the only thing that says why, and it is written so that reading it carelessly
+reports the version number.** An error on `/p/<shortcode>` can never arrive as JSON — the
+`json=true` branch sits after the error check — so the reason has to be read out of the HTML
+card, which `views/widgets/error_card.etlua` builds as a closed `<h2>` followed by
+`<p><%= description %>` **with no closing tag**, then a *More Details* block holding
+`error.error_info.message`, a link to another instance, and `<p>v1.3.0-unstable</p>`. Insisting
+on a `</p>` therefore skips the description and takes the details instead — and where those are
+empty the template writes the literal word `nil`, which is too short to match, so the next
+closed paragraph is the **version**. Measured against a real page: `Page not found.` was reported
+to the reader as `Page not found.` followed by `v1.3.0-unstable`. Read up to the next tag rather
+than to a closing one, and refuse anything that looks like a version or reads `nil`.
+`InstagramReasonsTest` holds the three cards an instance actually answers with.
+
+The error types and their codes, from `app.lua`'s `render_error`: `not_found` and
+`route_not_defined` 404, `ratelimited` 503, `null_content` 410, `blocked` 502, everything else
+500. A rate limit is the instance's own counter rather than Instagram's answer — 194 requests in
+an 11 minute sliding window, kept in an nginx shared dict rather than in redis, so it cannot be
+forced from outside and `/api/status` is what says whether one is in force.
+
+**The emulator reaches a container on the docker bridge, and that is how a self-hosted instance
+is tested.** `printf 'GET /api/info HTTP/1.0\r\n\r\n' | toybox nc -w 5 <container ip> 80`
+answered from the device with no ports published on the host at all. Note that `toybox wget`
+answers nothing even where the connection plainly works, so a failed `wget` says nothing.
+
 **Sync registers `imgur.com` and `i.imgur.com` as deep links**, on
 `.ui.activities.IntentActivity`. `adb shell am start -a android.intent.action.VIEW -d
 "https://imgur.com/a/<id>" -n com.laurencedawson.reddit_sync/.ui.activities.IntentActivity`
@@ -1539,6 +1653,26 @@ whatever was to be done to the row is quietly not done. That is how the three ro
 answering a tap with the whole thing switched off: `q0(false)` was being called on nothing. It
 also draws its own title, summary and icon, so `fadeDisabledRowsPatch` has to cover it as well
 or a row that refuses to be tapped looks exactly like one that would.
+
+**`PreferencesNewRootFragment.C3` sets five of the main screen's rows visible itself, so
+`app:isPreferenceVisible` is not the last word there.** It looks each up by
+`Integer.toString(RedditApplication.g(@integer/NAME))` and calls `Preference.H0(Z)` — *Restore
+purchases* unconditionally true, three others false, and the developer row on whether the
+account is one of nine named in the method. Hiding one of those five in the XML is therefore
+undone a moment after the screen is built. Replacing each of those calls with a static of ours
+taking the same two registers is what works: same shape, so no branch in the method moves and
+nothing has to be worked out about what the registers hold. Rows on every *other* screen are
+not touched this way, and the attribute alone is enough for them.
+
+**A row of ours on the main screen does not line up with Sync's.** Its rows are
+`RootPreference`, drawn from `preference_root.xml` — an icon column 56dp wide with 16dp of
+padding in front of it, so the icon's middle lands at 36dp — while a `SyncPreference` is drawn
+from the preference library's own layout, which puts it about eight density pixels further
+left. The layout cannot simply be borrowed: `preference_root.xml` names Sync's own view ids
+rather than the framework's, so androidx would find no title, summary or icon in it and draw an
+empty row. What works is moving the icon as the row is drawn, measured against the row itself
+with `getLocationInWindow` and taking any move already made back out, so a recycled row cannot
+drift. `SettingsRows.drawEnabled` is already called on every bind and is where this goes.
 
 **A fragment is rebuilt from its class name**, so a settings screen has to be its own class.
 One class told which screen it is — through arguments or a field — comes back from a rotation
@@ -1932,6 +2066,19 @@ what was typed. The first three are abstract on `Lv9/b;`, so a subclass must sup
 field, the button and the keyboard behaviour are the app's, which also sidesteps the
 `IME_FLAG_NO_EXTRACT_UI` and `ScrollView` problems a dialog of ours has to solve for itself.
 
+**That contract has three more members worth knowing, and one of them is the hook for anything
+the sheet needs doing once it is built.** `o2` ends by calling `E4()V`, which is **empty** on the
+base class — so a subclass overriding it is handed a sheet whose field exists, whose listeners
+are bound and whose keyboard has been asked for. `H4(String)V` writes the field and leaves the
+cursor after it, reading the argument's length without checking it, so nothing may be passed.
+`z4()` is the *second* field's label, `w4()`/`x4()` are suggestion arrays for the two fields, and
+`y4()` is the cancel button's words (`Cancel`). The two fields are `mTextInputEditText` and
+`mTextInputEditTextSecond`, both **public** and both ButterKnife-named, so they survive the
+minifier and can be reached directly — but `E4` plus `H4` is the app's own way and needs no field
+at all. A sheet that asks for something already set has to use it: *Your Kittygram* came up with
+an empty field over an address that was plainly shown on the row beneath, and saving over that
+empty field would have cleared the setting.
+
 Two things that are load bearing rather than stylistic. **The class must stay public with a
 public no-argument constructor**, since `newInstance()` needs both and androidx rebuilds a
 fragment from its class name after the process has been away; `reportProblemPatch` checks the
@@ -1943,7 +2090,12 @@ non-empty.
 
 **Show it on the manager of the activity being looked at**, found by shape the same way, rather
 than on the last manager Sync happened to hand over: that one may belong to an activity which is
-still alive but behind this one, and a sheet shown on it is a sheet nobody can see.
+still alive but behind this one, and a sheet shown on it is a sheet nobody can see. **The
+settings row is where that bites**, and it is worth knowing which way round the symptom appears:
+tapping it did nothing at all, and the sheet was found sitting open on the way out of Settings,
+because the remembered manager belonged to whatever sheet had been opened before Settings was
+entered. The rule was already written down here and one of the two paths simply did not follow
+it, so a note that is right is not the same as code that is.
 
 **A sheet's activity is found by shape.** It is a fragment, and androidx's accessors are renamed
 with everything else, so what is asked for is a public method taking nothing and answering an
@@ -2169,6 +2321,12 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   the patch exists, no account of what was learnt writing it. The detail — what a patch changes
   and where it stops — goes in the hand-written *What the patches do* section of `README.md`,
   below the `PATCHES_END` marker.
+- **Every list of three or more in text this bundle writes takes the Oxford comma**, in patch
+  descriptions, settings rows, banners, issue templates, and the README alike. Sync's own stock
+  text is left as it is. It is worth a regex sweep over the string literals in `extensions/` and
+  `patches/` rather than only the sentence being edited: `Open it there to like, comment or
+  follow` shipped in the Instagram banner months after the rule was set, because the rule was
+  applied to new text and never swept across what was already there.
 - **No toasts in a stable release.** `Logger.printException` raises one, and it is not
   conditional in practice: it is gated on `BaseSettings.DEBUG_TOAST_ON_ERROR`, which defaults to
   `true` and has no settings UI in this bundle to turn off. Use `printInfo`, which logs the same
@@ -2194,6 +2352,78 @@ Current, from this project's own patches:
   That patch is handed the sheet's root view rather than the sheet, so it has nothing to close.
   Closing one is possible where the sheet itself is to hand: `x3()` resolves through a stub on
   `s9/f`, and an androidx stub costs nothing since the stubs are compile only.
+- **Sync classifies media by host, never by what the file is.** `Lc8/e;->h` is the classifier
+  and it writes `sync_type`; the verdict for a video comes from `Ly7/c;->u`, which is
+  `url.contains("v.redd.it")`, with `->m` for `mixtape.moe` and the gif family beside it. **An
+  address ending in `.mp4` is never a video on its own**, which is why giving a post Reddit's
+  `is_video` and its whole `reddit_video` block changed nothing — twice, before the classifier
+  was read rather than guessed at. An image is `Ly7/c;->j`, which does accept an extension, which
+  is why pictures worked and video did not. Note that `wc.p.a` only unescapes entities, so the
+  query survives into every one of these tests.
+
+  A mirrored video therefore carries `v.redd.it` as a parameter the instance ignores, which is
+  what makes it draw as a video. **The cost is that Sync then badges it `reddit ▶`**, since it
+  believes it is one — noted below as cosmetic.
+- **A mirrored video is badged `reddit ▶`.** The consequence of the above: the play button over a
+  video carries Reddit's own wording. Everything else about the post reads as Instagram's. Left
+  for now, since the alternative was half of Instagram drawn as a website link.
+- **Instagram's several-pictures post is Reddit's gallery, and the contract is exact.** A
+  carousel carries neither `image_url` nor `video_url` but an `images` array; four of twenty real
+  posts were these. Sync reads `gallery_data.items[].media_id` as a key into `media_metadata`,
+  and within each the **last** entry of `p` — with the *throwing* getters, `getJSONObject` and
+  `getString`, so a field left out takes the row down rather than drawing without it. The post's
+  `url` must be `reddit.com/gallery/<id>`, which is what a gallery is recognised by.
+
+  **Tapping one makes Sync ask Reddit about the post by id**, `api/info.json?id=t3_…`, rather
+  than using what it already has — which answered 404 and opened nothing. That endpoint is now
+  claimed too, and answers in the single-listing shape it uses rather than the two a thread is
+  read from. Measured: `MultiImageActivity` opens and reads `1 / 3`.
+- **An Instagram story is not a post.** `instagram.com/stories/<name>/<id>` is left alone and
+  opens in a browser. Kittygram has a `/stories/:id` route, but stories need a signed-in session,
+  so this is only worth doing for an instance configured with one.
+- **Instagram's comment count includes replies and the instance's list does not.** A post saying
+  five comments can show four, and that is not a page missing: the flat list the instance
+  answers with holds top-level comments only.
+- **A username and a shortcode are not written in the same alphabet, and they differ in both
+directions.** A username holds letters, digits, underscores, and **periods**, never ending in
+one and never two running, up to thirty characters; a post's shortcode holds letters, digits,
+underscores, and **hyphens**. Checking an address against the shortcode's alphabet to decide
+whether it names an account therefore rejected every handle with a period in it, and the tap
+fell through to Sync, which handed the address to a browser — measured on the same post, where
+`@majorly.mc` opened a browser while `@paramountplus` opened in the app. The rule lives in
+`InstagramCaptions.isHandle` and is asked of a caption and an address alike, so that a handle
+this bundle makes a link of is one it will also open; it was already right for the caption,
+which is what made the two disagree.
+
+**A mirrored account's own feed is reached only by tapping the author.** An address of the
+  form `reddit.com/r/@name` is not recognised by `LinkHelper` as a subreddit — its matching
+  rejects the `@` — so such a link opens Sync's own WebView showing reddit.com instead. Tapping
+  the author row works, because Sync opens a profile by name rather than by address, and
+  `/user/@name` is claimed by the interceptor. **Measured both ways.** So a mention in a caption
+  points at `instagram.com/<name>`, which reads correctly and leaves the app; making one open
+  the mirrored feed instead needs Sync's own "open this account" entry point rather than a URL.
+  The profile screen is also asking for things the interceptor does not answer — an `about` for
+  an account that has none — and that pass is not finished.
+- **A mirrored feed row shows no counts, and an age that is approximate.** A grid item is a
+  thinner thing than a post: Instagram gives it no timestamp and no counts at all, only when a
+  post is asked for by itself. The age is recovered from the media id, which carries the moment
+  in its high bits — `(id >> 23) + 1314220021721` in milliseconds, measured as **1,903 seconds**
+  out against the real timestamp, which is nothing against a row reading days and visible on one
+  reading hours. Without it Sync draws the word `null` where the age belongs. There are no
+  counts to draw, so the row does not draw any: `PostDescriptionTextView.H`'s fifth parameter is
+  answered false, which takes the score, the bullet and the comment count out together, and
+  `PostStatsTextView.G` — the card and slide families' own counts view, which that gate does not
+  reach — is hidden where both are nought and reworded from `points` to `likes` where they are
+  not.
+- **Nothing on a mirrored post can be pressed, and the buttons are found by class rather than by
+  holder.** `UpvoteButton`, `DownvoteButton`, `SaveButton`, `ReplyButton`, `HideButton` and
+  `ModButton` are hidden by the simple name of the view's class, which is why one sweep covers
+  all six shapes without naming a field on any holder — see
+  [Six shapes of feed row](#six-shapes-of-feed-row-and-how-to-sweep-them). Note there are two
+  unrelated `SaveButton` classes, one for a simple row and one for a card. What this bundle hid
+  is remembered in a `WeakHashMap`, because rows are recycled and Sync hides some of these
+  itself — a `Mod` button to anybody who is not a moderator above all, so putting back whatever
+  happened to be invisible would offer a reader something they are not allowed.
 - The undelete patches call Arctic Shift and the Wayback Machine, both free community
   services. Results are cached and only fetched when a thread actually contains removed
   content. Keep it that way; do not add speculative prefetching.
@@ -2209,3 +2439,176 @@ Current, from this project's own patches:
   Sync's own header builder, because Sync has no equivalent of the model field Boost renders its
   markers in. The wording comes from Reddit's own placeholder (`[ Removed by moderator ]`), so
   it says what actually happened rather than guessing.
+
+### Reading Instagram in Sync: what was learned the hard way
+
+- **The patch is off by default.** `Read Instagram posts in Sync` is not enabled unless the
+  options file says so, and a build without it looks exactly like a build where the feature
+  broke: the link is handed straight out to a browser. Half an hour went into "what regressed"
+  before the patch log answered it. Check `Skipping disabled:` in the patcher output first.
+- **An inserted instruction is jumped over.** Inserting at an index that something branches to
+  does not put the new code on that path — the branch is adjusted past it and lands exactly
+  where it did before. A guard put in the middle of `Lq8/e;->h` to skip the archived and locked
+  badges was never reached, because the test above it jumps straight to the badge it guards.
+  Index 0 is always safe. Anywhere else, prefer `replaceInstruction` with a call of the same
+  shape: the question `post.d()` becomes `archivedBadge(post)` and every branch stays put.
+- **`Lq8/e;->h` draws the title, not only the badges.** Returning early from it takes the post's
+  title with it. The flair, the author's tick and the pinned, archived and locked markers are
+  all appended there, in that order.
+- **Some of Sync's fields keep their names.** Anything ButterKnife binds survives the minifier:
+  `mFab`, `mButtonUpvote`, `mButtonDownvote`, `mButtonSave`, `mButtonReply`, `mCommentActions`.
+  So does every view id (`comment_actions_upvote`, `toolbar_sort_small`). Reaching a view by
+  name is steadier than hunting the layout, and `uiautomator dump` on the running app is the
+  quickest way to find the name.
+- **A register count of two means `v0` is `p0`.** `onReplyClickedEvent` holds two registers, so
+  a `move-result v0` replaces the fragment itself and the class will not verify. Sync overwrites
+  `p1` with its own first result two instructions later, so that is the free one. Read the
+  register count before choosing a scratch register, every time.
+- **The thread arrives before its post does.** A fragment is handed its thread in `onCreate` and
+  that thread knows nothing yet; the post lands later. So anything deciding from the post as the
+  views are bound decides from nothing. Asking again before each frame, with a pre-draw listener
+  that takes itself off once there is an answer, is cheap and is what the reply button does.
+- **The toolbar is written three times.** `n`, `o` and `s` on `PostsSmallSubredditToolbarView`
+  all write it, and a thread is named twice: the feed it was opened from while the post is being
+  fetched, and the real name once it arrives. All three are hooked and all three defer.
+- **Play badges are static bitmaps.** `RedditApplication.i()` decodes each `play_*` drawable once
+  into a static, and `IndicatorView.b` picks one from the kind of post and the host of its media.
+  `play_video` is the plain one, with no service name on it.
+- **`(instagram.com)` after a link is Sync's own.** The `inlineLinkSources` setting appends the
+  source to any link whose text does not already contain it, on Reddit posts exactly the same
+  way. It is not something this bundle does and it is not a mirror-only oddity.
+
+### Sheets, chips and the comment header: what the menu work taught
+
+- **A row hidden after a sheet has been measured leaves the sheet floating.** Material offsets
+  the sheet to `parentHeight - childHeight`, and the slide-in animates towards the figure worked
+  out when it began, so content that shrinks a frame later pulls the bottom up while the top
+  offset stays. Measured on a 2400 tall screen: a `Post options` sheet running from y=245 to
+  y=1707 with 630px of the comments showing through underneath, where Reddit's own ran to 2337.
+  **Asking for a layout at that moment does not fix it** — the sheet is still settling and
+  Material keeps the position it is animating towards, which is why `setVisibility(GONE)`,
+  which requests a layout by itself, did not already correct it. Forcing a full re-layout later
+  snapped it to `[0,875][1080,2337]`, which is how the mechanism was confirmed. The correction
+  has to be asked for on each frame until the sheet is against an edge again. A sheet opened
+  from the toolbar is against the *top*, and while one is sliding in its bottom is past the
+  bottom of the screen — so "flush with either edge" is the test, and "below the screen" must
+  not count as settled or the listener removes itself before the frame that matters.
+- **Reading a container's words gives you its first child's.** A walk that asks each child what
+  it says, to decide whether to hide it, must first ask whether the child *is* a row: the
+  thread's own `More actions` sheet is a grid of twelve whose first cell says `Reply`, so the
+  container was read as saying `Reply` and the whole grid was hidden, leaving a heading with
+  nothing under it. Counting the words inside distinguishes them — a row carries one title, a
+  grid carries twelve. The post's own menu escaped this only because its first row says
+  `Mark as read`, which matches nothing.
+- **The bullet between a name and a score is a setting, and the score going leaves it behind.**
+  `Lq8/e;->d(Loc/c; TextView; Lxa/d; Lxa/d; Z)V` builds a comment's header, and it reads
+  `SettingsSingleton.x().delimitCommentScores` — *Delimit scores with a bullet point*, in
+  `res/xml/cat_comment_view_customization.xml` under `delimit_preference` — then writes
+  `"• "`, then the score or `[score hidden]`, then `" • "` and the age. So answering the score
+  as nothing with that setting on reads `@name •  • 1h`. Write over the `const-string` rather
+  than skipping it, so the branch that already skips it when the setting is off stays pointed
+  where it was. **Sync writes no bullet after the name when the setting is off** — measured,
+  `flower---child [score hidden] • 13h` — so a missing one is not evidence of anything.
+- **Reddit hides comment scores on everything reachable for testing.** Every thread tried here,
+  including a three-year-old pinned one, answered `[score hidden]`, so the `N points` form
+  cannot be got on demand. Read `Lq8/e;->d` instead of hunting for a thread.
+- **`CasualActivity.e1(Context, String)` opens a profile by name**, building the
+  `user###Overview###<name>###null` descriptor itself. It is the only way in: both addresses
+  that look as though they should work were measured and neither does —
+  `reddit.com/r/@name` is not recognised as a subreddit, and `reddit.com/user/@name` opens
+  Sync's own `WebViewActivity` showing reddit.com. `Ly7/a;->s` is called first and only
+  rewrites a string that *contains* `reddit.com/u/` or `reddit.com/user/`, so a bare `@handle`
+  passes through.
+- **`Ly7/b;->b`'s answer is discarded by every caller**, so consuming a link tap is a matter of
+  returning before `->c` runs, not of what is returned. `LinkHelper.y` calls it and returns
+  void, `ImageDownloadErrorReceiver` ignores it, and the recursive calls inside `c` hand back a
+  register of their own.
+- **The profile's chip row is `Overview ▾, New ▾, About, Trophies, Paint user, Tag user,
+  Follow, Friend, Block, Share`**, declared in `res/layout/view_chip_group_profile.xml` with
+  those exact words — the app writes no `Unfollow`, `Unblock` or `Unfriend` for any of them, so
+  matching on the declared word is enough. On a mirror, `Message`, `Trophies`, `Follow`,
+  `Friend` and `Block` are all dead, and the last three are writes about a username Reddit has
+  never had.
+- **Tagging and painting an author are local and work on any name at all.** Both are kept in
+  the per-account settings under the name as written, so `@handle` is fine. Measured: painting
+  a mirrored author from the profile chip draws the name painted on the post underneath. They
+  had been written up as "stored against a Reddit account" and hidden, which left the profile
+  row offering both while a comment by the same account offered neither.
+- **`uiautomator dump` refuses far more often on a profile than on a feed**, and a loop of
+  dump-swipe-dump mostly produced `No such file`. Where the question is "which chips are
+  there", `screencap` of the row at two or three scroll positions answers it and cannot lie.
+  Note that a left-to-right swipe is Sync's own swipe-back, so a row can only be scanned by
+  swiping one way: scroll right-to-left and re-open the screen to start again.
+
+### Six shapes of feed row, and how to sweep them
+
+**A post is drawn by one of six holders and they share almost nothing.** *Change view* offers
+List, Compact, Smaller cards, Small cards, Cards and Slides, and the setting behind it is
+`ui_mode_new` — `0` to `5` in that order — in the **per-account** settings file. `tablet_mode`
+is in the same file, not in the default one, which is worth knowing before writing it somewhere
+it will be ignored.
+
+So a change to anything a post draws has to be tried in all six. Writing the setting and
+relaunching is a few seconds a go, so there is no excuse for checking one:
+
+```sh
+adb shell am force-stop <pkg>
+# read shared_prefs/<account>.xml with run-as, set ui_mode_new, push it back via
+# /data/local/tmp with chmod 644, then launch
+```
+
+That sweep is what found five separate things wrong with work that had been "verified" in one
+shape, and all five were invisible in the shape it was verified in.
+
+**The buttons are different classes in different shapes.** `posts/simple/SaveButton` is the
+bookmark on a simple row and `ui/views/buttons/SaveButton` is the one on a card — unrelated
+classes with the same name, and the card family also carries `UpvoteButton`, `DownvoteButton`,
+`ReplyButton`, `HideButton` and `ModButton` from that second package. Hooking one reaches three
+shapes of six. The classes keep their names, because the layouts name them, so **finding them by
+the simple name of the view's class** covers every shape at once and needs no field name from
+any holder. The holders keep their names too, and their ButterKnife fields: `AbstractCardPostHolder`
+has `mUpvoteButton`/`mSaveButton`/`mStats`, `CompactHolder` has `mUpvote`/`mSave`, `SimpleHolder`
+has `voting`/`save`/`comments`.
+
+**`ui/views/buttons/*Button` is handed no post**, so nothing can be decided from inside one —
+its methods are `c()V`, `f(Z)V`, `g(Z)V`. The decision has to come from something that knows the
+post, and the one view every holder binds is the description:
+`PostDescriptionTextView.H(Lxa/d; I Z Z Z)V`, which is handed the post and is itself a view in
+the row. Walking up from it to the row — stopping short of anything whose name holds
+`RecyclerView` or `ViewPager` — reaches every button in that row and nothing in a neighbour's.
+
+**Two of `H`'s three booleans are gates worth knowing.** They are handed straight to
+`Lq8/e;->g(Loc/c; TextView; Lxa/d; I Z Z Z Z)V`, where each is read in exactly one place:
+`H`'s third parameter gates the whole subreddit segment and its trailing bullet, and its fifth
+gates the whole score-and-comments block — the line break, the score, the bullet and the count
+together, in one `if-eqz`. Answering those two is far cleaner than trying to unpick the text
+afterwards, and it is how `0 points • 0 comments` and `@natgeo • @natgeo` were taken off a
+mirrored row.
+
+**A card and a slide keep their counts somewhere else.** `PostStatsTextView.G(Lya/a; Lxa/d; Z)V`
+is a view of its own, so the description's gate does not reach it; it is handed the post, and
+the counts in it are *real* where the post has been read as a thread. `Lt7/e0;` is where the
+wording comes from — `a(I)` and `c(I)` both answer `N point(s)`, `b(I)` and `d(I)` shorten a
+number — and all four take nothing but an `int`, so the word cannot be decided there and has to
+be corrected on the view afterwards.
+
+**An instance method keeps `this` in a register of its own**, in front of the parameters, and
+`parameters` does not count it — so the first parameter register is `registerCount -
+parameters.size - 1`, one lower than on a static. Reading it as a static put a write at v14 of
+14 and the class would not verify, which takes down every feed there is: `VerifyError: register
+index out of range (14 >= 14)`. The existing note about parameters beginning where the locals
+end is about a *static* method and does not carry over.
+
+**Hiding a view in a row means remembering that you hid it.** Rows are recycled, so a view
+hidden for a mirrored post can be handed a Reddit one — but Sync hides some of these itself, a
+`Mod` button to anybody who is not a moderator above all, so putting back whatever happened to
+be invisible would offer a reader something they are not allowed. A `WeakHashMap` of the views
+this bundle hid is the whole of it, and weak keys mean a view that has gone takes its entry with
+it.
+
+**`uiautomator dump` is the wrong tool for a chip row or a frontpage.** It refuses while a
+window is not idle, which an autoplaying video guarantees, and a loop of dump-swipe-dump mostly
+produced `No such file`. `screencap` of the row at two or three scroll positions answers
+"which chips are there" and cannot lie. Note also that **a left-to-right swipe is Sync's own
+swipe-back**, so a horizontally scrolling row can only be scanned by swiping right-to-left and
+re-opening the screen to start again.
