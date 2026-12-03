@@ -27,6 +27,23 @@ private const val LINKS_SCREEN = "res/xml/cat_links.xml"
 /** The category on that screen that is about how a link is drawn rather than who opens it. */
 private const val LINK_STYLES = "Link styles"
 
+/** Which shape, of the four below, a website preview is drawn in. */
+private const val PREVIEW_SIZE = "sync_up_website_preview_size"
+
+/**
+ * The shapes offered, largest first, each as what it is stored as and what it reads as.
+ *
+ * <p>A ladder of heights rather than of widths: all but the smallest keep the whole width of the
+ * text, because a preview is a thing to glance at beside the words and what wants turning down is
+ * how much room it takes vertically — see `WebsitePreviews`, which draws the three.
+ */
+private val PREVIEW_SHAPES = listOf(
+    "card" to "A card across the width",
+    "wide_row" to "A row with a large picture",
+    "row" to "A row with a small picture",
+    "thumbnail" to "Just the pictures, side by side",
+)
+
 /**
  * Sync's own switch for drawing a card under a link instead of the link.
  *
@@ -37,6 +54,9 @@ private const val LINK_STYLES = "Link styles"
  * press. Reported as issue #64.
  */
 private const val WEBSITE_PREVIEWS = "ultra_website_previews"
+
+private const val LIST =
+    "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncListPreference"
 
 private const val CHECK_BOX =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference"
@@ -118,9 +138,18 @@ internal val ultraSettingsPatch = resourcePatch(
 
         // The switch this patch reveals is Sync's own key, so the gathered screen would not
         // find it by name the way it finds this bundle's.
+        //
+        // **And it leads the group.** Sync's own rows are otherwise gathered apart from ours,
+        // which is right where they stand on their own and wrong here: the size row is greyed
+        // out until the switch is on, so a reader meeting it in one category with the switch in
+        // another is shown a setting that cannot be used and nothing saying why. The two are
+        // one feature — turn previews on, then say how large — and they are drawn in that
+        // order.
         GatheredSettings.gather(
             "Link styles",
+            ours = listOf(PREVIEW_SIZE),
             unlocks = listOf(WEBSITE_PREVIEWS),
+            leads = listOf(WEBSITE_PREVIEWS),
         )
 
         // **A row this patch reveals is a row this patch is answerable for.** `Log out on exit`
@@ -180,6 +209,42 @@ internal val ultraSettingsPatch = resourcePatch(
             // **No default of its own.** The key is Sync's and may already hold the reader's
             // answer; writing one here would overrule it the first time this screen is opened.
             category.appendChild(row)
+
+            // **How large to draw one**, which Sync decides for the reader. A post or a comment
+            // carrying a few links is otherwise mostly pictures; asked for on issue #64, where
+            // the reader pointed at the media size list this bundle already offers for a
+            // picture in a comment as the shape of it. This key is ours, so it carries the
+            // default that leaves the drawing exactly as it was.
+            val wide = document.createElement(LIST)
+            wide.setAttribute("android:key", PREVIEW_SIZE)
+            wide.setAttribute("android:title", "Website preview size")
+            wide.setAttribute("android:entries", "@array/${PREVIEW_SIZE}_entries")
+            wide.setAttribute("android:entryValues", "@array/${PREVIEW_SIZE}_values")
+            wide.setAttribute("android:defaultValue", PREVIEW_SHAPES.first().first)
+            wide.setAttribute("android:summary", "%s")
+            // Greyed out where there are no previews to size. The switch is a checkbox, which
+            // is the only thing `android:dependency` can key off, and it sits in this very
+            // category — so it is found whichever order the two are written in.
+            wide.setAttribute("android:dependency", WEBSITE_PREVIEWS)
+            category.appendChild(wide)
+        }
+
+        document("res/values/arrays.xml").use { document ->
+            val resources = document.getElementsByTagName("resources").item(0) as Element
+
+            fun array(name: String, items: List<String>) {
+                val array = document.createElement("string-array")
+                array.setAttribute("name", name)
+                items.forEach {
+                    val item = document.createElement("item")
+                    item.appendChild(document.createTextNode(it))
+                    array.appendChild(item)
+                }
+                resources.appendChild(array)
+            }
+
+            array("${PREVIEW_SIZE}_entries", PREVIEW_SHAPES.map { it.second })
+            array("${PREVIEW_SIZE}_values", PREVIEW_SHAPES.map { it.first })
         }
 
         document(PRIVACY_SCREEN).use { document ->

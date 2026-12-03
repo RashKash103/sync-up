@@ -194,11 +194,25 @@ service being asked.
   fetched, stored, or rewritten, and a spoiler closes again if the text is built afresh.
 - <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** — Turns on the parts of Sync's subscription that need nothing but the
   device they run on, and takes away what can no longer be had.
-  - **Website previews** in comments — including the picture beside them. Sync asks its own
-    proxy for that picture and the proxy refuses everything now, so every preview but a video's
-    came out as a broken image. The page is read instead and asked which picture it names for
-    being quoted, which is what pages have carried in their head for years. What each page
-    answers is remembered, so a thread full of links to one place asks it once.
+  - **Website previews** in a post or a comment — including the picture beside them. Sync asks
+    its own proxy for that picture and the proxy refuses everything now, so every preview but a
+    video's came out as a broken image. The page is read instead and asked which picture it
+    names for being quoted, which is what pages have carried in their head for years. What each
+    page answers is remembered, so a thread full of links to one place asks it once.
+    - The switch for it is under *Settings > Link handling > Link styles*, beside Sync's own
+      *Expanded comment links*. Sync keeps it on a screen nobody can open, where it had
+      `defaultValue="true"` it was never read with — so the row here carries no default at all
+      and draws whatever is already stored.
+    - **Website preview size** sits beside it. Sync draws one card — a picture as wide as the
+      text with the address across the foot of it — and offers no say in it, so a post carrying
+      a few links is mostly pictures. Four shapes are offered: Sync's own card, a row with a
+      large picture, a row with a small picture, and just the pictures side by side. The two
+      rows keep the whole width, with the picture a square at the left and the address beside
+      it, which is the shape Sync already draws for a link straight to a picture; the smallest
+      drops the address altogether and runs the pictures together on one line at the end of the
+      body, each numbered to match the superscript beside its link. Where there is no picture to
+      show, all three draw the icon Sync's own card draws rather than an empty panel. The card is
+      what a copy that upgrades keeps.
   - **Reading text out of an image**, **tagging a user**,
     **following a link past Google's copy of a page**, **opening the app logged out**, and the
     joke-link bypass. Each still obeys its own setting; the patch only answers the questions

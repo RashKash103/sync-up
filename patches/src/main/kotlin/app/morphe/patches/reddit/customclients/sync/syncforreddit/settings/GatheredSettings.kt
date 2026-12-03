@@ -36,6 +36,15 @@ internal object GatheredSettings {
      *                  screen that is hidden outright.
      * @param theirs   Rows of Sync's own that are merely neighbours: ours read as half a
      *                  feature without them, but the patch did not put them within reach.
+     * @param leads    Which of the above are drawn at the head of this group rather than
+     *                  apart from it. The default is apart, because a reader opening the
+     *                  gathered screen is asking what the patches changed and a row of Sync's
+     *                  listed among ours claims to be one of ours. Where a row of ours is
+     *                  meaningless on its own, though, that answer is worse than the question
+     *                  it avoids: *Website preview size* is greyed out until *Show website
+     *                  previews* is on, and the two sat in different categories with nothing
+     *                  saying so. Naming one here puts it immediately above the rows it
+     *                  governs. It must be one of this group's own `unlocks` or `theirs`.
      * @param icon     The drawable to draw beside the row leading to it, by name. Resolved
      *                 where the screen is written, so a name the shrinker replaced with a stub
      *                 leaves the row without an icon rather than taking the settings down —
@@ -49,6 +58,7 @@ internal object GatheredSettings {
         val ours: List<String>,
         val unlocks: List<String>,
         val theirs: List<String>,
+        val leads: List<String>,
         val asScreen: Boolean?,
         val icon: String,
     )
@@ -102,12 +112,13 @@ internal object GatheredSettings {
         ours: List<String> = emptyList(),
         unlocks: List<String> = emptyList(),
         theirs: List<String> = emptyList(),
+        leads: List<String> = emptyList(),
         asScreen: Boolean? = null,
         icon: String = "",
     ) {
         val already = groups[title]
         groups[title] = if (already == null) {
-            Group(title, summary, ours, unlocks, theirs, asScreen, icon)
+            Group(title, summary, ours, unlocks, theirs, leads, asScreen, icon)
         } else {
             // Two patches may add to one group — the navigation bar's rows are on two of Sync's
             // screens, and each is added by the patch that owns that screen.
@@ -117,6 +128,7 @@ internal object GatheredSettings {
                 already.ours + ours,
                 already.unlocks + unlocks,
                 already.theirs + theirs,
+                already.leads + leads,
                 already.asScreen ?: asScreen,
                 already.icon.ifEmpty { icon },
             )

@@ -8,6 +8,7 @@ import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patcher.Fingerprint
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.http.interceptHttpRequests
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.links.websitePreviewsPatch
 import app.morphe.patches.util.requireExtensionMethods
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -172,7 +173,12 @@ val unlockUltraPatch = bytecodePatch(
 ) {
     category("1. Essentials")
 
-    dependsOn(sharedExtensionPatch, ultraSettingsPatch, interceptHttpRequests)
+    dependsOn(
+        sharedExtensionPatch,
+        ultraSettingsPatch,
+        websitePreviewsPatch,
+        interceptHttpRequests,
+    )
 
     compatibleWith(*SyncForRedditCompatible)
 

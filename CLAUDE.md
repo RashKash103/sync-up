@@ -1071,6 +1071,93 @@ category. **`preview_sites` (*Incognito Mode*) in `cat_ultra.xml` looks like the
 not**: its key is read by nothing whatever in the app, so revealing it would offer a switch that
 cannot do anything.
 
+**A website preview card is one `ReplacementSpan` built with a width, and the height follows.**
+`Lnc/d;->e` is the `<a>` handler in the SAX parse; where `wc.q.a(url)` says the address is worth
+previewing it builds `Lnb/h;(url, width, number)` — the width being `Lnc/a;->e`, the room the
+paragraph has — and the card works its height out as `width × e()/l()`, which is 350/600
+ordinarily and 600/1200 for a `github.com` address, the one host it draws in a wider shape. Note
+the cap of **five previews per body**, counted over the `nb.h` spans already in the list. The
+third argument is `gathered.size() + 1` — the card's own 1-based place in that same list, which
+the layout then walks in order, so two cards whose numbers run on are two cards side by side in
+the walk. That is the only thing that says which of a row of pictures is the first.
+
+**Scaling the width was the first answer and is the wrong one.** A narrower card is a smaller
+card in both directions, and what a reader with a few links wants turned down is the *height*:
+the column the words sit in is not the thing in the way. The whole of the geometry is in two
+methods, so each part of it is answered where it is settled — the width is the one `int` the
+constructor takes, the height is the field it works out from that width and keeps, and the
+drawing is one method that is stood in for whole. `websitePreviewsPatch` holds all three, and
+`WebsitePreviews` draws the two row shapes and the picture on its own.
+
+**`getSize`'s static is the room *above* the card, not beneath it.** It writes
+`ascent = -(height + G)` with `descent = 0`, so the line reaches that far above the baseline and
+no distance at all below it, and `draw` then translates to `bottom - height` — which puts `G`, a
+flat 12dp, between the card and whatever is above. Answering it to nothing for the smallest shape
+read as a gap being removed from under a picture and was in fact the padding over the row of
+them, which on a device sat hard against the last line of the words. Nothing is hooked there any
+more.
+
+**A row of pictures wraps, because what separates them is a space.** The smallest shape writes
+one line break in front of the first picture and an ordinary space between the rest, and a space
+is where the line breaker is allowed to break — so a column too narrow for the row simply carries
+it onto a second line, with every picture still inside the bubble. Measured on a four-link post
+at three widths: four on one line at 1080px, two and two at `wm size 420x1100` with
+`wm density 320`, and one per line at `wm density 560`, which leaves a column of about 280px
+against a picture of 217px. Shrinking the display is the way to test this, since a deeply nested
+comment is the only thing that produces such a column naturally and is awkward to find on demand.
+The one case that would overflow is a column narrower than a single picture, which at 56dp cannot
+happen anywhere in Sync.
+
+**The card draws its own icon where it has no picture, and the smaller shapes must too.** It
+keeps two, built and tinted in the constructor — `outline_link_24` while there is still something
+to wait for, and `file_image_remove_outline` once Glide has failed — and centres one of them at
+36dp over the panel, choosing between them on its single `iget-boolean`. They are the only
+`Drawable`s `draw` reads besides the picture itself, which is how the patch finds them; the
+branch falls through to the first of the two, so that is the one shown while the flag is false. A
+shape of ours drawing a bare panel instead reads as the patches having broken something, which is
+how it was reported.
+
+**Sync's own picture row is what the rows are modelled on, and it cannot be borrowed.** `Lnb/d;`
+is the span Sync draws for a link straight to a picture — a 56dp thumbnail with the left corners
+rounded, the address beside it, a bubble behind the line — which is exactly the shape issue #64
+asked for. Its size is settled in two places, one of them the Glide request `Loc/c;->o` makes for
+it (`override(56dp, 56dp)`, `CenterCrop`, `RoundedCorners(12,0,0,12)`), so bending it to a second
+size would bend Sync's own picture rows with it. The card's own drawing is stood in for instead,
+since the card is only ever built for a website preview.
+
+**Everything the drawing needs is handed over from smali, not read by reflection.** The card's
+fields are private and named by the minifier, so the patch finds each by what the card does with
+it — the picture is the only `Drawable` it is *handed*, the height is the `iput` after the one
+`float-to-int`, the card's colour is the field read just before the first `Paint.setColor`, the
+text colour is the field written from `getCurrentTextColor`, and the two stand-in icons are the
+only other `Drawable`s the drawing reads — and injects an `iget` per field in front of the call. `draw`'s nine arguments are contiguous, so they go as one
+`invoke-static/range { p1 .. p9 }`.
+
+**`this` is not an object yet at index 0 of a constructor.** Handing `p0` to an extension method
+declared as taking `Ljava/lang/Object;` there is a class that will not verify —
+`register v4 has type Uninitialized This Reference: nb.h but expected Reference
+java.lang.Object` — and it takes the app down the first time a body holding a link is drawn, with
+nothing said at patch time. Inject after the superclass constructor instead; nothing can branch
+over index 1 either, since the instruction in front of it is that call.
+
+**The parse writes a line break in front of everything it lays out, and it is one instruction.**
+`Lnc/d;->c()` finishes by walking the `Lnc/b;` list — preview cards, Sync's own picture rows, its
+icons — appending `"\n"` and then the object-replacement character with the span over it. So a
+preview meant to read as part of the paragraph is a column down the left of it until that break
+is answered, and it must be answered **per thing laid out** rather than wholesale, because every
+one of Sync's own spans in that same list wants its own line. What the loop is holding is cast a
+few instructions earlier, so the class of the thing being laid out is to hand.
+
+**A value a reader has stored outlives the build that wrote it.** The shapes are read by name,
+and a value left behind by a shelved way of doing this — the percentages the first go offered —
+read as "not a card" and drew a picture the height of the whole card. Anything unrecognised is
+Sync's own card.
+
+Everything about that class is the minifier's — single-letter fields and methods, and the width
+is an ordinary `int` — so `github.com` is the only thing to fingerprint on, narrowed by the class
+extending `ReplacementSpan` so that it is the card being asked and not something else that
+mentions the host.
+
 **A `LineHeightSpan` must say a floor, not a subtraction, and `setText` is why.**
 `TextView.setText` hands a `Spanned` to `TextUtils.stringOrSpannedString`, which wraps it in a
 `SpannedString` of its own — so the text read back afterwards is never the object that was handed

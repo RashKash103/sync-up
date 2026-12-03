@@ -98,6 +98,23 @@ internal val syncUpSettingsPatch = resourcePatch(
         val unlocked = mutableListOf<Element>()
         val isUnlocked = groups.flatMap { it.unlocks }.toSet()
 
+        // **Except where a row of ours is meaningless without one of Sync's.** A group may name
+        // one of its own `unlocks` or `theirs` as leading it, and that row is then drawn at the
+        // head of the group rather than away among the rest of Sync's. *Website preview size*
+        // is the case: it is greyed out until *Show website previews* is on, so the two in
+        // different categories read as a setting that does nothing.
+        val leads = linkedMapOf<String, MutableList<Element>>()
+        val whatLeads = groups.flatMap { group -> group.leads.map { it to group.title } }.toMap()
+        groups.forEach { group ->
+            val stray = group.leads - (group.unlocks + group.theirs).toSet()
+            if (stray.isNotEmpty()) {
+                throw PatchException(
+                    "${group.title} asks to be led by settings it did not ask for: " +
+                        stray.joinToString(),
+                )
+            }
+        }
+
         // Rows a page is the home of, wherever they are written: the gathered screen leads to
         // the page instead of listing them away from everything they govern.
         val onAPage = GatheredSettings.ourPages().flatMap { it.ours }
@@ -158,6 +175,11 @@ internal val syncUpSettingsPatch = resourcePatch(
                     .forEach { row ->
                         val key = row.getAttribute(KEY)
                         found += key
+                        val leading = whatLeads[key]
+                        if (leading != null) {
+                            leads.getOrPut(leading) { mutableListOf() } += row
+                            return@forEach
+                        }
                         if (key in isUnlocked) {
                             unlocked += row
                             return@forEach
@@ -203,7 +225,10 @@ internal val syncUpSettingsPatch = resourcePatch(
         val inlineByName = sortedMapOf<String, String>()
         val titles = mutableListOf<String>()
         groups.forEach { group ->
-            val its = rows[group.title] ?: return@forEach
+            // What leads the group goes in front of its own rows, so the switch is read before
+            // the rows it governs rather than after them.
+            val its = (leads[group.title].orEmpty() + rows[group.title].orEmpty())
+                .ifEmpty { return@forEach }
             val asScreen = group.asScreen ?: (its.size > GatheredSettings.ENOUGH_FOR_A_SCREEN)
             if (!asScreen) {
                 inlineByName[group.title] =
