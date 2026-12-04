@@ -212,7 +212,8 @@ internal val xSettingsPatch = resourcePatch(
             on.setAttributeNS(
                 ANDROID_NAMESPACE,
                 "android:summary",
-                "Read an X post as a thread instead of leaving for a browser",
+                "Read an X post as a thread instead of leaving for a browser. Needs a "
+                    + "Shitter instance you host.",
             )
             on.setAttributeNS(ANDROID_NAMESPACE, "android:defaultValue", "false")
             on.setAttribute("app:isPreferenceVisible", "false")

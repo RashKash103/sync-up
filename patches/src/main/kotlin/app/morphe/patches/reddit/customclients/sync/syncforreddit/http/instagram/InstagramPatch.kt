@@ -314,7 +314,8 @@ internal val instagramSettingsPatch = resourcePatch(
             on.setAttributeNS(
                 ANDROID_NAMESPACE,
                 "android:summary",
-                "Read an Instagram post as a thread instead of leaving for a browser",
+                "Read an Instagram post as a thread instead of leaving for a browser. Needs "
+                    + "a Kittygram instance you host.",
             )
             on.setAttributeNS(ANDROID_NAMESPACE, "android:defaultValue", "false")
             on.setAttribute("app:isPreferenceVisible", "false")
