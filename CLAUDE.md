@@ -727,6 +727,26 @@ bare address is — so there is nothing to be gained by keeping the signature Sy
 Note that Sync does keep it sometimes: `tbl_posts` holds both shapes, the signed `hls_url` as it
 arrived and the bare one the parser rebuilds, which is a red herring when reading the cache.
 
+**Proved on a device, both ways round on the same post.** r/sports `1ycf6l5` answered its
+playlist `403` and its manifest `200`, and the two builds were run against it minutes apart: a
+control carrying only `Spoof client` and `Enable Android debugging` drew **COULD NOT LOAD VIDEO**,
+and the build carrying `Play Reddit videos that have no HLS playlist` played it to the end.
+A second such post played as well.
+
+**A video played once is played from the cache afterwards, so the control has to go first.**
+ExoPlayer keeps what it fetched — `databases/exoplayer_internal.db` — so the control build played
+a post that had just been played by the patched one, playlist still `403` throughout, which reads
+exactly as the fix making no difference. Run the control on a post neither build has opened.
+
+**The refusal heals, which is the whole of why issue #68 is occasional.** The post the original
+reading was taken from answered `403` for its playlist and `200` for its manifest, and a day later
+answered `200` for both; a second, found refusing at two and a half hours old, was serving its
+playlist again a few hours after that. So the window is hours rather than for ever, a sweep run
+twice gives different answers, and a reader who tries the same post again tomorrow finds it fixed.
+Of 683 recent videos swept for the shape, every one that failed failed as `403` on **both**, which
+is the pulled-media case rather than this one; the three that were refusing only the playlist were
+all found within a day of being posted.
+
 **`v.redd.it` files are `CMAF_*.mp4` now, not `DASH_*`.** `Ly7/a;->k` strips the old names and
 then takes the last path segment, so a modern address comes out as the file rather than the id —
 which is what `Show videos posted in comments` already answers, and why that patch's id reader is
