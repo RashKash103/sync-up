@@ -699,6 +699,39 @@ Sync registers the deep link:
 `adb shell am start -a android.intent.action.VIEW -d "<the post url>" -n
 com.laurencedawson.reddit_sync/.ui.activities.IntentActivity`.
 
+**And a share of videos have no HLS playlist at all, which is what issue #68 turned out to be.**
+Sync builds every Reddit video's address as `https://v.redd.it/<id>/HLSPlaylist.m3u8`, and for
+some videos that object is simply not on Reddit's storage. Probed over 97 videos taken an hour
+old from two subreddits: **75** served both the playlist and `/DASHPlaylist.mpd`, **21** served
+neither, and **one** served the manifest and refused the playlist. Not one did the reverse. So
+the DASH manifest is the address that is always there, and `playDashVideoPatch` builds with that
+instead.
+
+**Two different 403s, and the body is what tells them apart.** A video whose media has been
+pulled answers Reddit's own `Access denied` — thirteen bytes, `server: snooserv-ps`, the same for
+the playlist and the manifest, and still refused twenty minutes later. A video that merely has no
+playlist answers S3's `<Error><Code>AccessDenied</Code>…` at 263 bytes for the playlist alone.
+Both carry `cache-control: max-age=600`, so a refusal is held at the edge for ten minutes, which
+is worth knowing before reading anything into a failure that comes and goes. Neither depends on
+the `User-Agent`: a browser's, `Dalvik/2.1.0` and `ExoPlayerLib/2.18.1` were all refused alike.
+
+**The report reads as three separate oddities and is one.** *It will not play inline* is the
+playlist being missing; *it downloads perfectly* is the download job reading the manifest and the
+files it names, which are there; *and it plays after being downloaded* is the file on the device
+being played instead of anything on Reddit. A reader comparing against another client sees it
+work there because the other client plays the manifest.
+
+**Reddit's own signed `hls_url` is no better.** It carries `?f=sd,subsAll,hlsSpecOrder,vp9&v=1&a=…`
+with an expiry about a month out, and for a video with no playlist it is refused exactly as the
+bare address is — so there is nothing to be gained by keeping the signature Sync throws away.
+Note that Sync does keep it sometimes: `tbl_posts` holds both shapes, the signed `hls_url` as it
+arrived and the bare one the parser rebuilds, which is a red herring when reading the cache.
+
+**`v.redd.it` files are `CMAF_*.mp4` now, not `DASH_*`.** `Ly7/a;->k` strips the old names and
+then takes the last path segment, so a modern address comes out as the file rather than the id —
+which is what `Show videos posted in comments` already answers, and why that patch's id reader is
+load bearing for every v.redd.it address in the app rather than only for a comment's.
+
 **The video viewer's position bar is animated, and the animation is what makes it stall.**
 `ImageViewerFragment.L4()` is the one place the clock and the bar are written, driven by a
 runnable that reposts itself every 30ms and never stops while the viewer is open — Sync's own

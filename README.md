@@ -257,6 +257,17 @@ service being asked.
   written straight to the bar instead, which is what Sync already does on Android 6 and
   below. Measured on a two and a half minute video: the bar sat still for up to two seconds
   at a time before, and not once after.
+- <a name="play-reddit-videos-that-have-no-hls-playlist"></a>**Play Reddit videos that have no HLS playlist** — Sync asks for every Reddit video at
+  `v.redd.it/<id>/HLSPlaylist.m3u8`, and for a small share of videos that file is not there:
+  Reddit answers it 403 while the DASH manifest beside it answers normally and lists the video's
+  own files. The viewer then draws *COULD NOT LOAD VIDEO*, which is ExoPlayer giving up with the
+  cause unrecognised and says nothing about what went wrong — while the same video downloads
+  perfectly, because the download reads the manifest, and plays once downloaded, because what
+  plays then is the file on the device. This builds the address from the manifest instead, which
+  is the one Reddit always serves. Measured over 97 videos an hour old: 75 served both, 21 served
+  neither — posts whose media has been pulled — and one served the manifest and refused the
+  playlist. None did the reverse. Sync's own player already builds a DASH source for an address
+  ending `.mpd`, so nothing new is asked of it.
 - <a name="show-media-in-a-comment-where-it-sits"></a>**Show media in a comment where it sits** — Sync draws a link in a comment inline only
   where the address ends in one of five extensions or names one of a handful of services;
   everything else becomes a chip naming where it goes. This widens that to everything Sync
