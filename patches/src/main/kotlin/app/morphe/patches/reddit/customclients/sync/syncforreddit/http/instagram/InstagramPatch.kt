@@ -402,7 +402,17 @@ val instagramPatch = bytecodePatch(
             "comments, read from a Kittygram instance you host yourself. Nothing is fetched " +
             "until you set that address, nothing is ever asked of Instagram directly, and a " +
             "mirrored post cannot be voted on or replied to.",
-    default = false,
+    // **Ticked in the patcher, and off in the app.** Most readers never scroll the patch
+    // list, so a patch left unticked is one they will never learn exists. Applying it puts
+    // the switch and the way in to the instance screen in Sync's own settings, where they
+    // can be found — and the switch itself is written `android:defaultValue="false"` with no
+    // instance set, so nothing is turned on by it.
+    //
+    // Measured rather than assumed: with this applied and no instance configured, a feed, a
+    // post and a comment box are pixel-identical to a build without it bar the clock and a
+    // blinking caret, and not one line is logged. Both interceptors ask the host, then the
+    // setting, then hand the request straight on without reading it.
+    default = true,
 ) {
     category("2. Media")
 

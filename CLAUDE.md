@@ -3164,10 +3164,24 @@ mention into something it no longer recognises.
 
 ### Reading Instagram in Sync: what was learned the hard way
 
-- **The patch is off by default.** `Read Instagram posts in Sync` is not enabled unless the
-  options file says so, and a build without it looks exactly like a build where the feature
-  broke: the link is handed straight out to a browser. Half an hour went into "what regressed"
-  before the patch log answered it. Check `Skipping disabled:` in the patcher output first.
+- **The patch is ticked in the patcher and the feature is off in the app**, which are two
+  different switches and are easy to confuse. A build where the patch was left out looks
+  exactly like one where the feature broke — the link is handed straight out to a browser —
+  and half an hour went into "what regressed" before the patch log answered it. Check
+  `Skipping disabled:` in the patcher output first.
+
+  Both mirrors became `default = true` so that a reader who never scrolls the patch list still
+  learns the feature exists: applying the patch is what puts the switch and the way in to the
+  instance screen into Sync's own settings. The rows are written
+  `app:isPreferenceVisible="false"` and revealed by `XSettings.settle` / `InstagramSettings
+  .settle` as any settings screen loads — unconditionally, so the hidden attribute only keeps
+  them away on a build whose extension is not running, not until an address is set.
+
+  **Applied with nothing configured is indistinguishable from not applied**, measured rather
+  than argued: a feed, a post and a comment box come out pixel-identical bar the clock and a
+  blinking caret, and not one line is logged. Both interceptors ask the host, then
+  `instance == null || !isOn()`, then `chain.proceed` without reading the body; the per-row
+  hooks go through `Mirrored.is`, which is two `startsWith` tests on the post id.
 - **An inserted instruction is jumped over.** Inserting at an index that something branches to
   does not put the new code on that path — the branch is adjusted past it and lands exactly
   where it did before. A guard put in the middle of `Lq8/e;->h` to skip the archived and locked
