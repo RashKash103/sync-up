@@ -1231,6 +1231,24 @@ comment carrying a preview of its own. So whatever is left is not reached by col
 with the previews on, and the next step is a recording from the reporter rather than another go
 here.
 
+**What a thread does under rapid collapsing is broken, and it is Sync's own.** Thirty
+collapse-and-open pairs sent as fast as `adb shell input tap` will send them leave the comment
+collapsed with a screen-high blank where the rest of the thread was, and scrolling away and back
+does not repair it. That is the nearest thing to the report seen here — and a **control build
+carrying only `Spoof client` and `Enable Android debugging`**, which draws no preview at all and
+has no superscript room, does exactly the same thing on the same thread with the same script. So
+it is the app's own collapse racing itself, not anything this bundle draws, and a reader who taps
+quickly can reach it with the patches nowhere in sight.
+
+Measured against the slow case for contrast: six collapse-and-open cycles with a second between
+them, on four threads whose comments carry links — AskHistorians, r/programming, r/wikipedia and
+the r/selfhosted megathread — changed **not one pixel**, previews and all, and neither did
+scrolling the thread away and back afterwards.
+
+**A tap at the left margin of a comment lands on the post itself in a link post**, which opens
+the browser and makes the whole screen differ. One of the four threads read as a dramatic
+regression for exactly that reason. Look at the capture before believing a diff.
+
 **A preview row's picture reads as spilling out of its panel in a scaled-down screenshot and does
 not.** The og image is cropped square and the crop is close enough to the panel's edge that a
 thumbnail makes the two look like different boxes. Read the colour bands at full size — the
