@@ -1,3 +1,13 @@
+## [1.17.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Say that a mirror needs a server you host ([4759d7e](https://github.com/RashKash103/sync-up/commit/4759d7ead62344e0a868186701f6441ae9246c2b))
+
+### ✨ New Features
+
+* Offer both mirrors in the patcher, still off in the app ([39f5659](https://github.com/RashKash103/sync-up/commit/39f56595ecc980791c26fac5376085cdbd1774d9))
+
 ## [1.17.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2026-12-04)
 
 ### 🐛 Bug Fixes

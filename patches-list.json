@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0-dev.6",
+  "version": "1.17.0-dev.7",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -943,7 +943,7 @@
     {
       "name": "Read Instagram posts in Sync",
       "description": "Opens an Instagram post as a thread, with its caption, its picture, and its comments, read from a Kittygram instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of Instagram directly, and a mirrored post cannot be voted on or replied to.",
-      "default": false,
+      "default": true,
       "category": "2. Media",
       "compatiblePackages": [
         {
@@ -970,7 +970,7 @@
     {
       "name": "Read X posts in Sync",
       "description": "Opens an X post as a thread, with its words, its pictures or video, and the replies under it, read from a Shitter instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of X directly, and a mirrored post cannot be voted on or replied to.",
-      "default": false,
+      "default": true,
       "category": "2. Media",
       "compatiblePackages": [
         {
