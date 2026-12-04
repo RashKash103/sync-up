@@ -1,3 +1,17 @@
+## [1.17.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Stop the wallpaper showing through a subreddit opened on its own ([b81813f](https://github.com/RashKash103/sync-up/commit/b81813f07da6f96399d6ed9ea2a8af2a1d8b608a))
+* Stop two empty boxes appearing at the end of a post ([0eaa7c8](https://github.com/RashKash103/sync-up/commit/0eaa7c85e97d204509c1494be793d75e484a7822)), closes [#67](https://github.com/RashKash103/sync-up/issues/67)
+
+### ✨ New Features
+
+* Back a see-through picture with grey ([739901d](https://github.com/RashKash103/sync-up/commit/739901dfb2b62f95c638eec056c24d071cc25633))
+* Draw a citation marker rather than broken characters ([1a5dbc0](https://github.com/RashKash103/sync-up/commit/1a5dbc02c403051357b325aab7a474835ff11f1f))
+* Let the settings search find every setting these patches add ([8532530](https://github.com/RashKash103/sync-up/commit/8532530a65b1589c6be708ca2f2ae3e959defc76))
+* Offer four shapes for a website preview ([bf763c2](https://github.com/RashKash103/sync-up/commit/bf763c2ff550ff94e898e4887eca454559380d96)), closes [#64](https://github.com/RashKash103/sync-up/issues/64) [#64](https://github.com/RashKash103/sync-up/issues/64)
+
 ## [1.17.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2026-12-03)
 
 ### 🐛 Bug Fixes
