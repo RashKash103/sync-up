@@ -59,6 +59,26 @@ public final class SwipeBack {
                 return false;
             }
 
+            if (translucent && activity.isTaskRoot()) {
+                // **Nothing of the app is behind this one, so being see-through shows the
+                // wallpaper.** Sync asks for translucency in `onPostResume` and gives it back in
+                // `onStop`, so a window carries it for its whole visible life rather than only
+                // while a drag is in flight. That is right for a post drawn over the feed, which
+                // sits in the same task: the feed is what shows through. A subreddit opened by
+                // holding it in the search panel is started in a task of its own, though, and a
+                // see-through window at the root of a task has nothing behind it but whatever
+                // the system is compositing -- the home screen, or another task. It surfaced as
+                // the wallpaper appearing for a frame or two while a post was opening, and as
+                // "a completely different window" the rest of the time.
+                //
+                // Declined rather than answered, so Sync's own hidden call runs exactly as it
+                // does without this patch and the window stays opaque. Nothing is taken from the
+                // screen the patch is for, which is never a task root.
+                Logger.printInfo(() -> "swipe: " + activity.getClass().getSimpleName()
+                        + " is the root of its task, so there is nothing to show behind it");
+                return false;
+            }
+
             boolean answered = activity.setTranslucent(translucent);
             Logger.printInfo(() -> "swipe: setTranslucent(" + translucent + ") answered "
                     + answered);

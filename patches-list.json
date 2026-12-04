@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.0",
+  "version": "1.17.0-dev.7",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -61,6 +61,33 @@
       "description": "Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift.",
       "default": true,
       "category": "3. Archives",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Back a see-through picture with grey",
+      "description": "Draws a grey backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer.",
+      "default": true,
+      "category": "2. Media",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -320,6 +347,60 @@
       "options": []
     },
     {
+      "name": "Fix a superscript holding brackets",
+      "description": "Draws a superscript holding brackets, such as a Wikipedia citation marker, as the marker rather than as broken characters.",
+      "default": true,
+      "category": "6. Text",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix links broken by Reddit's escaping",
+      "description": "Opens a link whose address contains an underscore or other punctuation. Reddit escapes those in the text it hands out, and Sync builds the link with the backslashes still in it, so the link leads nowhere.",
+      "default": true,
+      "category": "6. Text",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix loading more comments",
       "description": "Loads the comments behind a \"view more\" from the thread instead of the endpoint Reddit stopped answering.",
       "default": true,
@@ -428,6 +509,33 @@
       "options": []
     },
     {
+      "name": "Fix searching for a picture",
+      "description": "Searches for a picture with Google Lens. Sync asks Google's search-by-image page, which Google retired and which now answers every request with an error.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix the video position bar falling behind",
       "description": "Moves the position bar under a video straight to where the video has reached, instead of animating it there. The animation can be left unfinished for seconds at a time, which leaves the bar sitting still while the video plays on.",
       "default": true,
@@ -459,6 +567,33 @@
       "description": "Fixes a bug in Sync's MPD parser resulting in only the audio-track being saved.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Gather this bundle's settings in one place",
+      "description": "Adds a Sync Up screen at the top of the settings holding a copy of every row these patches add, so they can be found and changed without hunting for them. Each row also stays where it already was.",
+      "default": true,
+      "category": "5. Interface",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -671,6 +806,33 @@
       "options": []
     },
     {
+      "name": "Make room for a superscript",
+      "description": "Stops a comment written as superscript being drawn with its top cut off by the author's name above it.",
+      "default": true,
+      "category": "6. Text",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Modify login WebView",
       "description": "Modify the WebView used for logging into reddit to prevent login issues",
       "default": true,
@@ -725,8 +887,89 @@
       "options": []
     },
     {
+      "name": "Offer reasons when reporting",
+      "description": "Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Play a YouTube video where Sync's player cannot",
       "description": "Plays the video in a web view when Sync's YouTube player fails to start, which it now always does: the player asks the official YouTube app for a service Google has removed. Covers the player in a link's sheet and the full screen one.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Read Instagram posts in Sync",
+      "description": "Opens an Instagram post as a thread, with its caption, its picture, and its comments, read from a Kittygram instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of Instagram directly, and a mirrored post cannot be voted on or replied to.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Read X posts in Sync",
+      "description": "Opens an X post as a thread, with its words, its pictures or video, and the replies under it, read from a Shitter instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of X directly, and a mirrored post cannot be voted on or replied to.",
       "default": true,
       "category": "2. Media",
       "compatiblePackages": [
@@ -810,6 +1053,87 @@
       "description": "Finds the pictures of a gallery that opens empty because Reddit marked them as failed, by asking i.redd.it for them, and leaves a gallery with nothing wrong untouched.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Report a Sync problem",
+      "description": "Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in. It offers the things that commonly go wrong where it is opened from, or a box to describe anything else. Nothing about your account is included, and a GitHub account is needed to post it.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Say why a random subreddit never opens",
+      "description": "Says that Reddit no longer offers a random subreddit, instead of closing and putting you back where you were. Reddit answers the request Sync makes for one with an error, which Sync never shows.",
+      "default": true,
+      "category": "1. Essentials",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Send a message without a subject",
+      "description": "Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue.",
+      "default": true,
+      "category": "1. Essentials",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -941,6 +1265,33 @@
       "options": []
     },
     {
+      "name": "Show posts hidden from a profile",
+      "description": "Adds a chip to a profile that fills in the posts and comments its author has taken off it, from Project Arctic Shift. Nothing is asked of the archive until the chip is tapped.",
+      "default": true,
+      "category": "3. Archives",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show the feed while a post is swiped away",
       "description": "Draws the screen behind a post as it is dragged aside, which is otherwise left black.",
       "default": true,
@@ -972,6 +1323,60 @@
       "description": "Draws a video posted in a comment in the comment, and plays it when tapped.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sign in again without a duplicate account",
+      "description": "Signing in to an account Sync already has replaces it rather than adding a second copy, so the account list stays as it was and the newer sign-in is the one that is used. Without this, signing in again leaves two identical rows in the account switcher, one of them holding credentials that have been superseded.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort comments the way the subreddit asks",
+      "description": "Reads a thread's comments in the sort its subreddit asks for, where your own sort is set to Suggested. Sync asks for no sort at all then, which lets only the post's own suggestion count and never the subreddit's.",
+      "default": true,
+      "category": "4. Feed",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -1198,6 +1603,33 @@
       "description": "Turns on the Sync Ultra features that work on the device alone, and removes the offers to buy it.",
       "default": true,
       "category": "1. Essentials",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload pictures to Reddit",
+      "description": "Uploads a picture to Reddit, which hosts them itself, rather than to Imgur, whether it is being posted or written into a comment. Sync's own Imgur key is shared by every copy of the app and has been spent, so an upload fails; this needs no key of its own, only the account already signed in. Where Reddit cannot be reached the app still tries Imgur as before.",
+      "default": true,
+      "category": "2. Media",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",

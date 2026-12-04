@@ -53,6 +53,26 @@ public final class SyncUpSettings {
     }
 
     /**
+     * @return What the list this key belongs to is set to, as it was written.
+     *
+     * <p>A list preference stores whichever of its values was chosen, as a string, so a shape or
+     * a style is read back by name rather than as a number.
+     */
+    public static String word(String key, String fallback) {
+        SharedPreferences settings = store();
+        if (settings == null) {
+            return fallback;
+        }
+        try {
+            String held = settings.getString(key, null);
+            return held == null || held.isEmpty() ? fallback : held.trim();
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "settings: could not read " + key + ": " + ex);
+            return fallback;
+        }
+    }
+
+    /**
      * Held for as long as the app runs: the settings keep only a weak hold on a listener, and
      * one that is not kept anywhere is collected and stops being told anything.
      */

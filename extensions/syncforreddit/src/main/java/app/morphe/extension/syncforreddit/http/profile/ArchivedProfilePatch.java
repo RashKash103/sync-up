@@ -21,6 +21,7 @@ import java.util.Set;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.requests.PatchedditInterceptor;
 import app.morphe.extension.syncforreddit.http.undelete.ArcticShift;
+import app.morphe.extension.syncforreddit.ui.profile.HiddenPosts;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.Request;
@@ -97,7 +98,9 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
 
         try {
             if (!refused && !isEmptyListing(original)) {
-                return rebuilt(response, request, contentType, original);
+                // Reddit is listing this profile, so it is left as it sent it unless the reader
+                // has asked what is being kept off it.
+                return merged(response, request, contentType, original, tab);
             }
 
             long before = startOf(request.url().queryParameter("after"));
@@ -114,6 +117,13 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
             Logger.printInfo(() -> "Serving " + archived.length() + " archived " + tab.kind
                     + " by " + tab.author + ", whose profile Reddit "
                     + (refused ? "will not show" : "lists as empty"));
+
+            // Everything this profile shows now comes out of the archive, which can only be
+            // read newest first. Said here rather than above, where it would also mark an
+            // account that simply does not exist: a profile with nothing behind it has no
+            // ordering to refuse.
+            HiddenPosts.onlyInTheArchive(tab.author, request.url().queryParameter("sort"));
+
             // A short page is the end of what the archive holds, so say so rather than offering
             // a cursor that would come back empty.
             return served(response, request, contentType,
@@ -126,6 +136,171 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
             Logger.printInfo(() -> "Could not reach the archive for " + tab.author + ": " + ex);
             return rebuilt(response, request, contentType, original);
         }
+    }
+
+    /**
+     * Puts back what a profile is not listing, beside what it is.
+     *
+     * <p>Reddit lets an author keep a post off their own profile while leaving it readable at
+     * its link, so a listing can be complete in every other respect and still be missing its
+     * most recent entry. Nothing is asked of the archive until the reader taps the chip, which
+     * is what {@link HiddenPosts#askedAbout} answers: a profile with nothing hidden is the
+     * ordinary case, and fetching for every one of those would be a request for nothing.
+     *
+     * <p><b>Reddit's page defines the window.</b> Each page covers the time between its newest
+     * and oldest entries, and only archive entries falling inside that window are inserted, so
+     * the windows across pages are disjoint. Nothing is held back for a later page and nothing
+     * arrives twice, and the cursor Reddit gave is passed on untouched, so paging stays
+     * Reddit's own. The first page is open at the top and the last is open at the bottom, which
+     * is where anything hidden would otherwise fall outside every window.
+     *
+     * <p>Only a listing ordered by time can be merged into. Reddit's Top is ranked over the
+     * whole profile and its Hot is a decayed ranking that is not a field anywhere, and the
+     * archive can only be read newest first — so on either of those the listing is left exactly
+     * as it arrived, and the chip says that it is.
+     */
+    private Response merged(Response response, Request request, MediaType contentType,
+                            String original, Tab tab) {
+        if (!HiddenPosts.askedAbout(tab.author)
+                || !isNewest(request.url().queryParameter("sort"))) {
+            return rebuilt(response, request, contentType, original);
+        }
+
+        try {
+            JSONObject listing = new JSONObject(original);
+            JSONObject data = listing.optJSONObject("data");
+            JSONArray children = data == null ? null : data.optJSONArray("children");
+            if (children == null || children.length() == 0) {
+                return rebuilt(response, request, contentType, original);
+            }
+
+            Set<String> listed = new LinkedHashSet<>();
+            long newest = Long.MIN_VALUE;
+            long oldest = Long.MAX_VALUE;
+            for (int each = 0; each < children.length(); each++) {
+                JSONObject entry = dataOf(children.optJSONObject(each));
+                if (entry == null) {
+                    continue;
+                }
+                String name = entry.optString("name", "");
+                if (!name.isEmpty()) {
+                    listed.add(name);
+                }
+                long written = entry.optLong("created_utc", 0);
+                newest = Math.max(newest, written);
+                oldest = Math.min(oldest, written);
+            }
+            if (listed.isEmpty()) {
+                return rebuilt(response, request, contentType, original);
+            }
+
+            String after = request.url().queryParameter("after");
+            boolean firstPage = after == null || after.isEmpty();
+            boolean lastPage = data.isNull("after");
+
+            JSONArray archived = fetch(tab, firstPage ? 0 : newest);
+
+            JSONArray put = new JSONArray();
+            for (int each = 0; each < archived.length(); each++) {
+                JSONObject entry = archived.optJSONObject(each);
+                if (entry == null) {
+                    continue;
+                }
+                String name = entry.optString("name", "");
+                if (name.isEmpty() || listed.contains(name)) {
+                    continue;
+                }
+                long written = entry.optLong("created_utc", 0);
+                if (!lastPage && written < oldest) {
+                    continue;
+                }
+                if (!firstPage && written > newest) {
+                    continue;
+                }
+                put.put(entry);
+            }
+
+            if (put.length() == 0) {
+                Logger.printDebug(() ->
+                        "hidden: nothing of " + tab.author + "'s is missing from this page");
+                return rebuilt(response, request, contentType, original);
+            }
+
+            JSONArray whole = childrenNewestFirst(children, put);
+            data.put("children", whole);
+            data.put("dist", whole.length());
+
+            Logger.printInfo(() -> "hidden: put back " + put.length() + " of " + tab.author
+                    + "'s that the profile was not listing");
+            return rebuilt(response, request, contentType, listing.toString());
+        } catch (JSONException ex) {
+            Logger.printInfo(() -> "hidden: could not read the profile of " + tab.author, ex);
+            HiddenPosts.couldNotReach(tab.author);
+        } catch (IOException ex) {
+            // The archive being unreachable leaves the profile exactly as Reddit gave it, and
+            // the chip has to stop saying otherwise — a 422 under load is ordinary here.
+            Logger.printInfo(() -> "hidden: could not reach the archive for " + tab.author
+                    + ": " + ex);
+            HiddenPosts.couldNotReach(tab.author);
+        }
+        return rebuilt(response, request, contentType, original);
+    }
+
+    /**
+     * Merges what the archive held into what Reddit sent, newest first, and marks each of the
+     * inserted ones so the line under its author can say it was hidden.
+     */
+    private static JSONArray childrenNewestFirst(JSONArray listed, JSONArray put)
+            throws JSONException {
+        List<JSONObject> all = new ArrayList<>(listed.length() + put.length());
+        for (int each = 0; each < listed.length(); each++) {
+            JSONObject child = listed.optJSONObject(each);
+            if (child != null) {
+                all.add(child);
+            }
+        }
+
+        for (int each = 0; each < put.length(); each++) {
+            JSONObject entry = put.optJSONObject(each);
+            if (entry == null) {
+                continue;
+            }
+            String name = entry.optString("name", "");
+            int underscore = name.indexOf('_');
+            if (underscore <= 0) {
+                continue;
+            }
+            JSONObject child = new JSONObject();
+            child.put("kind", name.substring(0, underscore));
+            child.put("data", entry);
+            all.add(child);
+            HiddenNotes.remember(entry.optString("id", ""));
+        }
+
+        Collections.sort(all, (left, right) -> {
+            JSONObject one = dataOf(left);
+            JSONObject other = dataOf(right);
+            return Long.compare(other == null ? 0 : other.optLong("created_utc", 0),
+                    one == null ? 0 : one.optLong("created_utc", 0));
+        });
+
+        JSONArray whole = new JSONArray();
+        for (JSONObject child : all) {
+            whole.put(child);
+        }
+        return whole;
+    }
+
+    @Nullable
+    private static JSONObject dataOf(@Nullable JSONObject child) {
+        return child == null ? null : child.optJSONObject("data");
+    }
+
+    /**
+     * An absent sort is the newest, which is what a profile opens on.
+     */
+    private static boolean isNewest(@Nullable String sort) {
+        return sort == null || sort.isEmpty() || sort.equalsIgnoreCase("new");
     }
 
     /**

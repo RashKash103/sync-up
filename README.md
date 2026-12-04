@@ -35,9 +35,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.16.0](https://github.com/RashKash103/sync-up/releases/tag/v1.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
+> **[v1.17.0-dev.7](https://github.com/RashKash103/sync-up/releases/tag/v1.17.0-dev.7)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;60 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;43 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;59 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -50,6 +50,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Add archive links to menus](#add-archive-links-to-menus) | Adds Wayback Machine and archive.today options to the menus behind a post and behind a link. |  |
 | [Automatically undelete Imgur media](#automatically-undelete-imgur-media) | Loads Imgur images and videos that no longer exist from the Wayback Machine. |  |
 | [Automatically undelete Reddit content](#automatically-undelete-reddit-content) | Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift. |  |
+| [Back a see-through picture with grey](#back-a-see-through-picture-with-grey) | Draws a grey backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer. |  |
 | [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well. |  |
 | [Clone Sync app](#clone-sync-app) | Changes the app package name so that the app can be installed more than once, with ".morphe" appended to it unless another name is given. Each cloned install needs a package name of its own. Use this rather than the universal "Clone app" patch, which leaves the app unable to read or write anything once its providers are renamed, and select only one of the two. | • Package name<br>• Update permissions<br>• Update providers<br>• App name |
 | [Disable Sync for Lemmy bottom sheet](#disable-sync-for-lemmy-bottom-sheet) | Disables the bottom sheet at the startup that asks you to signup to "Sync for Lemmy". |  |
@@ -57,12 +58,16 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Fix /s/ links](#fix-s-links) | Opens Reddit's shortened /s/ share links in the app. |  |
 | [Fix Imgur links](#fix-imgur-links) | Resolves Imgur links in the app instead of through Sync's proxy, which no longer exists. |  |
 | [Fix Redgifs API](#fix-redgifs-api) | Fixes loading RedGifs media, which RedGifs otherwise refuses. |  |
+| [Fix a superscript holding brackets](#fix-a-superscript-holding-brackets) | Draws a superscript holding brackets, such as a Wikipedia citation marker, as the marker rather than as broken characters. |  |
+| [Fix links broken by Reddit's escaping](#fix-links-broken-by-reddit-s-escaping) | Opens a link whose address contains an underscore or other punctuation. Reddit escapes those in the text it hands out, and Sync builds the link with the backslashes still in it, so the link leads nowhere. |  |
 | [Fix loading more comments](#fix-loading-more-comments) | Loads the comments behind a "view more" from the thread instead of the endpoint Reddit stopped answering. |  |
 | [Fix opening albums](#fix-opening-albums) | Looks a post up through Reddit's thread endpoint instead of the one Reddit stopped answering, which is what an album is opened by. |  |
 | [Fix post thumbnails](#fix-post-thumbnails) | Fixes loading post thumbnails by correcting their URLs. |  |
 | [Fix revealing spoilers](#fix-revealing-spoilers) | Opens a spoiler where it sits when it is tapped, which Sync otherwise answers with "Missing post information". |  |
+| [Fix searching for a picture](#fix-searching-for-a-picture) | Searches for a picture with Google Lens. Sync asks Google's search-by-image page, which Google retired and which now answers every request with an error. |  |
 | [Fix the video position bar falling behind](#fix-the-video-position-bar-falling-behind) | Moves the position bar under a video straight to where the video has reached, instead of animating it there. The animation can be left unfinished for seconds at a time, which leaves the bar sitting still while the video plays on. |  |
 | [Fix video downloads](#fix-video-downloads) | Fixes a bug in Sync's MPD parser resulting in only the audio-track being saved. |  |
+| [Gather this bundle's settings in one place](#gather-this-bundle-s-settings-in-one-place) | Adds a Sync Up screen at the top of the settings holding a copy of every row these patches add, so they can be found and changed without hunting for them. Each row also stays where it already was. |  |
 | [Gestures for the video player](#gestures-for-the-video-player) | Double tap a video or GIF to play or pause it rather than zoom, drag sideways to seek, and drag up or down after a double tap for volume. |  |
 | [Keep the links in the text of a post](#keep-the-links-in-the-text-of-a-post) | Keeps the formatting and links in the body shown under a post, which Sync otherwise discards. |  |
 | [Keep transparency in a picture](#keep-transparency-in-a-picture) | Draws the transparent parts of a picture opened in the viewer as the background behind it rather than as white. |  |
@@ -70,18 +75,28 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Load threads whose text contains a dollar sign](#load-threads-whose-text-contains-a-dollar-sign) | Stops a thread failing to load when the text in it contains a dollar sign. |  |
 | [Lock an account with a PIN](#lock-an-account-with-a-pin) | Adds a PIN to the Security settings that is asked for when an account is opened and, if you like, when the app is opened, beside or instead of Sync's fingerprint lock. |  |
 | [Make an address in a post tappable](#make-an-address-in-a-post-tappable) | Draws a bare address in a post's body as a link. |  |
+| [Make room for a superscript](#make-room-for-a-superscript) | Stops a comment written as superscript being drawn with its top cut off by the author's name above it. |  |
 | [Modify login WebView](#modify-login-webview) | Modify the WebView used for logging into reddit to prevent login issues |  |
 | [More actions on the floating button](#more-actions-on-the-floating-button) | Puts up to four of Sync's own actions beside the feed's floating button. |  |
+| [Offer reasons when reporting](#offer-reasons-when-reporting) | Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed. |  |
 | [Play a YouTube video where Sync's player cannot](#play-a-youtube-video-where-sync-s-player-cannot) | Plays the video in a web view when Sync's YouTube player fails to start, which it now always does: the player asks the official YouTube app for a service Google has removed. Covers the player in a link's sheet and the full screen one. |  |
+| [Read Instagram posts in Sync](#read-instagram-posts-in-sync) | Opens an Instagram post as a thread, with its caption, its picture, and its comments, read from a Kittygram instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of Instagram directly, and a mirrored post cannot be voted on or replied to. |  |
+| [Read X posts in Sync](#read-x-posts-in-sync) | Opens an X post as a thread, with its words, its pictures or video, and the replies under it, read from a Shitter instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of X directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Recover post thumbnails from the archive](#recover-post-thumbnails-from-the-archive) | Loads a post's thumbnail from the Wayback Machine when its Reddit preview has been purged. |  |
 | [Redirect Gfycat links to RedGifs](#redirect-gfycat-links-to-redgifs) | Loads Gfycat links from RedGifs, including the autoplaying video Sync asks its own proxy for. |  |
 | [Repair a gallery Reddit says has failed](#repair-a-gallery-reddit-says-has-failed) | Finds the pictures of a gallery that opens empty because Reddit marked them as failed, by asking i.redd.it for them, and leaves a gallery with nothing wrong untouched. |  |
+| [Report a Sync problem](#report-a-sync-problem) | Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in. It offers the things that commonly go wrong where it is opened from, or a box to describe anything else. Nothing about your account is included, and a GitHub account is needed to post it. |  |
+| [Say why a random subreddit never opens](#say-why-a-random-subreddit-never-opens) | Says that Reddit no longer offers a random subreddit, instead of closing and putting you back where you were. Reddit answers the request Sync makes for one with an error, which Sync never shows. |  |
+| [Send a message without a subject](#send-a-message-without-a-subject) | Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue. |  |
 | [Show a hidden profile from the archive](#show-a-hidden-profile-from-the-archive) | Fills in a profile from Project Arctic Shift when Reddit answers with nothing. |  |
 | [Show a subreddit's banner on its feed](#show-a-subreddit-s-banner-on-its-feed) | Draws the banner a subreddit sets at the top of its posts, rather than only on its About page. |  |
 | [Show media in a comment where it sits](#show-media-in-a-comment-where-it-sits) | Draws a link in a comment as the picture or video it points at rather than as a chip naming where it goes. |  |
 | [Show polls](#show-polls) | Draws a poll's options, what each has been given, and when voting closes under the post, with a link out to vote. Sync otherwise shows a poll as an empty post. |  |
+| [Show posts hidden from a profile](#show-posts-hidden-from-a-profile) | Adds a chip to a profile that fills in the posts and comments its author has taken off it, from Project Arctic Shift. Nothing is asked of the archive until the chip is tapped. |  |
 | [Show the feed while a post is swiped away](#show-the-feed-while-a-post-is-swiped-away) | Draws the screen behind a post as it is dragged aside, which is otherwise left black. |  |
 | [Show videos posted in comments](#show-videos-posted-in-comments) | Draws a video posted in a comment in the comment, and plays it when tapped. |  |
+| [Sign in again without a duplicate account](#sign-in-again-without-a-duplicate-account) | Signing in to an account Sync already has replaces it rather than adding a second copy, so the account list stays as it was and the newer sign-in is the one that is used. Without this, signing in again leaves two identical rows in the account switcher, one of them holding credentials that have been superseded. |  |
+| [Sort comments the way the subreddit asks](#sort-comments-the-way-the-subreddit-asks) | Reads a thread's comments in the sort its subreddit asks for, where your own sort is set to Suggested. Sync asks for no sort at all then, which lets only the post's own suggestion count and never the subreddit's. |  |
 | [Spoof client](#spoof-client) | Restores functionality of the app by using custom client ID. | • OAuth client ID<br>• Redirect URI<br>• User agent<br>• Imgur client ID |
 | [Stack a link post's picture over its title in columns](#stack-a-link-post-s-picture-over-its-title-in-columns) | Draws a link post's picture across the top of its card with the title underneath where the feed is in more than one column, instead of beside the title in the width that is left over. |  |
 | [Stop the toolbar menus closing the app](#stop-the-toolbar-menus-closing-the-app) | Keeps Sync open when the sort or overflow button in the toolbar is tapped, which closes it on some devices. |  |
@@ -89,6 +104,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Translate posts and comments](#translate-posts-and-comments) | Translates a post or comment where it sits, on this device, through DeepL, or Google Cloud. |  |
 | [Unblock Imgur](#unblock-imgur) | Loads Imgur pictures, videos, and albums another way where Imgur refuses the region, through DuckDuckGo's image proxy, a Rimgo instance, or a proxy of your own. Off until it is turned on under Settings > Redirects. |  |
 | [Unlock Sync Ultra](#unlock-sync-ultra) | Turns on the Sync Ultra features that work on the device alone, and removes the offers to buy it. |  |
+| [Upload pictures to Reddit](#upload-pictures-to-reddit) | Uploads a picture to Reddit, which hosts them itself, rather than to Imgur, whether it is being posted or written into a comment. Sync's own Imgur key is shared by every copy of the app and has been spent, so an upload fails; this needs no key of its own, only the account already signed in. Where Reddit cannot be reached the app still tries Imgur as before. |  |
 | [Use /user/ endpoint](#use-user-endpoint) | Replaces the deprecated /u profile endpoint with /user. |  |
 
 </details>
@@ -120,7 +136,7 @@ service being asked.
 - <a name="spoof-client"></a>**Spoof client** — Replaces Sync's revoked OAuth credentials with your own client ID,
   redirect URI, and user agent. Nothing else works without this. See
   [Getting started](#-getting-started). Its `Imgur client ID` option is separate and optional;
-  see [Uploading pictures to Imgur](#uploading-pictures-to-imgur). All four are optional and can
+  see [Uploading pictures](#uploading-pictures). All four are optional and can
   also be set in the app, under Settings > Everything else > Sync Up client, which means a copy can
   be patched with none of them given and told afterwards — useful where whatever does the
   patching has no credentials of its own. Each row says whether it is reading what you typed or
@@ -180,15 +196,32 @@ service being asked.
   fetched, stored, or rewritten, and a spoiler closes again if the text is built afresh.
 - <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** — Turns on the parts of Sync's subscription that need nothing but the
   device they run on, and takes away what can no longer be had.
-  - **Website previews** in comments — including the picture beside them. Sync asks its own
-    proxy for that picture and the proxy refuses everything now, so every preview but a video's
-    came out as a broken image. The page is read instead and asked which picture it names for
-    being quoted, which is what pages have carried in their head for years. What each page
-    answers is remembered, so a thread full of links to one place asks it once.
+  - **Website previews** in a post or a comment — including the picture beside them. Sync asks
+    its own proxy for that picture and the proxy refuses everything now, so every preview but a
+    video's came out as a broken image. The page is read instead and asked which picture it
+    names for being quoted, which is what pages have carried in their head for years. What each
+    page answers is remembered, so a thread full of links to one place asks it once.
+    - The switch for it is under *Settings > Link handling > Link styles*, beside Sync's own
+      *Expanded comment links*. Sync keeps it on a screen nobody can open, where it had
+      `defaultValue="true"` it was never read with — so the row here carries no default at all
+      and draws whatever is already stored.
+    - **Website preview size** sits beside it. Sync draws one card — a picture as wide as the
+      text with the address across the foot of it — and offers no say in it, so a post carrying
+      a few links is mostly pictures. Four shapes are offered: Sync's own card, a row with a
+      large picture, a row with a small picture, and just the pictures side by side. The two
+      rows keep the whole width, with the picture a square at the left and the address beside
+      it, which is the shape Sync already draws for a link straight to a picture; the smallest
+      drops the address altogether and runs the pictures together on one line at the end of the
+      body, each numbered to match the superscript beside its link. Where there is no picture to
+      show, all three draw the icon Sync's own card draws rather than an empty panel. The card is
+      what a copy that upgrades keeps.
   - **Reading text out of an image**, **tagging a user**,
     **following a link past Google's copy of a page**, **opening the app logged out**, and the
     joke-link bypass. Each still obeys its own setting; the patch only answers the questions
     asked before that setting is reached.
+  - **Log out on exit** gets its switch back. Sync shipped the row hidden and never revealed it,
+    so the setting behind it could not be reached by anyone, subscriber or not. It now appears
+    under *Settings > Privacy > Extended privacy*.
   - Those questions were three: whether the copy is paid for, whether a flag was turned on from
     afar, and — for several of them — whether the account reading it is one of the developer's
     own. The last two mean some of these were finished and then never given to anyone.
@@ -197,7 +230,8 @@ service being asked.
     answer, and a button that can only fail is worse than no button. Sync's own translating is
     replaced rather than unlocked — see *Translation* above.
   - The **Sync Ultra screen is removed** from settings, along with the cloud backup section that
-    needed it and the offer to buy it in the account switcher.
+    needed it, the offer to buy it in the account switcher, and the *Get Sync Ultra* row in the
+    navigation drawer.
 - <a name="disable-ads"></a>**Disable ads**, <a name="disable-sync-for-lemmy-bottom-sheet"></a>**Disable Sync for Lemmy bottom sheet** — Removes the ads shown between
   posts, and the prompt to sign up to Sync for Lemmy at startup.
 
@@ -261,6 +295,31 @@ service being asked.
   video was to occupy, which needs no YouTube app, no API key, and no service. The one thing
   deliberately not reproduced is Sync turning its link handling off, since that setting is how
   the reader asked for YouTube to open in the app in the first place.
+- <a name="upload-pictures-to-reddit"></a>**Upload pictures to Reddit** — Sync uploads a picture to Imgur with a key shared by every
+  copy of the app and long since spent, so attaching one fails and nothing can be posted without
+  registering a key of your own. Reddit hosts pictures itself and the account is already signed
+  in, so this uploads there instead: a lease from `api/media/asset.json`, the picture to the
+  bucket it names, and the address it lands at.
+
+  **Reddit holds an uploaded picture rather than publishing it** — the `i.redd.it` address a
+  finished post carries answers 404 until something claims it, measured straight after an upload
+  — so what makes this work is a correction to the request the app was going to send anyway, and
+  there are two, one for each way a picture is used.
+
+  A **picture post** is submitted as `kind=image` rather than `kind=link`, which tells Reddit to
+  fetch the picture out of the bucket and publish it under the post. Reddit then answers not with
+  the post but with a websocket to wait on while it processes the picture, so that is waited on,
+  for up to thirty seconds, and the post it names is what Sync is handed. Where it fails or says
+  nothing in time, Sync is told the post did not happen rather than handed one that is not there.
+
+  A picture **in a comment or in a post's body** is sent as rich text, which is the only form
+  Reddit takes one in: the body goes through Reddit's own markdown converter and the comment is
+  sent as `richtext_json`. Reddit then answers a comment in a different shape from the one Sync
+  reads, so it is put back into the shape Sync expects. A subreddit can switch media in comments
+  off, and where one has, Sync is told so in those words rather than Reddit's.
+
+  Where Reddit cannot be reached the app still tries Imgur exactly as before, so a reader who has
+  set their own Imgur key loses nothing. See [Uploading pictures](#uploading-pictures).
 - <a name="repair-a-gallery-reddit-says-has-failed"></a>**Repair a gallery Reddit says has failed** — Reddit answers some galleries with nothing
   but `{"status":"failed"}` for every picture: no address, no size, no preview. Sync does not
   treat that as an error — it writes an empty address for the picture and carries on — so the
@@ -284,6 +343,21 @@ service being asked.
   decode in is answered the library's own way, which every one of its decoders reads, and the
   colour each tile is filled with before the picture is drawn over it is the background behind
   the viewer rather than opaque white. On, under *Images > Deepzoom*.
+- <a name="back-a-see-through-picture-with-grey"></a>**Back a see-through picture with grey** — A picture whose ink is dark and whose background is
+  transparent is composited onto the viewer's black backdrop and disappears — not faintly, but
+  exactly, since black over black is black. A gallery was reported whose second and third pictures
+  measure an ink luminance of 0.0 out of 255 with 98% of each fully clear: line drawings that open
+  as an empty screen. Such a picture is given a grey sheet to sit on, the size of the picture
+  itself, so the rest of the screen stays black and it reads as a drawing on paper rather than as
+  the app changing colour; it pans and zooms with the picture. The grey is the one the album
+  overview already draws each picture on, so the viewer and the overview agree.
+
+  Only where the picture cannot be seen as it is. What is asked is not what the picture is of —
+  that is where this sort of guess goes wrong — but the one number that settles it: how bright the
+  ink is. A picture with no transparency, which is every photograph, is never looked at; one that
+  is merely soft-edged is left alone; and ink bright enough to read against black is left alone
+  too. The coloured drawing in that same gallery keeps its black backdrop.
+
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
   request is made to Imgur anyway, so a failure here leaves the app no worse off than without
@@ -401,6 +475,64 @@ service being asked.
   comments from its profile, which Sync shows as a user with nothing to their name. Project
   Arctic Shift still serves what it recorded while those posts were public. Only a profile
   that comes back empty is filled in, and only its posts, comments, and overview tabs.
+- <a name="show-posts-hidden-from-a-profile"></a>**Show posts hidden from a profile** — Reddit lets an author keep a post off their own
+  profile while leaving it readable at its link, so a profile can be missing its most recent
+  entry with nothing to say so. A *Show hidden posts* chip on the profile fills those back in
+  from Project Arctic Shift, and each one is marked *hidden* on the line under its author.
+  Nothing is asked of the archive until the chip is tapped, so a profile with nothing hidden
+  costs it nothing. Only a listing sorted by New can be filled in, because the archive can
+  only be read newest first and Reddit's Top is ranked over the whole profile; on any other
+  sort the listing is left exactly as Reddit sent it and the chip says so. Where Reddit will
+  not list a profile at all, so that everything shown came out of the archive, choosing Top or
+  Hot is declined and says why rather than emptying the screen.
+- <a name="read-instagram-posts-in-sync"></a>**Read Instagram posts in Sync** — Opens an Instagram post as a thread, with its
+  caption, its picture, and its comments, read from a
+  [Kittygram](https://codeberg.org/irelephant/kittygram) instance you host yourself. The
+  author's handle stands in for the subreddit, and tapping it shows their other posts. It is
+  set up under Settings → Link handling, where *Instagram posts (Experimental)* sits among Sync's own switches
+  for which links it opens itself, and *Instagram mirror (Experimental)* below it takes the address of your
+  instance along with a username and password or a client certificate where it asks for one.
+  *Try it* asks the instance whether it is there and says what came back. Nothing is fetched
+  until an address is set, nothing is ever asked of Instagram or Meta directly — pictures come
+  through your own instance — and a mirrored post cannot be voted on or replied to, so sharing
+  or copying one hands out Instagram's own address rather than anything naming your server.
+  The address, the password, and the certificate are kept in a file of their own that Sync's
+  Backup cannot write out, so a restored copy says at the top of the settings which of them has
+  to be given again.
+  **Your instance needs `ALLOW_JSON=true`.** It is off by default, and without it the instance
+  serves its website but answers nothing this can read, so *Try it* is the thing to run before
+  anything else.
+  There are public Kittygram instances and this deliberately does not offer
+  them: a public one sees every post you open, which is most of what a front end exists to
+  avoid.
+- <a name="read-x-posts-in-sync"></a>**Read X posts in Sync** — Opens an X post as a thread, with its
+  words, its pictures or its video, and the replies under it, read from a
+  [Shitter](https://codeberg.org/shitter/shitter) instance you host yourself. The author's
+  handle stands in for the subreddit. A post has no title on X, so its first paragraph stands
+  as one and the rest is the body, which means nothing is ever said twice; the mentions,
+  hashtags, and addresses in it stay tappable and point at X rather than at your server. A post
+  the author carried on into a thread of their own is read as their answers to it, the
+  conversations underneath it keep the shape X gave them rather than being flattened, and a post
+  that quotes another shows what it quoted. Several pictures open as a gallery, a gif or a
+  picture in a reply is drawn where it stands rather than as a card naming your server, a poll
+  is drawn with its options and their shares the same way a Reddit poll is, and the likes are
+  counted with a heart rather than Reddit's arrows. A post the account has pinned to the top of
+  its page is badged on the feed the same way a pinned Reddit post is, and tapping an account
+  named in a post opens that account's own mirrored feed rather than leaving for a browser.
+  It is set up under Settings → Link handling, where *X posts (Experimental)* sits among Sync's own switches
+  for which links it opens itself, and *X mirror (Experimental)* below it takes the address of your instance
+  along with a username and password or a client certificate where it asks for one. *Try it*
+  asks the instance whether it is there and says what came back.
+  **An instance needs a real X account.** Shitter is a Nitter fork and X removed guest access
+  in 2024, so an instance can only read posts while signed in to one; X has been known to ban
+  accounts used this way, so do not use one you care about. Nothing is fetched until an address
+  is set, nothing is ever asked of X directly — pictures and video come through your own
+  instance — and a mirrored post cannot be voted on or replied to, so sharing or copying one
+  hands out the post's own address on X rather than anything naming your server. The address,
+  the password, and the certificate are kept in a file of their own that Sync's Backup cannot
+  write out, so a restored copy says at the top of the settings which of them has to be given
+  again. Where X refuses a post — a suspended account, or one that has been deleted — the
+  instance says which and so does this, rather than claiming nothing was there.
 - <a name="add-archive-links-to-menus"></a>**Add archive links to menus** — Adds Wayback Machine and archive.today options to the
   menu behind a post's overflow button and to the one behind a link, next to *Open in
   browser*, for reading a page since taken down or put behind a paywall. Nothing is
@@ -455,6 +587,23 @@ service being asked.
 
 #### Interface
 
+- <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** — Signing in to an account Sync already has
+  replaces it instead of adding a second copy.
+
+  Sync's account table has no constraint on the name and the login flow only ever *inserts*, so
+  signing in again leaves two identical rows. Both show up in the account switcher, and one of
+  them holds credentials the newer sign-in superseded — pick the wrong one later and you are
+  quietly back on the old ones.
+
+  That matters because signing in again is the **only** way to change what an account is
+  permitted to do: permissions are fixed when the account is authorised and never afterwards. So
+  this is also what makes *Add account*, used on an account you are already signed in to, a
+  working way to re-authorize, without removing the account first.
+
+  Your per-account settings are not involved either way. Sync never deletes them; they live in a
+  file named after the account and are picked straight back up when you sign in. What *does*
+  overwrite them is the **Start setup** button on the *Account added* sheet, which re-runs the
+  setup wizard — tap **Skip** and nothing is touched.
 - <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** — The bottom navigation bar carries four items — Posts,
   Actions, Explore and Inbox — and Sync offers a choice about one of them, *Show actions*, kept
   in Experimental and off by default. This replaces that with five rows under
@@ -528,6 +677,16 @@ service being asked.
     screen where a stray drag would be unwelcome.
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
+- <a name="report-a-sync-problem"></a>**Report a Sync problem** — Adds a way to report something
+  wrong with Sync, or with the patches, from where it went wrong. A post's menu, a comment's
+  menu, a subreddit's menu, and a row at the bottom of *Settings* each offer the handful of
+  things that commonly go wrong in that place, or a box to describe anything else. The answer
+  opens a prepared GitHub issue with the build, the device, and a link to what you were looking
+  at already filled in; a GitHub account is needed to post it, and the app says so before it
+  sends you there. Nothing about your account is ever included — not its name, not the client ID,
+  and not a PIN or the salt beside it. It can also be added to the floating button or the bottom
+  bar as an action of its own. *Show it in menus* turns the menu rows off and leaves the settings
+  row, so there is always a way back.
 
 #### Text
 
@@ -540,6 +699,16 @@ service being asked.
   it recognises the host, which is Reddit, Imgur and a couple besides. Any address in a
   post body is written as a link instead. An address already written as a link is left
   alone.
+- <a name="fix-a-superscript-holding-brackets"></a>**Fix a superscript holding brackets** — Sync's markdown reads a backslash escape correctly
+  everywhere except inside a superscript, where `^(\[2\])` comes out as `\2])`: the bracket
+  eaten, its backslash kept, and the superscript's own closing parenthesis left among the words.
+  Wikipedia's citation markers are written exactly that way and carry a link besides, so a post
+  quoting an article reads as though part of the sentence had been lost. The backslash is taken
+  off a bracket that sits inside a superscript, which is the one pair Sync draws correctly
+  without it, and the marker is then drawn as a small raised `[2]` as it should be. Every other
+  escape is left exactly as written: letting an asterisk out would ask for emphasis where the
+  writer asked for an asterisk.
+
 - <a name="show-polls"></a>**Show polls** — Reddit answers a poll post with the options, what each has been given,
   when voting closes, and which one you chose. Sync has never read any of it, so a poll arrives
   as a post with an empty body and is drawn as nothing at all. The options are written under the
@@ -707,7 +876,7 @@ service being asked.
      https://www.reddit.com/prefs/apps/ match exactly.
 5. Once patching is complete, install the app and set it up as usual.
 
-### Uploading pictures to Imgur
+### Uploading pictures
 
 Attaching a picture to a post or a comment uploads it to Imgur, and Sync identifies itself with
 a client ID shared by every copy of the app. That ID has long since spent its daily allowance —
@@ -715,14 +884,25 @@ Imgur answers an upload with `x-ratelimit-clientremaining: 0` — so the upload 
 says *Failed to upload image*. Everything else about Imgur, including viewing and opening links,
 is unaffected.
 
-Registering your own is free, takes a minute, and gives you the full allowance to yourself:
+**Making a picture post needs no key at all.** `Post a picture to Reddit` uploads it to Reddit,
+which hosts pictures itself, using the account you are already signed in with. The post ends up
+on `i.redd.it` exactly as one made in Reddit's own app does.
+
+**Putting a picture inside a comment or inside the body of a post needs no key either.** The
+same patch covers it. Reddit will hold an uploaded picture but does not publish it until
+something claims it, so there is no address to write into a comment; the comment is sent as rich
+text instead, which is how Reddit's own app does it. A subreddit can switch media in comments
+off, and where one has, Sync says so rather than failing silently.
+
+Imgur is still what the app falls back to where Reddit cannot be reached, and registering your
+own Imgur ID is free, takes a minute, and gives you the full allowance to yourself:
 
 1. Go to https://api.imgur.com/oauth2/addclient while signed in to Imgur.
 2. Pick any name, and choose **OAuth 2 authorization without a callback URL**.
 3. Copy the **Client ID** — fifteen hex characters, no secret needed.
 4. Put it in the `Imgur client ID` option of the `Spoof client` patch and repatch.
 
-Left alone, the option keeps Sync's own ID and uploading keeps failing. No working ID is shipped
+Left alone, the option keeps Sync's own ID, and the Imgur fallback keeps failing. No working ID is shipped
 in the bundle, for the same reason the Reddit one is not: a shared credential is scraped and
 revoked, and then it works for nobody.
 

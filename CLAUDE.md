@@ -264,6 +264,22 @@ java -jar morphe-desktop.jar patch -p patches/build/libs/patches-*.mpp \
 The options file carries the client id, so **keep it outside the repository** — scratch
 directory only, and never committed.
 
+**`--options-update` silently resets the clone's own options, and the build then replaces the
+real app.** Passing it to bring an options file up to date with a newer bundle rewrites
+`Clone Sync app`'s `packageName` back to `Default` and its `appName` to nothing. The run still
+succeeds and still says `Clone Sync app succeeded`, so there is nothing to notice — but what
+comes out is either the default `.morphe` clone or, where the clone patch is dropped altogether,
+**a build carrying the original package name**. Installing that over a device's real Sync
+replaces it, and `adb install` reports `Success` while the app you meant to update is untouched,
+which reads as the stale-install trap described above and is not.
+
+It has happened twice here: once leaving a stray `.morphe` package behind, once replacing the
+emulator's own `com.laurencedawson.reddit_sync`. **Check the package before installing anything**
+— `aapt2 dump packagename <apk>` is one line — and re-check the clone options after every
+`--options-update`. Note also that a clone built with `updateProviders` off cannot install beside
+the original at all: it fails as `INSTALL_FAILED_CONFLICTING_PROVIDER`, naming
+`RedditProvider`, because both packages would declare the same provider authority.
+
 Two things to check before handing the build over, both of which have been wrong here:
 
 - **The patch list.** `grep -c '^INFO: Applied'` and compare against what `list-patches` says is
@@ -338,6 +354,33 @@ Errors found the hard way, all of which compiled cleanly and failed at patch or 
   flags of every class it calls into before it injects anything, which turns this into a patch
   failure rather than a crash on a device. The same applies in reverse to app methods the
   extension calls: see the two accessors on `Lda/d;`, opened by that patch.
+- **A call's descriptor must be the one the extension declares, not the type of the register
+  being handed over.** `invoke-static` resolves by the exact descriptor, so
+  `perform(Landroidx/fragment/app/FragmentActivity; I)Z` reaches nothing where the extension
+  declares `perform(Landroid/app/Activity; I)Z` — and **nothing catches it**: the Kotlin
+  compiles, the extension compiles, the smali assembles, the patch applies and reports
+  `Applied`, and the class verifies. It throws `NoSuchMethodError` the first time the
+  instruction is reached, which is on a device, and a `NoSuchMethodError` is an `Error` that
+  walks straight through the app's own `catch (Exception)` — so nothing is logged either.
+
+  It shipped exactly once, and it was expensive because of *where* it sat: the hook is the
+  first instruction of `ActionsBottomSheetFragment.w4`, which is the one method **every** action
+  in the app goes through. So the floating button's actions, the navigation bar's actions and
+  Sync's own all stopped doing anything at once, while the bar's real destinations — Posts and
+  Inbox, which go through `Lhc/a;->b` — went on working, which reads as the patch having broken
+  some buttons rather than one call having broken all of them.
+
+  `patches/util/Extension.kt` turns this into a patch failure naming both descriptors;
+  `requireExtensionMethods(...)` at the top of an `execute` block is the whole cost. Note the
+  temptation it removes: the register being passed genuinely *is* a `FragmentActivity`, and the
+  fingerprint matching Sync's method genuinely does have to say so, so the two descriptors sit
+  a few lines apart and look as though they should agree.
+
+  `test/check_extension_calls.py <patched.apk>` is the sweep for the whole bundle, and is worth
+  a run after adding any injected call: it resolves every call the dex makes into
+  `app.morphe.extension.*` against what is declared there. It found this one among 4,109 and
+  reports eleven standing false positives — `Enum.clone()`, from the compiler's own `values()`.
+
 - **An injected call cannot go into a method that takes an array.** What assembles inline smali
   builds a method around the instruction out of the target method's own parameters, and does not
   read an array among them. It fails as `NoSuchElementException: Collection is empty` from
@@ -445,6 +488,33 @@ with its rows already loaded. A screen that does not hold the rows in question i
 `y(key)` is `findPreference` and `Preference.q0(boolean)` is `setEnabled`; `SettingsRows` fades
 whatever is turned off, since Sync colours every row's words as it draws them whatever state the
 row is in.
+
+**Where a setting lives decides whether it travels, and both answers are sometimes right for
+one feature.** The Instagram mirror is the worked example: the address, the password and the
+client certificate are in `sync_up_servers`, which Sync has never heard of, while the switches
+saying a password or a certificate is *needed* are `SyncCheckBoxPreference`s in Sync's own XML
+and so travel. That is deliberate rather than an oversight — a restored copy that already knows
+to ask for a password leaves only the password to fill in — but it is exactly what makes a
+restored copy look broken, so each missing secret raises a `SettingsAlert` naming it. Check the
+written backup rather than reasoning about it: it should hold the booleans and none of the
+secrets.
+
+**A backup restores by key, so moving a row between screens costs nothing and renaming one
+costs everything.** `PreferencesBackupFragment.i4()` reads `SharedPreferences.getAll()`, not the
+preference tree, so *Show it in menus* moving from the main screen to *Everything else* left
+every backup ever made working. What would break a restore is a key whose **type** changed,
+since `getBoolean` on what is now a string throws. Checked across every `sync_up_*` key this
+bundle has ever declared, back to v1.6.0: all six that existed then are still the same kind of
+row. A v1.6.0-era backup was restored onto the current build and every screen this bundle
+touches was opened afterwards — no crash, and the keys it did not carry kept their current
+values, since a restore merges rather than replaces.
+
+**Two gates on one feature is one too many.** The mirror is on when a switch says so *and* an
+address is set, and a reader who typed in the address of a server they run and did not notice a
+switch elsewhere would have got nothing — which is indistinguishable from a broken feature. So
+setting a first address turns the switch on, and a copy set up before the switch existed adopts
+what the address already said. Both happen exactly once, so a switch deliberately turned off is
+not turned back on by correcting a port.
 
 **Sync's Backup writes out the per-account settings file, so anything kept there travels in
 it.** The file is handed to whoever is helping and copied between devices, so nothing of ours
@@ -764,6 +834,514 @@ Glide is `Lcom/bumptech/glide/b;` — the package survives, the members do not. 
 count: throwing every picture away because somebody changed whether an address is handed out when
 sharing would cost a reader everything they have for nothing.
 
+**Reddit holds an uploaded picture rather than publishing it.** `api/media/asset.json` hands
+back a lease — `args.action` naming an S3 bucket with no scheme, `args.fields` to send back
+verbatim and in order, and `asset.asset_id` — and a multipart POST of those fields plus the file
+answers **201**. The key and the asset id are the same string. What is *not* true is that the
+picture is then available: `i.redd.it/<asset_id>.<ext>` is the shape a finished post really does
+carry, and measured straight after an upload from the app it answers **404**, with
+`preview.redd.it` answering 403, and goes on doing so however long one waits. The object is
+`acl: private` until a submission claims it.
+
+So an upload is only worth anything where something claims it in the same breath, and there are
+two such things. **A picture post** is `api/submit` with `kind=image` and the S3 address, which
+is what `SubmitPicturePatch` rewrites Sync's `kind=link` into. **A picture in a comment or a
+body** is sent as `richtext_json` rather than as `text`: the markdown is rewritten so the
+upload's address becomes `![img](<asset id>)`, handed to `api/convert_rte_body_format` with
+`output_mode=rtjson`, and the `output` it answers is sent. That is `InsertPicturePatch`.
+
+**A picture must stand on its own line, and this one silently eats the reader's words.** Reddit's
+converter treats a picture as a block, so `Third try:![img](id)` converted to a document holding
+the picture and *nothing else* — measured, and the comment would have gone out with the words
+missing. A blank line either side keeps them.
+
+**A subreddit can refuse media in comments**, as `META_MEDIA_TYPE_NOT_ALLOWED` — "This submission
+contains media types that aren't allowed in this subreddit" — which says nothing to a reader who
+put a picture in a comment, so it is reworded. Reddit also answers the comment itself with
+`_Processing img <id>…_` in the body until the picture is ready; that is Reddit's own placeholder
+and resolves on its own.
+
+**Reddit answers a rich text comment in a different shape.** One sent as `text` comes back
+wrapped — `{"json":{"errors":[],"data":{"things":[…]}}}` — and one sent as `richtext_json` comes
+back as the bare comment object. `OAuthCommentRequest` (`Ly8/e;`, which serves both `api/comment`
+and `api/editusertext`) decides a comment failed by `StringUtils.contains(answer, "\"errors\": []")`
+— **the literal string, with the space** — and reads the comment out of
+`json.data.things[0].data`. So the bare form reads as a failure and the comment appears not to
+have posted although it has. It is wrapped back up, with that string written exactly as Sync
+looks for it.
+
+**An image submission does not answer with the post.** Sync reads `json.data.id` and raises a
+parse error without it; Reddit answers `kind=image` with `json.data.websocket_url` instead,
+because the picture has to be processed first. The socket sends
+`{"type":"success","payload":{"redirect":"…/comments/<id>/…"}}` within a few seconds — measured
+at about six — and the answer is rewritten into the shape Sync reads. Cancelling the socket after
+it has said its piece raises `SocketException: Socket is closed` through `onFailure`, which is
+noise rather than a failure. okhttp's `WebSocketListener` can be subclassed safely as long as
+only the `String` form of `onMessage` is overridden: the binary one is declared in terms of a
+class okio is in the app under another name for.
+
+**Both uploads go through one method.**
+`UploadManager.a(Context, Uri, Response$Listener, Response$ErrorListener)` (`Lu8/d;->a`) is the
+single entry point, used by `SubmitFragment` for a picture post and by
+`UploadImageDialogFragment` for an address written into some text. Nothing at that method says
+which, and nothing needs to: both are answered, and which correction applies is decided later by
+what the request carries. The dialog inserts `[<the address>](<the address>)` — the address as
+both the label and the target — so anything matching an uploaded address has to tolerate that
+shape as well as a bare one.
+
+**An account is stored in the database, its settings are not, and only one of the two is
+replaced on a second sign-in.** `tbl_accounts(account_id integer primary key, account_name text,
+account_subs, account_mods, account_multis, account_refresh_token)` is reached through
+`RedditProvider.S`. The login sheet `Lw8/c;->F4()V` is the only thing that writes one: it builds
+a `ContentValues` of `account_name` and `account_refresh_token`, **inserts** it, then calls
+`AccountSingleton.l(name, token, true)` (`Lcom/laurencedawson/reddit_sync/singleton/a;`) to make
+it the session, and `t7/z.k(name)` to point the per-account settings file at it.
+
+Nothing about `account_name` is unique, so signing in to an account that is already there adds a
+**second row** — measured on a device: two identical names in the account switcher, carrying
+different refresh tokens. `replaceAccountPatch` takes the old row out in front of the insert,
+which turns it into a replacement; the registers are read off the insert instruction itself, so
+no obfuscated field name is written down and no register has to be borrowed.
+
+`RedditProvider.delete` on that uri runs
+`DELETE FROM tbl_accounts WHERE UPPER(account_name)=UPPER('<the selection>')` — the name goes
+into the SQL as text, so anything of ours passing one checks it first — and it answers with a
+**fixed value rather than a count**, since it goes through `execSQL`. A diagnostic reporting
+"took out 0" there is reporting nothing.
+
+**Sync never deletes a per-account settings file.** There is no `deleteSharedPreferences` and no
+file deletion anywhere in the app. Measured by writing a marker into the file, removing the
+account, and signing back in: the marker survived. So logging out does not lose a reader's
+settings, and the backup/restore people reach for is not needed. **What overwrites them is the
+*Start setup* button** on the *Account added* sheet — the highlighted, "(recommended)" one, which
+re-runs the onboarding wizard and writes its own answers over header type, navigation style and
+post view type. *Skip* touches nothing.
+
+**Sync asks for no `modself` or `modmail` scope.** The authorize URL names
+`identity,edit,flair,history,modcontributors,modconfig,modflair,modlog,modposts,modwiki,
+mysubreddits,privatemessages,read,report,save,submit,subscribe,vote,wikiedit,wikiread,account`.
+So accepting a moderator invite answers **403** — measured — and new modmail
+(`api/mod/conversations`) would too. Anything of ours needing either has to patch that string and
+have the reader sign in again; legacy modmail under `privatemessages`, which is what Sync already
+reads, is the only part that works as shipped.
+
+**Google Lens cannot be reached with an address, and `lens.google` is the trap.** Sync's image
+search button asks a retired endpoint; `fixImageSearchPatch` sends it to
+`lens.google.com/uploadbyurl?url=`, which answers a 303 on to the real results — in a browser.
+Making it open Google's own Lens instead looks like a one-line change, because the host the
+Google app lists under *Open by default* is **`lens.google`**, with no `.com`. It is not.
+
+Two measurements. The Google app auto-verifies `lens.google` for the literal paths `/aboutlens`
+and `/trylens` **only**, so `/uploadbyurl` matches no filter however the intent is built — naming
+the package merely turns it into an `ActivityNotFoundException`. And on a device, both of those
+paths opened a browser anyway, following a 301 to `search.google/ways-to-search/lens/`, a page
+*about* Lens carrying no result. So `lens.google` must never be handed to a browser, and handing
+it to the app gains nothing. A patch doing this was written, shipped to a device, and dropped.
+
+**Lens is only ever entered with a picture, and only through the share sheet's own door.** Two
+of the three ways in are dead ends, and both look plausible enough to be tried again:
+
+- `com.google.android.apps.photos.SEARCH_IMAGE` over `image/jpeg|png|heic` is declared by the
+  Google app and reads like the obvious answer. It is not. The app **accepts the intent, returns
+  cleanly, shows nothing and leaves no task behind** — measured on a device across png, jpg and
+  jpeg, with the picture offered as a data uri, as `EXTRA_STREAM` and as `ClipData`, so the
+  payload was never the question. It is named for Photos and appears to be honoured only for
+  Google's own callers.
+- An address reaches nothing at all; see the note above.
+
+What works is an ordinary **`ACTION_SEND`** of the picture — what the share sheet offers, where it
+reads as *Search image*. `NativeLens` sends exactly what the sheet sends: the picture as
+`EXTRA_STREAM` and the same uri as `ClipData`, which is what carries the read grant across.
+Measured: `LensShareEntryPointActivity` starts and goes on to start `LensActivity` itself, which
+the `SEARCH_IMAGE` route never did.
+
+**The Google app has more than one share handler for a picture** — Lens, and *Save to Google* —
+so naming the package alone leaves the reader choosing between them. The Lens one is picked out
+by having `lens` in its class name, **discovered at runtime and never written down**: Google can
+rename the class freely, and what would have to change to break it is Lens moving out of a
+package called `lens`, which falls back to the browser rather than failing.
+
+Three things about getting the picture there, none of which needed a manifest change:
+
+- **The app's own `FileProvider` publishes `external-cache-path`**, so anything written into
+  `getExternalCacheDir()` can be handed over as a content uri with a read grant.
+- **`FileProvider.getUriForFile` cannot be called.** Sync declares the provider and never calls
+  the helper, so R8 stripped the static: reaching for it throws `NoSuchMethodError` at runtime,
+  after the picture has already been fetched. The uri is built by hand instead.
+- **`provider_paths.xml` gives two roots the same name**, `external_files` — one
+  `external-cache-path` and one `external-path` — so which root that name resolves to depends on
+  load order. Rather than reason about it, each candidate uri is opened through the resolver
+  before being offered; the external-storage form is the one that answers.
+
+No `<queries>` entry of ours is needed: Sync already declares one for `VIEW` over `https`, which
+the Google app matches many times over, so it is visible for both querying and starting. Lint
+asks for one anyway, and that warning is suppressed where it is raised. Whether Lens is there at
+all is asked **before** the fetch, so a reader without it waits for the browser rather than for a
+download they will not use. The browser route stays as the fallback for a gif, a webp, an address
+with no ending, or a device with no Lens.
+
+### What asks about Sync Ultra, and what must not be answered
+
+`Luc/b;->j()` — whether the copy is paid for — is asked at **43 call sites**, and
+`unlockUltraPatch` answers 7 of them. The rest were traced; what follows is why each is left, so
+the sweep does not have to be done again.
+
+**One of them closes the settings screen, and answering it would be a brick.** `Lpa/o1;->C3`
+holds `if (t7.d0.d()) if (uc.b.j()) if (the account is not a ".AO-" one) getActivity().finish()`
+— an anti-tamper check that shuts Settings on anyone who looks subscribed without being the
+developer. It is inert only because `d0.d()` is off for everyone. **Never answer `uc.b.j()`
+blanket-wise**, and never add a class/method pair to `unlockUltraPatch` without reading what the
+answer is used for: this one would take the settings screen away the moment that flag was
+flipped.
+
+**Diagnostics must keep telling the truth.** `EditorView.onInfoClicked` builds the *Device
+information* block a reader pastes into a bug report, where `uc.b.j()` is printed as
+`Ultra user: `. Answering it would make every bug report filed from a patched copy claim a
+subscription.
+
+**Already covered elsewhere, so not this patch's to answer**: `Lt7/h;->f` (whether the translate
+quick action is offered) and `PostMoreBottomSheetFragment.o2` (the `mTranslate` row on a post)
+are both handled by `translatePatch`, which replaces Sync's translating rather than unlocking it.
+
+**Storing a thing and drawing it are two different gates, and the second is easy to miss.**
+`Ld8/z;->r(String)` — *does this user have a paint?* — is what `Lq8/e;` asks before it lays the
+colour over a name, and it carries the same three questions. Unlocking only the menu entry
+therefore gives a reader a colour picker that says *Painted!* and changes nothing, which is how
+it was reported. `Ld8/z;->m(String)`, which hands back the colour, is not gated at all, so `r`
+is the whole of it. **That one also punishes the wrong answer**: where the flag answers yes and
+the token is not a developer's, it calls `clear()` on the paint map before returning, so every
+colour the reader has chosen is thrown away. Anything else that is stored locally wants the same
+check — find who *reads* it, not only who writes it.
+
+**Two on the tag manager must never be answered.** `Ld8/m;->r()` and `->s()` look like gates and
+are not: they choose *which key* tags are stored under, `###USER_TAG_ULTRA###`/`user_tags_ultra`
+against `###USER_TAG###`/`user_tags`. Answering them moves the store and orphans every tag the
+reader already has.
+
+**Correctly left gated** because they need servers that no longer answer: `UltraGrabPaintsJob.m`,
+`UltraGrabTagsJob.m`, the cloud halves of the tag and paint managers (`Ld8/m;->y`, `->G`, `->m`,
+and `Ld8/z;->u`, `->B`), `Lja/e;` and `Lka/e;`
+(the manage sheets), and `Lpa/q;` (cloud backup). What `Lt9/s;->A4` unlocks is the
+**`Paint user`** entry in a comment's menu, which `Ld8/z;` writes into the per-account settings
+under `user_paint_ultra` and so works on the device; `Tag user` beside it was never gated at
+all, being added unconditionally a few instructions earlier with only its wording turning on
+whether a tag is already set.
+
+**Painting is offered in two places, and the second was written up here as a cloud feature by
+mistake.** `ProfileChipGroup.y` is the paint chip on a profile's own toolbar, and it carries the
+same three questions in the same order as the other two sites — so it is unlocked the same way,
+and was shipped hidden until v1.17.0-dev.4 while the comment menu's entry worked. What sits
+behind it is local: `onPaintClicked` calls `Ld8/z;->F(Context, String)`, which asks `t7.d0.d()`
+and, where it is off, jumps straight past its own `.AO-` token check to the colour picker. The
+tell on a device is a profile offering **Tag user** and nothing to paint with, while a comment by
+the same account offers both.
+
+**The third question is a purchase token, and answering it yes is what hid two features for
+four months.** The shape at the two sites kept back from everyone is
+`if (uc.b.j()) if (t7.d0.d()) if (containsIgnoreCase(<the stored token>, ".AO-"))`, and the
+string handed to that last call is **not** an account name: `u7.g.h()` builds a key out of
+`android_id`, `_sync_purchase_token` and the package, hashed twice, and `t7.z.c().getString` of
+it is Sync's record of a Google Play purchase. So the flag does not gate the feature — it
+**arms** a tamper check, and `if-eqz` on a flag that is off for everyone jumps straight to the
+branch that turns the feature on. That is how a real subscriber gets it.
+
+Answering the flag *yes* therefore routes into `isEmpty(the token)`, which a patched copy always
+fails, and lands on the branch that leaves the feature off — so `Select text from images` and
+`Paint user` were invisible in every release from v1.7.0 to v1.17.0, while the patch applied
+cleanly and reported success. **Answer `uc.b.j()` yes and `t7.d0.d()` no**, and leave the token
+check alone: it is then unreachable, and pinning the flag keeps it unreachable even if Sync ever
+turns the flag on.
+
+Resolve the branch targets by **code offset** before believing any of this. Read by eye, the
+three `if`s look like three locks in series; the offsets say two of the four branches land on the
+*enabled* move and two on the *disabled* one, and which is which is not guessable from the
+source order. `Lcom/laurencedawson/reddit_sync/ui/fragments/ImageViewerFragment;->o2` is the
+worked example: `if-eqz` at `0x246` jumps to `0x264`, one instruction past the `move v3, v2` that
+turns the chip off.
+
+**Developer-only paths**, which lead nowhere for anyone else: `BaseActivity.onCreate`,
+`Lpa/i0;->C3` (the *Ultra status* row on Developer options), and `Lpa/u0;->C3` (credits).
+`Lpa/l1;` is the Sync Ultra screen itself, which `ultraSettingsPatch` hides outright.
+
+**A row was shipped hidden with nothing to reveal it.** The `Extended privacy` category in
+`res/xml/cat_analytics.xml`, holding `ultra_default_to_logged_out` (*Log out on exit*), carries
+`app:isPreferenceVisible="false"` that no code ever undoes, so the switch could not be reached by
+anyone while `HomeActivity.l0` read the setting behind it. `ultraSettingsPatch` now reveals that
+category. **`preview_sites` (*Incognito Mode*) in `cat_ultra.xml` looks like the same case and is
+not**: its key is read by nothing whatever in the app, so revealing it would offer a switch that
+cannot do anything.
+
+**A website preview card is one `ReplacementSpan` built with a width, and the height follows.**
+`Lnc/d;->e` is the `<a>` handler in the SAX parse; where `wc.q.a(url)` says the address is worth
+previewing it builds `Lnb/h;(url, width, number)` — the width being `Lnc/a;->e`, the room the
+paragraph has — and the card works its height out as `width × e()/l()`, which is 350/600
+ordinarily and 600/1200 for a `github.com` address, the one host it draws in a wider shape. Note
+the cap of **five previews per body**, counted over the `nb.h` spans already in the list. The
+third argument is `gathered.size() + 1` — the card's own 1-based place in that same list, which
+the layout then walks in order, so two cards whose numbers run on are two cards side by side in
+the walk. That is the only thing that says which of a row of pictures is the first.
+
+**Scaling the width was the first answer and is the wrong one.** A narrower card is a smaller
+card in both directions, and what a reader with a few links wants turned down is the *height*:
+the column the words sit in is not the thing in the way. The whole of the geometry is in two
+methods, so each part of it is answered where it is settled — the width is the one `int` the
+constructor takes, the height is the field it works out from that width and keeps, and the
+drawing is one method that is stood in for whole. `websitePreviewsPatch` holds all three, and
+`WebsitePreviews` draws the two row shapes and the picture on its own.
+
+**`getSize`'s static is the room *above* the card, not beneath it.** It writes
+`ascent = -(height + G)` with `descent = 0`, so the line reaches that far above the baseline and
+no distance at all below it, and `draw` then translates to `bottom - height` — which puts `G`, a
+flat 12dp, between the card and whatever is above. Answering it to nothing for the smallest shape
+read as a gap being removed from under a picture and was in fact the padding over the row of
+them, which on a device sat hard against the last line of the words. Nothing is hooked there any
+more.
+
+**A row of pictures wraps, because what separates them is a space.** The smallest shape writes
+one line break in front of the first picture and an ordinary space between the rest, and a space
+is where the line breaker is allowed to break — so a column too narrow for the row simply carries
+it onto a second line, with every picture still inside the bubble. Measured on a four-link post
+at three widths: four on one line at 1080px, two and two at `wm size 420x1100` with
+`wm density 320`, and one per line at `wm density 560`, which leaves a column of about 280px
+against a picture of 217px. Shrinking the display is the way to test this, since a deeply nested
+comment is the only thing that produces such a column naturally and is awkward to find on demand.
+The one case that would overflow is a column narrower than a single picture, which at 56dp cannot
+happen anywhere in Sync.
+
+**The card draws its own icon where it has no picture, and the smaller shapes must too.** It
+keeps two, built and tinted in the constructor — `outline_link_24` while there is still something
+to wait for, and `file_image_remove_outline` once Glide has failed — and centres one of them at
+36dp over the panel, choosing between them on its single `iget-boolean`. They are the only
+`Drawable`s `draw` reads besides the picture itself, which is how the patch finds them; the
+branch falls through to the first of the two, so that is the one shown while the flag is false. A
+shape of ours drawing a bare panel instead reads as the patches having broken something, which is
+how it was reported.
+
+**Sync's own picture row is what the rows are modelled on, and it cannot be borrowed.** `Lnb/d;`
+is the span Sync draws for a link straight to a picture — a 56dp thumbnail with the left corners
+rounded, the address beside it, a bubble behind the line — which is exactly the shape issue #64
+asked for. Its size is settled in two places, one of them the Glide request `Loc/c;->o` makes for
+it (`override(56dp, 56dp)`, `CenterCrop`, `RoundedCorners(12,0,0,12)`), so bending it to a second
+size would bend Sync's own picture rows with it. The card's own drawing is stood in for instead,
+since the card is only ever built for a website preview.
+
+**Everything the drawing needs is handed over from smali, not read by reflection.** The card's
+fields are private and named by the minifier, so the patch finds each by what the card does with
+it — the picture is the only `Drawable` it is *handed*, the height is the `iput` after the one
+`float-to-int`, the card's colour is the field read just before the first `Paint.setColor`, the
+text colour is the field written from `getCurrentTextColor`, and the two stand-in icons are the
+only other `Drawable`s the drawing reads — and injects an `iget` per field in front of the call. `draw`'s nine arguments are contiguous, so they go as one
+`invoke-static/range { p1 .. p9 }`.
+
+**`this` is not an object yet at index 0 of a constructor.** Handing `p0` to an extension method
+declared as taking `Ljava/lang/Object;` there is a class that will not verify —
+`register v4 has type Uninitialized This Reference: nb.h but expected Reference
+java.lang.Object` — and it takes the app down the first time a body holding a link is drawn, with
+nothing said at patch time. Inject after the superclass constructor instead; nothing can branch
+over index 1 either, since the instruction in front of it is that call.
+
+**The parse writes a line break in front of everything it lays out, and it is one instruction.**
+`Lnc/d;->c()` finishes by walking the `Lnc/b;` list — preview cards, Sync's own picture rows, its
+icons — appending `"\n"` and then the object-replacement character with the span over it. So a
+preview meant to read as part of the paragraph is a column down the left of it until that break
+is answered, and it must be answered **per thing laid out** rather than wholesale, because every
+one of Sync's own spans in that same list wants its own line. What the loop is holding is cast a
+few instructions earlier, so the class of the thing being laid out is to hand.
+
+**A value a reader has stored outlives the build that wrote it.** The shapes are read by name,
+and a value left behind by a shelved way of doing this — the percentages the first go offered —
+read as "not a card" and drew a picture the height of the whole card. Anything unrecognised is
+Sync's own card.
+
+Everything about that class is the minifier's — single-letter fields and methods, and the width
+is an ordinary `int` — so `github.com` is the only thing to fingerprint on, narrowed by the class
+extending `ReplacementSpan` so that it is the card being asked and not something else that
+mentions the host.
+
+**A `LineHeightSpan` must say a floor, not a subtraction, and `setText` is why.**
+`TextView.setText` hands a `Spanned` to `TextUtils.stringOrSpannedString`, which wraps it in a
+`SpannedString` of its own — so the text read back afterwards is never the object that was handed
+over, and a guard asking "have I already given *this* text room" can never match. A span that
+subtracts from `metrics.ascent` is then laid over the same words again on every bind, and each
+one subtracts again: a post body carrying four reference markers came out with gaps between its
+lines several times the height of the text, growing every time the row was reused. Ask for a
+floor instead — `metrics.ascent = min(metrics.ascent, wanted)` — so saying it twice says what
+saying it once said, and ask the *text* whether it already carries the span rather than keeping a
+note beside the view, since the wrap copies the spans across.
+
+**`getLayout()` answers at that moment and what it answers is wrong.** Asked, from inside a
+`post()` on the view, which line each of a post body's three reference markers sat on, it said
+the first for all three — so a span meant for one line was laid across the whole paragraph. What
+is certainly on the line with nothing above it is what the text *opens with*, so `start == 0` is
+the question to ask.
+
+**Turning on a setting nobody could reach before is how a patch's own bug surfaces.** This one
+shipped in v1.17.0-dev.5 and was reported on issue #64 as `Show website previews` misbehaving
+when a comment thread is collapsed and opened. It is not the previews: a preview marks each link
+with a superscript number, which is the first time a *post body* carries one, and collapsing a
+thread is simply what binds the row again. **The control build settles it** — every patch but
+`Make room for a superscript`, same post, same settings — and the body there is drawn tight and
+correct. Measure the line bands rather than diffing the screenshots: the fix shifts everything
+down by a few pixels, so a pixel diff says 20% differ either way, while the gaps between text
+lines read `16, 15, 8, 7, 50, …` for the control, `106, 150, 196` for the broken build, and the
+control's own numbers again once it is fixed.
+
+### The settings search reaches twenty-five screens, and rows on any other cannot be found
+
+**Searching the settings is not a search of the settings.** `Lpa/o1;` is the fragment that holds
+it, and `C3` names **exactly twenty-five** screens as it is built, handing each to
+`O3(xmlId, ArrayList)` — which loads that screen's XML, reads every row into a list of its own,
+and takes the row off again. `S3(query)` then calls `L3(query, screenName, list, icon, screen,
+dark)` once per list on every keystroke, matching `title.toLowerCase().contains(query)` and
+**skipping anything with no title or no key**. A tapped result goes to
+`PreferencesActivity.M0(screen, key)`, where `screen` is the integer a row leading there carries
+— which is why a screen of ours can be navigated to at all.
+
+The twenty-five, read off `C3` and resolved: `cat_ultra` (only when the copy is paid for),
+`cat_general`, `cat_experimental`, `cat_animations`, `cat_tablet`, `cat_monet_advanced`, the six
+`cat_post_*_view`, `cat_comment_view_customization`, `cat_awards`, `cat_posts`, `cat_comments`,
+`cat_messaging`, `cat_images`, `cat_links`, `cat_history`, `cat_data`, `cat_filters`,
+`cat_backup`, `cat_security`, and `cat_dark`. **`cat_other`, `cat_analytics`, `cat_root` and
+`cat_developer` are not among them**, and neither is any screen this bundle writes — so the
+client credentials, *Log out on exit*, the translation screen, both mirror screens and all five
+redirect screens were unfindable, which reads exactly like a setting that was never added.
+`settingsSearchPatch` names each of those screens once more in both places; `GatheredSettings.searchOn`
+is how a patch asks for it, and every id is looked up by name on the device because a resource this
+bundle adds has no id to compile against.
+
+**`O3` only descends one level.** It walks the screen's top-level children and, for each
+`PreferenceCategory`, that category's children — and no further. A row nested deeper is indexed
+by nothing, so a sub-category is a row nobody can search for.
+
+**Answer the `ultra_` filter per key, never as a blanket.** `N3` drops every key beginning
+`ultra_` unless the copy is paid for, and `ultra_disabled*` always. Answering it wholesale was
+tried and reverted: searching `cloud` then offered *Cloud backup now*, *Restore from cloud
+backup* and *Remove cloud backup*, three rows taken out of the screen on purpose because the
+servers are gone. What is answered instead is a named key at a time, generated from what each
+patch declared it `unlocks`.
+
+**And `N3` is handed a null key.** A `PreferenceCategory` carries none, so Sync's own
+`StringUtils.startsWith` tolerating null is load bearing: an injected `key.equals("...")` threw
+`NullPointerException` on the first category of the first screen indexed and **took the app down
+the moment the search was opened**. Ask the constant, not the key.
+
+**Three ways a device sweep of the search lies, all of which cost a round here.** The query is
+echoed into the field, so grepping the dump for the title finds the *field* whenever the query
+is the title — every "found" in the first two sweeps was that. `adb shell input text` is run
+through the device's shell, so a query holding `'`, `(` or `)` is mangled and the search comes
+back empty, which reads as a missing row. And the match is `contains`, so a query that is not
+literally a substring of the title finds nothing — "media in comments" does not match *Show
+media in a comment where it sits*. Read result rows below the search field, skip the `EditText`,
+and build each query out of the title itself.
+
+**A row offered for a setting of Sync's own must not write a default, or upgrading changes
+behaviour.** `Show website previews` is the worked example. `ultra_website_previews` is Sync's
+own key, declared in `cat_ultra.xml` with **`android:defaultValue="true"`** — but that screen is
+hidden outright, so on an ordinary device the key is never written, and
+`UltraFeatures.websitePreviewFor` reads it with a default of **false**. Previews are therefore
+off unless something wrote the key.
+
+Offering the switch somewhere reachable is what issue #64 asked for, and the trap is that a row
+carrying `android:defaultValue` would be written by `setDefaultValues` the first time its screen
+is inflated — turning previews **on** for everybody who upgrades, which is a behaviour change
+nobody asked for and which looks exactly like the bug being reported. The row this bundle adds
+therefore declares **no default at all**, so it draws what is stored and writes nothing.
+
+Measured rather than reasoned: the key was absent before, the row was drawn on two screens, and
+the key was still absent afterwards. The read in `websitePreviewFor` is byte-identical to
+v1.16.0's, so an upgrade from 1.16.0 to 1.17.0 changes nothing about when a preview is drawn.
+
+**And it belongs on `cat_links` under `Link styles`, not among the comment settings.** It first
+went on `cat_comments`, which says the setting is about comments — and it is not: a post's own
+body draws a card under every link in it just the same, measured on a post carrying six of them.
+`Link styles` already holds Sync's `Expanded comment links` and `Expanded selftext links`, which
+is this question asked about each of the two places, so the switch reads as the pair's
+companion. Verified both ways on ordinary Reddit comments rather than on a mirrored post: cards
+drawn with it on, none with it off, same thread and same links.
+
+### Moderator features: measured, and deliberately not built
+
+A patch adding the six moderator scopes was written, tried on a device and then **taken out
+again**, because each thing it would unlock turned out to need work of its own well beyond the
+scope. None of that is lost: what follows is everything that was established, so starting again
+costs reading rather than measuring.
+
+**Reddit grants thirty scopes and Sync asks for twenty-one.** `reddit.com/api/v1/scopes` is the
+authoritative list, and it answers a browser-like or `Dalvik/2.1.0` User-Agent while refusing an
+unadorned curl with 403. The nine Sync never asks for are `announcements`, `creddits`,
+`livemanage`, `modmail`, `modnote`, `modothers`, `modself`, `modtraffic`, and `structuredstyles`.
+Check any name against it before adding one: an unknown scope is refused on the authorize page,
+which costs a reader their sign-in rather than a patch its fingerprint.
+
+The list is one `const-string` in `Lw8/b;->d(Landroid/content/Context;)Ljava/lang/String;` —
+`OAuthLoginHelper`, which holds two `(Context)String` methods, so the right one is found by the
+scope list itself rather than by shape. It has to be **read off the app and added to** rather
+than written down, since it is version dependent and the whole of it cannot be matched as a
+fingerprint string anyway. A build adding scopes was confirmed on a device: every name appeared
+on the authorize page, and the token exchange completed with the app working afterwards.
+
+**Any scope change costs the reader a sign-out and sign-in**, because what an account has
+permitted is settled when it is authorised and never revisited. That is the whole reason this
+is expensive, and why adding scopes one feature at a time is worse than adding them together.
+
+**Sync's Mod inbox is two rows that are not always there.** The Messages filter sheet is
+`Lt9/w0;->A4()`, which counts to **8** where `Ld8/c;->e()` is true and to **6** where it is not,
+handing each number to `Ld7/d;->n(I)` for its words: 0 `All`, 1 `Unread`, 2 `DMs`, 3 `Sent`,
+4 `Comment replies`, 5 `Post replies`, 6 `Mentions`, 7 `Mod`, 8 `Mod unread`. So the two Mod rows
+exist only for an account the app believes moderates something, and their absence reads exactly
+like a build that dropped them.
+
+`e()` is the size of the list `Ld8/c;` holds, loaded in its constructor from `user_moderated` in
+the per-account settings file and written in exactly one place, `Ld8/c;->a(Lgb/q;)V`, whose only
+caller is `CheckSubredditsJob`. That job runs on a launch and **overwrites whatever is there**,
+so a value written into the file by hand is gone within half a minute.
+
+**Sync never asks Reddit which subreddits the account moderates.** `La9/d;` requests
+`subreddits/mine/subscriber?limit=100` and builds three lists out of that one listing — `Lo8/i;`
+field `b` from `display_name`, `c` from `user_has_favorited` and **`d` from `user_is_moderator`**
+— and `d` is the one handed to `Ld8/c;->a()`. `subreddits/mine/moderator` appears nowhere in the
+app. So **moderating a subreddit is invisible to Sync until the account also subscribes to it**,
+because the flag is only ever read off a subscription.
+
+Measured end to end on a subreddit the account genuinely moderates but had not joined: the job
+reported `Worker result SUCCESS` and wrote an empty set; joining through the app answered
+`/api/subscribe` with `{}`; the next launch wrote the subreddit into `user_moderated` and put
+`Mod` and `Mod unread` on the sheet. **An empty set after a successful run therefore says nothing
+about whether the account moderates anything** — check what it is subscribed to first.
+
+**Legacy modmail is empty where new modmail is not, so the `Mod` row is not the inbox it looks
+like.** With the account moderating and subscribed, `Mod` asked `/message/moderator.json` and was
+answered with **122 characters** — the empty listing — for a subreddit whose new modmail held a
+conversation. Sync reads only the legacy endpoint, here and in `ModMessageJobService`, whose
+`Ly8/h0;` is named `OAuthNewModMailRequest.java` but requests
+`message/moderator/unread.json?mark=false` into `tbl_mod_mail` and raises a notification rather
+than filling a screen. That job is gated by `Lz7/b;->h(Context)Z` on being signed in, on
+`Ld8/c;->e()`, and on `message_mod_mail` — a row in `res/xml-v26/cat_messaging.xml` titled
+*Check for mod mail (notifications)*, `android:defaultValue="false"`. Nothing in the app calls
+`api/mod/conversations`, so a message sent through current modmail cannot appear anywhere in
+Sync.
+
+**A moderator invitation cannot be accepted inside Sync at all.** It arrives as an ordinary
+message whose overflow menu offers only Reply, Profile, Block, and Delete, and the *Accept the
+invitation* link in the body is a reddit.com address, which `LinkHelper` opens as a post rather
+than letting it out to a browser. Accepting needs `api/accept_moderator_invite` and therefore
+`modself`.
+
+So a worthwhile moderator feature is at least three things at once — the scopes and their
+re-login, a screen reading `api/mod/conversations`, and something to accept an invitation — and
+the subscription quirk above means even the rows Sync already has behave in a way readers will
+report as a bug. Weigh that before starting again.
+
+**What an interceptor can scrape off the wire is `Basic <client id>`, not the account's token.**
+Reddit answers a *read* with it, so the subreddit banner fetches perfectly and nothing looks
+wrong, and it is easy to conclude the header is good for anything. A *write* as the account is
+refused, because it names the app rather than the reader. The token is written down in plain form
+in exactly one place — `Lcom/laurencedawson/reddit_sync/singleton/a;->e(String)HashMap`, a public
+static whose one parameter is the token and which builds `Authorization: bearer <token>` (note
+the lower case and the trailing space). `redditCredentialsPatch` takes it from there, and
+`RedditCredentials.asTheReader()` is what anything writing must use; `authorization()` falls back
+to the scraped header and is for reads only.
+
 **A poll is in the API in full, and casting a vote is not.** `poll_data` sits on the post beside
 everything else — `options` with an `id`, `text` and `vote_count` each, `total_vote_count`,
 `user_selection` and `voting_end_timestamp` in milliseconds — and the whole of Sync holds no such
@@ -818,6 +1396,171 @@ measurement; the path changes on a real reinstall.
 
 **Note that `android:dependency` is not an answer here.** It only keys off a checkbox, so a row
 that should follow a list preference's value has to be turned on and off in code.
+
+**A colour the app draws may be a literal in a layout rather than a colour resource.** The grey
+the album overview puts behind each picture is `#FF444442`, and it is written straight into
+`res/layout/fragment_image_grid_item.xml` as the background of the frame each one sits in.
+Searching the resource table for it finds nothing — of 741 colour entries the 205 carrying a
+literal hold `#ff424242` twice and nothing nearer — which is easy to read as "composed at draw
+time" and is simply the wrong place to have looked. `aapt2 dump resources` lists the colours;
+the layouts have to be unpacked and printed separately.
+
+**The picture viewer draws a still in the subsampling view, not in the PhotoView, and neither
+of the two obvious hooks reaches it.** `ImageViewerFragment` holds both — `mImageView`, a
+`uk.co.senab.photoview.PhotoView` inside a drag layout, and `mSubsamplingImageView`, a
+`com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView`. Both libraries keep their own
+names. A still goes to the subsampling one, which is handed a *file* and decodes it itself, so
+there is no drawable to wrap: `PhotoView.setImageDrawable` was hooked first and never once ran,
+measured with a log that fired unconditionally so that silence meant "not called".
+
+**`setTileBackgroundColor` is not the way to colour behind it, however much it looks like it.**
+Sync already calls it with white in `t4`, the library paints it behind every tile, and setting
+it to red for every picture put not one red pixel on the screen. What does work is the view's
+own background: the same red filled 8,099 of 8,192 sampled pixels. So the backdrop is a
+`Drawable` set as the view's background which, on each draw, asks the view where the picture is
+and fills only that — giving a matte the size of the picture that pans and zooms with it, rather
+than a screen that changes colour.
+
+Two details of that view, both found the hard way: **`sourceToViewRect` is private** while
+`sourceToViewCoord(float, float)` is public, so the two corners are mapped instead of the
+rectangle; and **`ImageSource.getUri()` is `protected`**, so it is read by reflection rather
+than through a stub — a call written against a stub compiles and then throws at run time, which
+is the failure this repository has paid for more than once.
+
+**And the gallery's pager cannot be driven by an ordinary swipe.** `adb shell input swipe` along
+the middle pans the zoomable picture, a slow one is read as the swipe-back and dismisses the
+viewer, and the chrome auto-hides so the `1 / 3` indicator is usually not in the capture to
+check against. Three measurements were taken of "image 2" that were image 1 before the
+indicator was read. Confirm the page before believing a capture of it.
+
+**A see-through window at the root of a task shows the wallpaper, and Sync asks for one for
+the whole time a screen is visible.** `BaseMaterialDragActivity.onPostResume` posts a runnable
+that calls `wc.n.b` -> `wc.n.c` (convertToTranslucent) and `onStop` calls `I0` -> `wc.n.a`
+(convertFromTranslucent), so a window carries translucency for its entire visible life rather
+than only while a drag is in flight; `CommentsActivity.startingDrag` asks again on the drag
+itself. That is right for a post drawn over the feed, which is in the same task — the feed is
+what shows through. **A subreddit held in the search panel is started in a task of its own**,
+though, and a see-through window at the root of a task has nothing behind it but whatever the
+system is compositing: the home screen, or another task. Reported as the wallpaper appearing for
+a frame or two while a post was opening, and as "a completely different window" the rest of the
+time.
+
+It is this bundle's to answer because `swipeBackPatch` is what makes the request land at all —
+Sync's own hidden call stopped working, so stock is opaque everywhere. Measured with
+`dumpsys activity activities`, reading `mOccludesParent` per `ActivityRecord`, which says
+outright whether a window is see-through **at rest** with no drag anywhere near it:
+
+| build | `CasualActivity` |
+| --- | --- |
+| patch on | `occludesParent=false` |
+| patch off | `occludesParent=true` |
+| patch on, declining a task root | `occludesParent=true`, with the post over it still `false` |
+
+`isTaskRoot()` is the whole of the fix. **Note the separate task is Sync's own** — the control
+build puts that screen in its own task too — so the task is not the thing to change.
+
+**The flash itself could not be reproduced here in eleven tries**, scripted through the reported
+sequence with `screenrecord` at 30fps and every frame compared against a capture of the home
+screen. `mOccludesParent` is what settled it instead: the state that allows the flash is
+measurable at rest, where the flash is a race that needs the compositor to be caught out. Prefer
+asking the window manager what a window *is* over trying to catch what it momentarily *draws*.
+
+**Sync's gates are shut where there is no column to draw into, and forcing them open leaves a
+bare object-replacement character on the screen.** `Lnc/d;->e` asks `Lnc/a;->b` and then
+`inlineImagePreviews` before it will lay anything out beside a link, and
+`inlineCommentMediaPatch` answers both so that its own widened test is the one that decides.
+Both are shut in a **link post's body**, which is drawn with an option set carrying **no width at
+all** — so Sync built its own picture row into a column of zero width, the row drew nothing, and
+what was left was the `￼` the row was to be laid over. Two of them at the end of a post, which
+is issue #67. Measured: the links that showed boxes were handed `width=0`, the same links in a
+comment and in a self post's body were handed `996`. `roomToDraw` is the whole of the fix, and
+it only ever withholds this bundle's own widening — Sync's own yes is passed through, so nothing
+Sync would have drawn is taken away.
+
+**A bare `￼` means no `ReplacementSpan` covered it, not a span that drew nothing.** The layout
+loop always lays `Lnc/b$a;->a` over that character, so a visible box says the item was gathered
+and its span never drew — which is a different fault from a picture that fails to load, where
+the row still draws its bubble. Worth knowing which of the two is being looked at before
+reading any further.
+
+**The settings toggle is the cheapest bisect there is.** One tap turned the boxes on and off,
+which localised this to a single patch in one round after a day of not reproducing it; what
+settled the branch afterwards was logging both decisions at once — `wanted=true canDraw=false
+width=0` named the condition outright. Note that the reproduction needs a post whose *body*
+carries a bare `i.redd.it` image link, since that is what makes Sync reach the block at all.
+
+**A website preview is drawn in a self post's body and not in a link post's, and that is
+Sync's own.** It reads as a patch that has stopped working — a post full of links and not one
+card — so it is worth knowing where the gate is. `Lnc/d;->e` asks `wc.q.a(url)` first, which is
+the setting and Sync's own filter of hosts and endings, and then asks the option set the body is
+being drawn with: `Lnc/a;->a` and a width in `Lnc/a;->e`. A link post's body is drawn with an
+option set that says no, and no marker is appended either.
+
+Measured rather than read, by swapping one post's `selftext` in the interceptor for two links —
+the same address bare and with words — and logging what `websitePreviewFor` answered. On
+r/wikipedia's link post both answered `worth=true` and neither drew a card or a superscript
+marker; on r/technology's self post the identical pair drew both. So the address, the setting
+and the markdown shape were all cleared, and only the kind of post was left. **A worded
+markdown link previews exactly as a bare address does** — that was the other hypothesis and it
+is wrong.
+
+**Sync's markdown mishandles a backslash escape inside `^( … )` and nowhere else.** Measured
+one shape per line of one post's words, by swapping a post's `selftext` in the interceptor for a
+battery and reading the view's own text back:
+
+| written | drawn |
+| --- | --- |
+| `^(\[2\])` | `\2])` — the `[` eaten, the `\` kept, the `)` leaked |
+| `[^(\[2\])](url)` | `\2])`, superscripted and linked |
+| `\[2\]` | `[2]` |
+| `[\[2\]](url)` | `[2]`, linked, **not** superscripted |
+| `[^([2])](url)` | `[2]`, superscripted and linked — what a citation should look like |
+| `[[2]](url)` | `[2]` |
+| `[a \(b\) c](url)` | `a (b) c` |
+| `^([2](url))` | the raw markdown, unparsed — a superscript *around* a link does not work |
+
+So the correction is to take the backslash off a bracket that is inside a superscript, and
+nothing else: `\*` unescaped would ask for emphasis where the writer asked for an asterisk, and
+`\)` unescaped would end the superscript early. `superscriptBracketsPatch` is that one rule.
+
+**The two rewrites have to agree about where a link's words end.** Taking the escape off a
+citation's brackets leaves a *bare* `]` among the words, and `tappableLinksPatch` read the words
+as "anything but a `]`" — so it stopped at the wrong one, failed to recognise the link, and
+wrapped its address a second time, which is the same doubled address by another road. Markdown's
+own rule is the one both follow now: the words end at the `]` that a `(` follows. The order
+matters only in that the superscript rewrite runs first — on the response path the *innermost*
+interceptor runs first, so the one added later is the one that sees the wire.
+
+**A battery is how to settle what the app's markdown does.** Swapping one post's `selftext` for
+a numbered list of shapes, in the interceptor and gated on that post's id, renders them all in
+one run and `uiautomator dump` reads them back as characters. That is a `chore:` diagnostic and
+is deleted once it has answered; it cost one round to get the escaping of the battery *itself*
+wrong, so check that what reaches the device is `\[` and not `\\[`.
+
+**`Rebuilding APK failed: Failed to decode res/...` is the temp filesystem being full, not a
+resource fault.** It named `mtrl_navigation_bar_colored_item_tint.xml`, which nothing here
+touches, and it was reproducible until a gigabyte of old APKs was taken off `/tmp` — a tmpfs on
+this machine, which the scratch directory lives on. Each patched Sync is 70 MB, so a day's
+builds fill it. Check `df -h /tmp` before believing a resource error.
+
+**A link's words may carry an escaped bracket, and reading them as "anything but a bracket"
+wraps the link a second time.** `tappableLinksPatch` matches a markdown link whole and puts it
+back untouched, precisely so the address inside one is never also seen as a bare address — but
+its run of link words stopped at the first `]`, and Wikipedia's citations arrive as
+`[^(\[2\])](https://en.wikipedia.org/…)`, whose words are a Reddit superscript holding an
+escaped `[2]`. The run therefore stopped *inside* the words, the link went unrecognised, and its
+address was wrapped again: `[^(\[2\])]([https://…](https://…))`. Sync draws that as `,\2]))`
+with the link's source gone, which reads as this bundle having eaten part of the sentence.
+
+Three things about diagnosing it. **Sync mangles that citation on its own** — a control build
+carrying only `Spoof client` renders `\2]) (en.wikipedia.org)`, so the `\2]` and the stray `)`
+are Sync's handling of `^(` and `\[` inside link words and not ours; only the *missing source*
+was. **Read the characters, not the screen**: `uiautomator dump` gives the view's own text, and
+one `)` against ` (en.wikipedia.org)` is what named the fault, where the pixels only said
+"weird". And **bisecting the options file is quick** — the three control patches plus half the
+rest, five rounds over 52 patches, about four minutes each. `test/test_request_parsing.py` now
+pins the shape; the words are read as a run of either an escape and what it escapes or any other
+character that is not a bracket.
 
 **Sharing and copying both go through `RedditHelper` (`Ld7/f;`)**, which is where an address
 handed out can be changed. `u(Context, subject, url)` builds the SEND intent for a link — it is
@@ -1011,6 +1754,537 @@ asks Imgur what an album holds from inside the answer to Sync's own album reques
 could not open an album. Anything of ours that reaches the network from outside an okhttp chain
 has to be offered the routes explicitly; `ImgurFetch` is where that is done.
 
+**A profile's chip row is a layout, so a chip can be added to it.**
+`res/layout/view_chip_group_profile.xml` is a `<merge>` of `ContentChip` views with an id each,
+inflated into `ProfileChipGroup` — so a chip of ours is declared beside Sync's own and found by
+`findViewById`, with `@+id/` declaring the id where it is used rather than in a values file. The
+tap needs a listener of ours, since Sync binds its own by id to `onPaintClicked` and the rest and
+a chip the app has never heard of has no binding.
+
+**The chip row's three parameters are the feed, the sort, and the span — and the app's own log
+line beside them says otherwise.** `AbstractChipGroup.y(a, b, c)` stores all three and hands
+`(b, c)` to `z`, which logs them as `ACCESS:` and `SORT:`. That is simply wrong: `z` passes the
+pair to `t7.i0.a`, which matches its **second** against `Hour`, `Day`, `Week` and `Month`, so the
+first of the two is the sort and the other is the span. `a` is the feed, written as
+`user###Overview###<name>###null`, which `d7.d.u` and `->v` cut the section and the author out of
+(both `public static`, both throwing `RuntimeException("This was not a profile: ")` for anything
+else; `AbstractChipGroup.u()` is `protected` and so out of reach from an extension).
+
+Hook **both** `ProfileChipGroup.y` and `AbstractChipGroup.z`: a sort being changed does not
+always dress the row again, and `z` is the one place every change of sort on every feed goes
+through. `z` is the base of all of them, so what is injected there has to ask whether the row is
+one it has been told about. Inject at index 0 in each — `ProfileChipGroup.y` overwrites `p1` with
+the section chip's own text a few instructions in.
+
+**A feed is refreshed by calling the listener the `SwipeRefreshLayout` holds.**
+`VerticalPostsFragment` implements `androidx.swiperefreshlayout.widget.SwipeRefreshLayout$j`,
+whose single method is `i0()V` — `onRefresh()` under the minifier — and it is four instructions.
+It is public because it implements an interface, so a compile-only stub naming `i0()` reaches it
+with no injection at all. The listener is found by walking the window's content for a
+`SwipeRefreshLayout` and reading the field whose **type** is that interface (`b`, on the base
+class). **Walk the superclasses:** Sync wraps its feed in a subclass of its own, and
+`getDeclaredFields()` on the class in hand found the layout and then nothing on it. Refreshing
+takes the list back to the top, which is right for a deliberate tap and wrong for anything
+automatic.
+
+**The sort sheet is one of the selection sheets.** `AbstractChipGroup.onSort` shows `Lt9/o2;`
+through `s9.g.e(Class, manager, Bundle)`, and that class extends
+`AbstractSelectionDialogBottomSheet` — so adding an entry and answering a tap before Sync sees it
+are both the patterns already used here, through `Lt9/o2;->r0(h)V` and a `return-void` to
+consume. It is shared with subreddits and search, so anything done to it must be guarded on the
+sheet being a profile's; `getTitle()` answers `Profile sort`, `Subreddit sort`, `Search sort` or
+`Multireddit sort`, which is also how the class is confirmed to be it at patch time.
+
+**What the sheet is about is in its own arguments, and every one of the three keys is
+misnamed.** `o2.C4(a, b, c)` writes `subreddit = a`, `access = b` and `sort = c`, and the values
+handed in are the **feed**, the **sort** and the **span** in that order. So the key called
+`subreddit` holds `user###Overview###<name>###null`, the key called `access` holds `New`, and the
+key called `sort` holds the span. Asking for `access` expecting the feed answered `New`, which
+cost a round; the same scrambling is why `z`'s log line prints its two parameters as `ACCESS:`
+and `SORT:` when they are the sort and the span. **Read `C4` rather than the key names.**
+Reaching the bundle is the renamed part — a fragment's accessor for it is shrunk — so it is found
+by shape, as a public method taking nothing and answering a `Bundle`.
+
+**`gb.p.d(String)` is how the app says something in passing** — it is what says *You must be
+online to perform this action* — so a notice of ours said through it looks like Sync talking. It
+must be called on the drawing thread.
+
+**Arctic Shift can only sort by time, and its scores are frozen near capture.**
+`sort_type` answers `400` naming what it accepts: `default, created_utc`. So a profile merged
+into Reddit's listing can only be merged into one ordered by time — Top would mean pulling the
+whole history and ranking locally, and even then the ranking would be wrong, because the archive
+keeps the score it saw. Measured on one post: the app showed **2859** where the archive held
+**2556**, and a post caught seconds after it was written sits at **1** for ever. Hot is not a
+field anywhere, being Reddit's own decayed ranking, so there is nothing to merge on at all.
+
+**A free archive answers `422` under load, which reads exactly like a bad request.** The same
+`posts/search?author=…` that failed on the device answered 200 from the host a minute later, and
+`author` is not case sensitive — both spellings answer. So do not go looking for a malformed
+query: `ArchiveRequests` logs the whole URL beside the code, which is the thing to read. Anything
+of ours that reports a state to the reader has to undo it when the archive fails, or the row goes
+on claiming that something was put back when nothing was.
+
+**Reddit hides a whole thread's worth of activity, not one post.** Measured on an account whose
+most recent post was absent from its own profile: the post was missing from `submitted`, and
+**every comment the author had left on it** was missing from `comments` and from `overview` too —
+sixteen and twenty-three entries respectively on one page. So filling a profile in from the
+archive is not a matter of one row appearing at the top, and a reader who taps for it gets a
+day's conversation back at once.
+
+**An Instagram post can be read as a thread, because Sync draws whatever Reddit-shaped JSON
+reaches it.** `instagramPatch` rewrites a post's address into
+`reddit.com/r/instagram/comments/<id>/_/` and answers the request that follows out of a Kittygram
+the reader hosts. Measured on a device: a caption, its picture and its comments drawn as an
+ordinary thread, with the author's handle as the subreddit.
+
+- **The link is caught at `Ly7/b;->b(Context, String)Z`, never at `->c`.** `c` is the method
+  that decides what to do with an address, and it **cannot carry an injected call at all**: it
+  takes a `[Lr0/d;`, so inline smali fails as `NoSuchElementException: Collection is empty`.
+  `b` takes no array, holds the address in `p1`, and copies it into the call afterwards — so
+  rewriting the parameter at index 0 reaches everything. It is reached from
+  `IntentActivity.onCreate` for a link arriving from outside and from `Ly7/a;->y` for one tapped
+  inside, so one hook covers both doors.
+- **An interceptor has to be added to `OkHttpRequestHook.getInterceptors()`**, and being *first*
+  is what lets it short-circuit: the first added is the outermost, so a fabricated answer never
+  runs past the undelete and the rest. Depending on `interceptHttpRequests` installs the hook but
+  registers nothing.
+- **Sync decides what to draw by the ending of `url`.** A proxied address has none, so the post
+  was taken for a link to a website that happens to carry a picture and was drawn with the whole
+  address in a strip underneath. A trailing parameter ending in `.jpg` fixes it, and the instance
+  ignores a parameter it does not know.
+- **Mark a mirrored post `locked` and `archived`.** Sync then draws *This is an archived post.
+  You will not be able to vote or comment* and withholds the affordances itself, which is most of
+  the write suppression for nothing. The rest is refused in the interceptor, since an id of ours
+  would otherwise be sent to Reddit about a post it has never heard of.
+- **Never hand Sync a `cdninstagram.com` address.** Glide would fetch it straight from Meta with
+  the reader's own connection, which is the whole of what a frontend exists to avoid. Everything
+  goes through `<instance>/mediaproxy?url=…`, which answers `image/jpeg`.
+- **Everything Sync hands out has to be swapped back.** Three methods on `Ld7/f;` copy —
+  `a(Context, CharSequence, Z)` and `b(CharSequence, Context)` say *Text copied to clipboard*,
+  `c(Context, String)` says *URL copied* — and three share: `s(Context, String)`,
+  `t(Context, String, String)`, and `u`, which is the one that rebuilds a `v.redd.it` address.
+  All six are static, and Sync's *Copy…* list (title, permalink, link, username) arrives at
+  them, so hooking the six covers every menu. `ImgurShare.insteadOf` already hooks the same
+  ones; two rewrites on one method coexist.
+- **`Copy link` hands out the picture's address, which is the reader's own server.** That is a
+  leak rather than an untidiness: it tells whoever receives it that the reader runs an instance
+  and where. The shortcode is therefore written into the proxied address as an ignored parameter
+  when it is built, so the whole thing can be turned back into Instagram's own post address with
+  nothing remembered. `test/test_instagram_links.py` holds that guarantee, because an emulator
+  under load is a poor place to prove something that must always hold.
+- **The archived strip is drawn in `Lpb/a;->z(Lya/c;)V`, and its `const-string` writes over the
+  thread's own register.** The method tests `ya.c.u0()` and then loads the words into the very
+  register the thread arrived in, so a call placed after it is handed the string twice and the
+  class fails to verify — which takes the app down the moment any thread is opened, and says
+  nothing at patch time. The thread is copied into `v0`, which the branch just above has
+  finished with, before the string is loaded. Verified by alternating a mirrored post and a
+  genuinely archived Reddit post four times in one process: each keeps its own wording.
+- **The address is kept in `sync_up_servers`, a file of our own.** Sync's Backup walks the
+  settings it knows and writes them all out, and that file is handed to whoever is helping: the
+  address of a server the reader runs says that they run one and where. Same reasoning as the
+  client id.
+
+### Reading X in Sync: what the real pages taught
+
+The parser was written against a Shitter with a mocked X behind it, which got the markup right
+and the content wrong. Seven real pages, scraped once each, broke eight separate things. What
+follows is what they say, so the next question is answered by reading rather than by scraping.
+
+**A post ends where the next item begins, not where the replies do.** X lets somebody post a
+thread of their own and the instance writes each continuation as another `timeline-item` under
+`after-tweet`, before `class="replies"`. Reading everything down to the replies as one post gave
+the first tweet the pictures and the video of the whole thread: measured as 30 pictures
+attributed to a post that has four, and a video played from it that belonged to a tweet much
+further down.
+
+**Replies are grouped into conversations.** Each `<div class="reply thread…">` is one chain and
+the items inside answer one another in order; only the first carries `Replying to`. A real post
+had 16 conversations, the longest three deep. Split on `reply thread` rather than on `reply` —
+`replying-to` begins with the same letters and splitting on that found 58 where there were 29.
+
+**A reply can be nothing but a gif, and the content block is then genuinely empty.** The picture
+lives in a `<source src>` inside `<video class="gif">`, with its still in that video's `poster`.
+Four replies running on one real thread were exactly this, and reading only the words drew an
+author line with a blank underneath.
+
+**Media has three shapes, and only one of them is the obvious one.** A photo is
+`class="still-image" href="/pic/orig/…"`; a video is `<video … data-url>` pointing at an **HLS
+playlist**, with the mp4 beside it as `class="video-download" href`; a gif is the `<source>`
+above. The download link is signed — `/video/<hmac>/<encoded url>` — and tolerates an extra
+query parameter, measured as `200 video/mp4` with and without one. The instance ignores `Range`
+and answers 200 for a range request, which ExoPlayer copes with.
+
+**Links in a post are already marked up, in three kinds**: a mention as `href="/Name"`, a
+hashtag as `href="/search?f=tweets&q=%23tag"`, and an address as itself. Stripping the tags took
+every one of them with it. They are rewritten to X's own addresses rather than the instance's,
+since an address of the reader's server has no business in anything they tap or pass on.
+
+**A quote is a post inside a post**: `class="quote quote-big"` with a `quote-link`, the quoted
+author's `username`, and `quote-text`. Where X would not give it the card reads
+`class="quote unavailable"`.
+
+**X says why it refuses a post, and the page carries the words.** A suspended author answers
+with `class="unavailable-box"` holding *This post is from a suspended account.* — and that page
+holds no `timeline-item` at all, so every other pattern finds nothing and the reader was told
+only that there was no post on the page. Read the refusal before anything else.
+
+**A profile page parses from the same patterns** plus the card above it: `profile-card-avatar`
+(an address on **pbs.twimg.com**, not a proxied path), `profile-card-fullname`,
+`profile-card-username`, `profile-bio`, four `profile-stat-num` in the order posts, following,
+followers, likes, and `class="show-more"><a href="?cursor=…"` for the next page.
+
+### A mirrored video, and the rebuild that swallowed it
+
+**Sync rebuilds a video address at parse time, and nothing downstream ever sees the instance.**
+`Lc8/b;->a(JSONObject, I, I, I)Lwa/a;` asks whether the address contains `v.redd.it` and, where
+it does, replaces it with `https://v.redd.it/<last path segment>/HLSPlaylist.m3u8`. A mirrored
+video borrows that host so Sync will draw it as something to play at all — the app classifies by
+host and never by what the file is — so every mirrored video was handed to the player as a
+Reddit address built out of a fragment of an X one. Measured by logging what the player was
+asked about: `https://v.redd.it/HBXscuR_HAOYNdOP.mp4%3Ftag=29/HLSPlaylist.m3u8`. It is the same
+rebuild that made *Copy link* hand out nonsense.
+
+**The two hooks that existed sat downstream of it.** `CustomExoPlayerView.initPlayer` and the
+viewer's own dispatch were both being handed the rebuilt address, which is why answering them
+changed nothing. Answer the parser's test instead, and the address survives to the player.
+
+**And answer it for every mirrored site.** `readsAsRedditVideo` asked only whether the address
+was Instagram's, so an address on any other instance fell through, found the borrowed marker and
+was rebuilt anyway. That one line is the whole of why X video was broken while Instagram video
+worked.
+
+`ImageViewerFragment.X3(String)` is the viewer's dispatcher and reads like a map of what it can
+play: `mediadownloads.mlb.com` **and** an address ending `.mp4` go to `J4`, which plays a file
+directly; `v.redd.it` rebuilds and goes to the same `J4`; gfycat and redgifs to `i4`;
+`redditmedia.com` and `preview.redd.it` to `s4`; `.gif` to `o4`. Dropping the borrowed marker
+is not an answer: the post is then drawn as a link to a website with the reader's own server
+written across the bottom of it, measured on a device.
+
+**A signed media path carries its query escaped, so an ending has to be read past `%3F`.**
+Shitter serves a video from `/video/<hmac>/<the escaped original>`, which ends
+`…x.mp4%3Ftag=29` — there is no literal `?` in it, so reading the ending only to a `?` found
+none and called a video a picture. Both spellings are cut before the last dot is looked for.
+
+**And the word under a profile's name is told by the `about`, which only one mirror was
+saying.** `MirroredProfiles.notice` is what makes the header read `followers` rather than
+`karma`, and it is called from the `about` claim — the X mirror never called it, so a mirrored X
+profile read `5596025 karma` while the Instagram mirror's read `997 followers`, for the same kind
+of number in the same place.
+
+### Two mirrors, one `@`, and whose account it is
+
+**A mirrored feed is named with a leading `@` and nothing else**, which is what keeps it from
+ever being taken for a subreddit — and nothing in it says *which* service. With both mirrors
+installed each claimed every handle Sync asked about, and whichever interceptor was registered
+first answered: tapping the author of an **X** post logged `instagram: asking who <handle> is`,
+Kittygram was asked for an account it has never had, and the screen said *There doesn't seem to
+be anything here*. Every mirrored X profile was broken that way, and the Instagram one was
+broken in exactly the same way in the other order — the symptom is indistinguishable from the
+feature simply not existing.
+
+So a handle is claimed only by the service a post carrying it was actually read from.
+`MirroredHandles` is written wherever a feed name is minted — `X.feedFor` and
+`Instagram.feedFor`, which is the same moment the reader is given a name to tap.
+`test_instagram_links.py` holds the ownership rules, because which mirror loses depends on
+registration order and is a poor thing to settle on a device.
+
+**Ambiguity only exists where two mirrors are set up, and the one-mirror case is worth
+answering.** With one address set, an `@` can mean nothing else — Reddit has never allowed the
+character in a username — so an unread handle is still that service's, and the two cases where
+nothing was noted are answered rather than refused: an account typed into the search panel as
+*Open u/@handle*, and any account at all after the process has been rebuilt. Measured both ways
+on a device: with both mirrors set, a searched handle opens a blank Reddit profile and logs
+nothing; with one, it opens that account's own timeline.
+
+**`Mirrored.is` answers about a post's id, not about a feed.** Reading it as "is this name one
+of ours" answers no for every account: the row's picture was found, logged, and thrown away on
+the next line. What proves a feed is ours is that something was noted against it, since only
+this bundle mints those keys.
+
+### The circle at the head of a row, and three ways not to fill it
+
+**It is the subreddit's picture, and Sync fills it from the reader's subscriptions** — so an
+account on another service is in none of them and every row on a mirrored timeline drew a grey
+circle with an `r` in it, beside a heading that drew the account's own picture correctly.
+
+Three things that look like the answer:
+
+- **Answering `/r/@handle/about` does not reach it.** Measured on a device: the app never asks
+  for one. It is answered anyway, because it was being answered *wrongly* — the path carries no
+  `comments`, so it read as a request for the feed itself and was handed a listing where Sync
+  reads one subreddit.
+- **A drawable set by hand does not stick.** The view is `SubView`, which extends Sync's own
+  `CustomImageView`: it is driven by the app's Glide pipeline and by `onSubredditIconsUpdated`,
+  an event the app raises whenever its icons change, so what is set by hand is replaced the
+  moment either speaks. The picture was fetched, drawn, and gone, with nothing logged at all.
+- **Hooking the method that takes a feed's name is half of it.** `SubView` has `K(String)` for a
+  feed and `M(String)` for an account, both of the same shape, and a row under a profile goes
+  through the second. `L(Lxa/d;)V` is the one handed the post and **has two registers**, so
+  nothing can be read back there; `K` and `M` have four, which is what makes an answer readable.
+
+What works is to ask the app to fetch it: `CustomImageView.o(String)` is its own loader, so the
+instance's password and client certificate are offered, the picture is cached on disk like every
+other, and the request is cancelled with the row. `f()` beside it takes back whatever was being
+fetched, which matters because a recycled row otherwise draws the account's picture under the
+colour filter the letter path left behind.
+
+### Shared mirror machinery must not live in one mirror's patch
+
+Every hook that dresses Sync's views for a mirrored post answers through the `Mirrored*`
+extension classes, which ask what service a post came from rather than assuming one — so none of
+it belongs to either mirror. It all lived inside `instagramPatch` regardless, and a build
+carrying only `Read X posts in Sync` therefore held, measured in the dex, **no call site at all**
+for the chip, the toolbar, or the menus. On a device that is `0 points • 0 comments`, an `r/` in
+front of an account's name, arrows where a heart belongs, and menu entries answering 404.
+
+`MirroredOutwards` was among them, which is worse than cosmetic: it is the rewrite that takes the
+reader's own server out of every address the app hands over, so an X-only build would have copied
+and shared the instance's address. `mirroredViewsPatch` now carries all of it and both mirrors
+depend on it. **The check is one command**: patch with each mirror alone and count the call sites
+per extension class in the dex; the two must come out identical.
+
+### A link in a comment is drawn as a card with its address written across it
+
+**Sync draws any link inside a comment as a preview card, and the card carries the URL as its
+text.** For a mirrored reply that means the reader's own server is written on the screen, under
+words like `GIF¹` — measured on a real X thread, where a reply carrying a gif read
+`(1) https://<the instance>/pic/video.twimg.com%2F…`. A picture reply reads the same way with a
+thumbnail beside it.
+
+**`Show media in a comment where it sits` is what answers it, and two things stood in the way.**
+That patch already draws a Reddit link as the picture it points at, and the mirror's link is no
+different in kind — so the whole of the work was letting it reach one.
+
+**The shape has to be known before the comment is drawn, and for a mirror nothing said it.**
+`CommentMediaSizes` reads the sizes Reddit sends beside the comments off the reply and waits,
+bounded, for the few Reddit did not send — so by the time a comment reaches the screen every size
+is in hand and a picture goes in at the right shape the first time. **A mirrored thread never
+reaches that interceptor**: ours is registered first and answers the request outright, so the
+body it fabricates is never read by anything downstream. Measured as `the shape of
+…tweet_video…mp4 is not known yet, leaving it as Sync drew it`, six replies running, with each
+still measured half a second later — after the text had been built. Nothing draws a comment
+twice, so the card stood. `MirroredMedia` starts the measuring as the thread is parsed and waits
+for it where the thread is handed back, which is the same bargain the Reddit path strikes.
+
+**And where it cannot be drawn, the link must not point at the instance at all.** A build
+without that patch, or a reader who has left it off, is otherwise handed a card naming their own
+server — which is how this was first measured, with the setting off. The link then points at the
+reply on X instead, which anybody can follow and which says nothing about the reader. Note that
+`measure()` fetches through `HttpURLConnection`, which `MirrorTls` has installed a host-aware
+factory and an `Authenticator` on, so an instance behind mutual TLS or a password is measured
+like any other.
+
+**Ending the address in the kind of file it is was tried first and is not the answer on its
+own** — the ending is what Sync classifies media by, and it is right for a post, but a comment's
+card is drawn from the link regardless. It is still needed: `isMedia` reads the ending, so a
+proxied `/pic/…mp4` is recognised because the ending survived into the path.
+
+### What the six-shape sweep found on a mirrored feed
+
+Run after the mirror work was otherwise finished, against a mirrored profile with real counts,
+with a Reddit feed in the same shape as the control. Three things, none of which showed in the
+shape the work had been checked in.
+
+**Half the shapes were throwing real counts away.** `PostDescriptionTextView.H`'s fifth
+parameter gates the score-and-comments block, and it was answered for every mirrored post — the
+right answer for an Instagram grid item, which has neither and so read `0 points • 0 comments`,
+and the wrong one for an X timeline, where the instance writes the likes, the replies and the
+reposts into every row. List, Compact and Smaller cards keep their counts in that line and the
+other three keep them in a view of their own, so it went wrong in exactly half the shapes.
+Measured: a mirrored row said `@jack • 2y • x` where a Reddit row in the same shape said
+`7 points • 25 comments`. The question is now asked of the post rather than of its being a
+mirror, and the word is corrected a frame later — the hook runs at the top of the method that
+writes the line, so there is nothing to reword yet when it runs.
+
+**The repost chip was spaced unlike its neighbours**, by the same mistake the heart had made and
+in the other direction: it copied the comment chip's compound drawable padding straight across
+without adding back the empty edge of that chip's own box. Measured in Slides at 18 pixels
+against the comment chip's 26; 26 against 26 after.
+
+**A mirrored poll's own vote link was being read into the feed row's preview**, where a Reddit
+poll says nothing of the kind — `hideLinkFromPlain` wraps Reddit's own *View Poll* in a `swap`
+and the one this bundle adds was not wrapped. A card read `Poll · 482 votes …` and then
+`Vote on this poll on X` underneath it.
+
+**Note what the shapes actually do**, since it is not guessable and the earlier note here was
+written from a subreddit feed: on a mirrored profile, List, Compact and Smaller cards put the
+counts in the line under the title, Small cards and Cards write them as their own lines, and
+**only Slides draws them as chips**. So the heart chip is reachable in Slides and in the post
+screen, and nowhere else.
+
+### A pinned post is Reddit's `stickied`, and a timeline row is a copy that forgot
+
+**Sync already badges a stickied post and the badge is drawn from the title line**, which every
+shape of row and the post screen both use: `Lq8/e;->h` appends an icon span and the word `Pinned`
+where `Lxa/d;->U0()` is true, then `Archived` and `Locked` from `d()` and `m0()`. So a post the
+account has pinned to the top of its own page needs no drawing of its own — `stickied: true` in
+the fabricated post is the whole of it, and the row then reads exactly as a pinned Reddit post's
+does. Confirmed side by side against r/announcements: the same blue pin. The mirror's guard in
+that method skips the archived and locked badges and sits after the pinned one, so nothing had to
+move.
+
+**Only a timeline says a post is pinned.** The instance writes `<div class="pinned">` into the
+row on a profile page; a post asked for on its own carries no such mark, so reading it anywhere
+else invents one.
+
+**And `XThreads.copyInto` is how a timeline's rows are made, which makes anything left out of it
+invisible on a profile and present on the same post opened as a thread.** It had been copying
+twelve of the post's twenty fields: a row on a profile had already lost whether its video was a
+looping gif and lost the quoted post entirely, and the pinned mark and the poll would have gone
+the same way. **Anything added to `XStatus.Post` has to be added there too** — the symptom is not
+a crash or a log line, it is a profile that quietly reads as a thinner thing than a thread.
+
+### A poll on a mirrored post is Reddit's poll, handed over in Reddit's shape
+
+**Nothing draws it twice.** This bundle already reads `poll_data` off a Reddit post and draws the
+options, the bars and the heading into the body, so a mirrored poll written into the same shape is
+drawn by that — identically, and with nothing to drift apart. The whole of the work is translating
+what the instance writes.
+
+The markup is `<div class="poll">` holding one `<div class="poll-meter">` per option — with
+` leader` on the winning one — each carrying `poll-choice-bar` (whose width is the share),
+`poll-choice-value` and `poll-choice-option`, and closed by
+`<span class="poll-info">482 votes • 2 days</span>`. The separator is U+2022. The status is
+`Final results` once it has closed and otherwise how long is left, written as coarsely as `58
+seconds`, `1 hour`, `1 day`, `4 weeks`.
+
+**Two things do not translate, and both are carried beside the rest rather than faked.** The
+instance gives words where Reddit gives a closing moment, so a timestamp built back out of `1
+hour` would be a guess drawn as a fact; and X has no equivalent of `reddit.com/poll/<id>`, so the
+way to vote is the post on X — which must carry `MirrorAddress.LEAVES_THE_APP`, or this bundle's
+own rewriting catches it and reopens the post the reader is already on. `Polls` reads three keys
+of ours (`sync_up_poll_says`, `sync_up_poll_closed`, `sync_up_poll_on`) and leaves a Reddit poll
+exactly as it was.
+
+**The counts have to be handed out so that they add up.** The page holds whole percents and one
+total, so rounding each share on its own gives 121, 299, 58 and 5 of a stated 482 — and the
+drawer then reports `483 votes`, because it takes whichever of the sum and the stated total is
+larger. The remainder goes to the options that lost most to rounding instead.
+
+**Where `Show polls` is not in the build, or is turned off, a mirrored poll is simply not drawn**,
+exactly as a Reddit poll is not. That is the reader's own choice and nothing here overrides it.
+
+**A poll card can be put in front of a real Shitter rather than guessed at.** The mock X behind
+`test/fixtures/shitter/mockx.py` takes a `card.legacy` with `name: poll4choice_text_only` and
+`binding_values` carrying `choice{n}_label`, `choice{n}_count`, `end_datetime_utc` and
+`counts_are_final`, and the instance then renders its own markup — which is where
+`poll_running.html` and `poll_closed.html` came from. Flush the instance's redis between
+renders or the page is served from its cache.
+
+### Two things about dressing Sync's own views
+
+**The chip is dressed at `VotingChip.p(Lxa/d;)`, and the sweep that dresses a row runs earlier.**
+A heart set from the row sweep was overwritten: measured as the chip reading `0 likes` at that
+moment and `3551 likes` by the time a reader saw it, because the app writes the number
+afterwards. `VotingChip` is one class which *is* the text view, so that is the one place to wait.
+
+**A chip of Sync's asks for a minimum width, and that is what makes a replacement read
+wrongly.** `VotingChip` asks for 231 pixels whatever is in it — which is what an up arrow, a gap,
+the number, a gap and a down arrow come to — and it draws its content centred. Replacing the two
+arrows with one heart leaves the content 104 pixels narrower than the chip, so the heart sits 52
+pixels in from the left and the number 52 in from the right: an icon-to-number gap of 73 against
+the comment chip's 25 standing right beside it, which is what a reader sees as the heart being
+spaced unlike everything else. **Nothing re-measures it**, because `wrap_content` cannot go below
+a minimum, so taking the drawables away is not enough — the minimum has to go too, and be given
+back when a recycled row is handed a Reddit post. Measured after: 30 pixels against the bubble's
+29.
+
+**And the gap itself is read off the row rather than guessed.** Sync's comment chip carries a
+compound drawable padding of 10 and draws its bubble well inside a box of 63, so what is seen is
+that 10 plus the empty edge of the box. An icon scaled to *ink* what the bubble inks has next to
+no empty edge of its own, so copying the 10 straight across draws it tighter than its neighbour;
+the box's own margin is added back.
+
+**`setTag(int, Object)` demands a key that is a real resource id** and throws
+`IllegalArgumentException` for anything else — so marking a view with a hash of our own throws on
+the first call and does nothing, silently, because the throw is caught and logged where nothing
+is reading. Keep such a mark in a `WeakHashMap` keyed by the view, as the rest of this bundle
+does.
+
+### A hostname whose CNAME target carries an underscore does not resolve on Android
+
+Two instances were unreachable from the app and from Firefox while Chrome and curl were fine:
+both names were `CNAME` to `_fauna.…`, and a leading underscore is legal in DNS but not in a
+*hostname*. Android's resolver and Firefox's DoH refuse it; glibc, Chrome and curl follow it.
+Measured on the device as `No address associated with hostname` for the name beside a clean
+ping of its address. Nothing in the app can work round it — the fix is an A record or a CNAME
+target without the underscore — so check this before believing a reachability bug.
+
+**A mirrored X timeline is built and renders. What follows is why it took three goes, since
+each of the three reads as the feature simply not existing.**
+
+**It is asked for by name, never by address.** Opening a mirrored account through
+*Open u/@handle* logged **not one request** at first: `CasualActivity.e1(Context, String)`
+builds the `user###Overview###<name>###null` descriptor, and claiming `/user/@handle` rather
+than `/r/@handle` was necessary and not sufficient. The screen drew its chips and said
+*There doesn't seem to be anything here* without asking anybody anything.
+
+**And with two mirrors installed, whichever interceptor was registered first answered for every
+handle** — so an X account was asked of Kittygram, which has never had it. See *Two mirrors,
+one `@`, and whose account it is*: a handle is claimed only by the service a post carrying it
+was read from, and where only one mirror is set up an unread handle goes to it.
+
+**Verification is against pages scraped once, not against the mock.** The profile route asks X
+for `UserResultByScreenNameQuery` and then `UserWithProfileTweetsQueryV2` (the names are in
+Shitter's `consts.nim`), and a locally mocked X answers `User "<handle>" not found` for every
+payload tried — including ones carrying the account at `user_result.result`,
+`user_results.result`, `user.result` and `user_result_by_screen_name.result`, at the top level
+and inside `data`, with both a `legacy` and a `core` block, which between them cover every path
+the binary's own strings mention. **The thread route works from the same mock**, so this is
+something inside the profile route rather than the session or the proxy, and it is still
+unsolved. A real page replayed from disk is what the timeline is checked against instead, which
+is also what `test/fixtures/shitter/real_profile.html` is.
+
+The paths, read off Shitter's source so they do not have to be found again: a user is parsed by
+`parseGraphUser`, which reads `user_result.result` then `user_results.result` then the node
+itself where it has a `core`; a profile timeline is read from
+`data.user_result.result.timeline_response.timeline.instructions`. The two payloads are in
+`test/fixtures/shitter/payloads/`, so an attempt starts from them.
+
+**Both mirrors answer a timeline.** `InstagramPatch.timeline` and `XPatch`'s equivalent each
+claim the account feed Sync asks for, and both were measured on a device — `@natgeo` with
+267.1M followers and its posts listed, and `@jack` the same. The note that used to stand here
+saying the Instagram half was unbuilt was simply out of date; check before repeating it.
+
+**Two things about Kittygram itself, both upstream bugs, both worth knowing before running one.**
+The image build fails at `lapis migrate` with `Don't know column type 'id'`, because the
+migrations use `types.id` and lapis's sqlite backend has no such type — the last migration drops
+that column anyway. And **most of the environment variables its own config documents silently do
+nothing**: OpenResty only exposes what `nginx.conf` declares with `env`, and only eight are
+declared, which does not include `REQUIRE_API_TOKEN` or `SECRET`. `ALLOW_JSON` is one of the
+eight, which is why `/p/<shortcode>?json=true` is what this builds on rather than the
+token-gated `/api/posts/`. **It defaults to off and is read as a literal string** —
+`allow_json = os.getenv("ALLOW_JSON") == "true" or false` in `config.lua` — so an instance
+started without it serves its website perfectly and answers nothing this bundle can read. That
+is the first thing to check against an instance that looks reachable and gives nothing, and it
+is said on the reader's own page in the README rather than only here. It needs no Instagram
+credentials at all: `web_session.cookies`
+defaults to false and comments are fetched anonymously.
+
+**An error page is the only thing that says why, and it is written so that reading it carelessly
+reports the version number.** An error on `/p/<shortcode>` can never arrive as JSON — the
+`json=true` branch sits after the error check — so the reason has to be read out of the HTML
+card, which `views/widgets/error_card.etlua` builds as a closed `<h2>` followed by
+`<p><%= description %>` **with no closing tag**, then a *More Details* block holding
+`error.error_info.message`, a link to another instance, and `<p>v1.3.0-unstable</p>`. Insisting
+on a `</p>` therefore skips the description and takes the details instead — and where those are
+empty the template writes the literal word `nil`, which is too short to match, so the next
+closed paragraph is the **version**. Measured against a real page: `Page not found.` was reported
+to the reader as `Page not found.` followed by `v1.3.0-unstable`. Read up to the next tag rather
+than to a closing one, and refuse anything that looks like a version or reads `nil`.
+`InstagramReasonsTest` holds the three cards an instance actually answers with.
+
+The error types and their codes, from `app.lua`'s `render_error`: `not_found` and
+`route_not_defined` 404, `ratelimited` 503, `null_content` 410, `blocked` 502, everything else
+500. A rate limit is the instance's own counter rather than Instagram's answer — 194 requests in
+an 11 minute sliding window, kept in an nginx shared dict rather than in redis, so it cannot be
+forced from outside and `/api/status` is what says whether one is in force.
+
+**The emulator reaches a container on the docker bridge, and that is how a self-hosted instance
+is tested.** `printf 'GET /api/info HTTP/1.0\r\n\r\n' | toybox nc -w 5 <container ip> 80`
+answered from the device with no ports published on the host at all. Note that `toybox wget`
+answers nothing even where the connection plainly works, so a failed `wget` says nothing.
+
 **Sync registers `imgur.com` and `i.imgur.com` as deep links**, on
 `.ui.activities.IntentActivity`. `adb shell am start -a android.intent.action.VIEW -d
 "https://imgur.com/a/<id>" -n com.laurencedawson.reddit_sync/.ui.activities.IntentActivity`
@@ -1087,6 +2361,26 @@ whatever was to be done to the row is quietly not done. That is how the three ro
 answering a tap with the whole thing switched off: `q0(false)` was being called on nothing. It
 also draws its own title, summary and icon, so `fadeDisabledRowsPatch` has to cover it as well
 or a row that refuses to be tapped looks exactly like one that would.
+
+**`PreferencesNewRootFragment.C3` sets five of the main screen's rows visible itself, so
+`app:isPreferenceVisible` is not the last word there.** It looks each up by
+`Integer.toString(RedditApplication.g(@integer/NAME))` and calls `Preference.H0(Z)` — *Restore
+purchases* unconditionally true, three others false, and the developer row on whether the
+account is one of nine named in the method. Hiding one of those five in the XML is therefore
+undone a moment after the screen is built. Replacing each of those calls with a static of ours
+taking the same two registers is what works: same shape, so no branch in the method moves and
+nothing has to be worked out about what the registers hold. Rows on every *other* screen are
+not touched this way, and the attribute alone is enough for them.
+
+**A row of ours on the main screen does not line up with Sync's.** Its rows are
+`RootPreference`, drawn from `preference_root.xml` — an icon column 56dp wide with 16dp of
+padding in front of it, so the icon's middle lands at 36dp — while a `SyncPreference` is drawn
+from the preference library's own layout, which puts it about eight density pixels further
+left. The layout cannot simply be borrowed: `preference_root.xml` names Sync's own view ids
+rather than the framework's, so androidx would find no title, summary or icon in it and draw an
+empty row. What works is moving the icon as the row is drawn, measured against the row itself
+with `getLocationInWindow` and taking any move already made back out, so a recycled row cannot
+drift. `SettingsRows.drawEnabled` is already called on every bind and is where this goes.
 
 **A fragment is rebuilt from its class name**, so a settings screen has to be its own class.
 One class told which screen it is — through arguments or a field — comes back from a rotation
@@ -1383,6 +2677,181 @@ writing**, not as one with bits taken out.
 **Anything written into a payload is written into HTML.** A bare `<` opens a tag and the SAX
 parse swallows everything after it: a `<1%` label ate the two options following it. Escape it.
 
+### Actions of our own, beside Sync's
+
+`syncUpActionsPatch` lets this bundle put its own actions anywhere Sync offers one of its own —
+the floating button, the navigation bar, the actions sheet. It is machinery with no name, so it
+is not offered on its own.
+
+**An action of ours is a number Sync's table has never heard of.** `ActionsManager` answers three
+questions about a number — `h(n)` what it is called, `d(n)` what it draws with, `f(n)` whether
+the reader left it on — and `ActionsBottomSheetFragment.w4` carries one out. Each of those is
+answered for ours **before** Sync is asked. That ordering is not a preference: `h` and `d` throw
+`RuntimeException("Unknown action")` for a number they do not know, so falling through takes the
+app down rather than leaving the action undone.
+
+Ours start at **1000**, far above Sync's, which stop in the twenties. All four methods have a
+spare register, so borrowing `v0` at the top of each is safe.
+
+Adding one is a number in `SYNC_UP_ACTIONS`, three answers in `SyncUpActions`, and something to
+do in `perform`. It then appears in every list of ours without those lists knowing anything about
+it — they already store nothing but the number. **Anything offering one must depend on
+`syncUpActionsPatch`**, or the app throws the moment the list is drawn.
+
+Note the name carries a `\n` where it is shown on two lines, which is what the bar and the sheet
+both do, and that a bar tints an action's icon from the colours it is handed — so an icon with a
+flat fill still follows the theme there, which it would not on a settings row.
+
+### Reporting a problem from inside the app
+
+`reportProblemPatch` puts a row in Sync's menus that offers the handful of things that commonly
+go wrong where it was opened from, and opens a prepared GitHub issue with the answer, a link and
+the build already in it. `Problems.Area` holds one list per place.
+
+**A new patch means revisiting the list its area belongs to.** A feature that can go wrong and
+has nothing in its list cannot be reported in a way anyone can triage, so it either takes a free
+slot or replaces the weakest line there. The lists are deliberately **six to eight** entries: one
+nobody reads to the end is worse than a short one with a box to type in.
+
+**Nothing about the reader goes in a report.** `Diagnostics` names every field one at a time, and
+that is the rule rather than a style: no reading of settings files, no iterating of whatever
+happens to be stored. Never the account name, never anything out of `sync_up_client`, which holds
+the client id, and never anything out of `sync_up_locks`, which holds a PIN's hash and its salt.
+
+Three things that cost a round each:
+
+- **The row goes in where the menu binds its views, not at the end of the method.**
+  `PostMoreBottomSheetFragment.o2` reuses `p1` as a scratch local two instructions in, so a call
+  placed before the final return is handed a different view, finds none of the rows, and reports
+  that it could not find its anchor. Anchor just after the `ButterKnife` call, as the archive
+  rows do.
+- **The ids are not what they read like.** The row saying *Report* is `more_profile`; `report` is
+  not an id at all. Ours is appended to the list rather than placed beside a named row, which
+  also keeps it clear of the two rows the archive patch inserts.
+- **No two of our lists may offer the same words.** `Offer reasons when reporting` hooks the same
+  `t9.z1.r0`, both inject at the top, and each declines a row that is not its own — so the last
+  row here is *Describe it myself…* rather than Sync's own *Something else…*.
+
+**The sheet is Sync's own, and its heading is a constant.** `t9.z1.getTitle()` answers
+`Report reasons`, which is wrong over a list about Sync itself, so it is answered while ours is
+up. It has a spare register, so borrowing `v0` there is safe.
+
+**Sync's menus come in two shapes, and only one of them is a layout.** The post menu is a
+`LinearLayout` of `MaterialRow` views, which is what the note above is about. Everything else —
+a comment's menu, a subreddit's menu, the report reasons, thirty-odd of them — is a subclass of
+`AbstractSelectionDialogBottomSheet`, where an entry is an **object** rather than a view:
+`A4()V` builds them, `t4(h)` registers one and hands it back, `r0(h)V` is told which was tapped,
+and `h.b()` says what it reads. So an entry of ours is registered the way Sync registers its
+own and the tap is answered before Sync sees it. The ones used here are `Lt9/s;` (*Comment
+options*), `Lt9/e1;` (*Subreddit options*) and `Lt9/z1;` (*Report reasons*, which is the sheet
+our own list is drawn in). Each is found by a string it is the only thing to write — the heading
+is usually it — rather than by its name, which is the minifier's.
+
+**Do not hook the end of one of those `A4` methods.** It reads as the obvious place and it is
+wrong: `Lt9/s;->A4` holds a single `return-void` shared with its own catch handler, and the
+`goto` that ends the ordinary path jumps **straight to that return**, so a call placed in front
+of it is reached only when Sync's own building has thrown. The patched dex says so plainly — the
+call sits between `wc.i.c(Exception)` and the return — and nothing about the patch log does. What
+works is the **base** class: `AbstractSelectionDialogBottomSheet.o2(View, Bundle)` ends by
+calling `A4()` and then returns, nothing branches to that return, and the call site is one
+instruction. Inject just after it, guarded on `instance-of` against the sheet wanted, because
+this is the base of every selection sheet there is — including the one our own list is drawn in,
+where a *Report a Sync problem* entry inside the list of things to report would be absurd.
+
+**A sheet of ours can be one of Sync's own, because the helper builds it reflectively.**
+`s9.g.e(Class, manager, Bundle)` tags a sheet by `Class.getSimpleName()`, builds it with
+**`Class.newInstance()`**, casts it to `Ls9/f;`, sets the arguments and shows it — so it reaches
+any public class with a public no-argument constructor, an extension class included. Nothing has
+to be injected to put one up.
+
+The one worth subclassing is `AbstractInputDialogBottomSheet`, Sync's panel for typing a single
+thing in: a heading, a labelled field and a button. Sync's own *Report* box (`Lt9/y1;`) is
+nothing more than a subclass of it overriding four members, which is the whole contract —
+`getTitle()` the heading, `b()` the button, `c()` the field's label, and `F4(String)` called with
+what was typed. The first three are abstract on `Lv9/b;`, so a subclass must supply all three.
+`Ls9/f;->V3()` reads back the string the sheet was shown with, and `x3()` closes it. That is how
+*Describe it myself…* stopped being an `AlertDialog` with a bare `EditText`: the panel, the
+field, the button and the keyboard behaviour are the app's, which also sidesteps the
+`IME_FLAG_NO_EXTRACT_UI` and `ScrollView` problems a dialog of ours has to solve for itself.
+
+**That contract has three more members worth knowing, and one of them is the hook for anything
+the sheet needs doing once it is built.** `o2` ends by calling `E4()V`, which is **empty** on the
+base class — so a subclass overriding it is handed a sheet whose field exists, whose listeners
+are bound and whose keyboard has been asked for. `H4(String)V` writes the field and leaves the
+cursor after it, reading the argument's length without checking it, so nothing may be passed.
+`z4()` is the *second* field's label, `w4()`/`x4()` are suggestion arrays for the two fields, and
+`y4()` is the cancel button's words (`Cancel`). The two fields are `mTextInputEditText` and
+`mTextInputEditTextSecond`, both **public** and both ButterKnife-named, so they survive the
+minifier and can be reached directly — but `E4` plus `H4` is the app's own way and needs no field
+at all. A sheet that asks for something already set has to use it: *Your Kittygram* came up with
+an empty field over an address that was plainly shown on the row beneath, and saving over that
+empty field would have cleared the setting.
+
+Two things that are load bearing rather than stylistic. **The class must stay public with a
+public no-argument constructor**, since `newInstance()` needs both and androidx rebuilds a
+fragment from its class name after the process has been away; `reportProblemPatch` checks the
+access flags of both rather than leaving it to fail on a device. And **what the sheet is about
+belongs in its arguments, not in a static of ours** — the arguments survive that rebuild and a
+static does not. `s9.g.g(Class, manager, String)` is the convenient form, and it throws
+`RuntimeException("Missing post ID: ")` on an empty string, so whatever leads has to be
+non-empty.
+
+**Show it on the manager of the activity being looked at**, found by shape the same way, rather
+than on the last manager Sync happened to hand over: that one may belong to an activity which is
+still alive but behind this one, and a sheet shown on it is a sheet nobody can see. **The
+settings row is where that bites**, and it is worth knowing which way round the symptom appears:
+tapping it did nothing at all, and the sheet was found sitting open on the way out of Settings,
+because the remembered manager belonged to whatever sheet had been opened before Settings was
+entered. The rule was already written down here and one of the two paths simply did not follow
+it, so a note that is right is not the same as code that is.
+
+**A sheet's activity is found by shape.** It is a fragment, and androidx's accessors are renamed
+with everything else, so what is asked for is a public method taking nothing and answering an
+`Activity` subclass — tried in turn, since some of them throw where the fragment is not
+attached.
+
+**The subreddit menu knows nothing about its subreddit.** `Lt9/e1;` holds seven entry fields and
+no model at all; the name is read out of its arguments when a tap needs it. So the feed's report
+carries the area and no link, rather than a guess at which subreddit it was — the reader says in
+their own words, and a wrong subreddit in a report is worse than none.
+
+**The picture and video viewer is deliberately not an entry point.** Its panel is neither a
+`MaterialRow` layout nor one of these sheets, so it would need a view built by hand against a
+layout nothing else here touches. A reader meeting a picture that will not load reaches the post
+menu, which already chooses the *Pictures* or *Video* list off the post's own address — so the
+cost buys very little.
+
+**The link must be opened in a browser, by name, and GitHub's own app is why.** A template
+carrying a `body:` is an issue *form*, and a form is prefilled by naming each of its fields in
+the address — which is a feature of the website alone. Android hands a `github.com` address to
+the GitHub app wherever it is installed, and that app's composer understands the **title and
+nothing else**, so the area, the answer, the link, and the build are all dropped silently and the
+reader is handed a blank issue to write themselves. Sync's own `Ly7/a;->X` is a bare `ACTION_VIEW`
+with no package — it logs *Opening link externally* — so app links take it every time.
+
+The browser is found by asking who opens `https://sync-up.invalid/`: a host that can never exist,
+so nothing has verified an app link for it and only a browser can answer. Prefer the reader's own
+default, but **skip the `android` package**, which is the system's chooser and answers whenever
+there are several browsers and no default — handing it the address puts the GitHub app back on the
+list. No `<queries>` entry is needed, since Sync already declares one for `VIEW` over `https`.
+
+**Templates are served from the default branch only**, so a form that exists on `dev` and not on
+`main` is not found at all and every field is dropped even in a browser. That is a second,
+independent way for the same symptom to appear, and the two look identical from the device.
+Editing the template therefore means writing it on `main` as well as on `dev`, byte for byte, or
+the next stable merge is an add/add conflict.
+
+**Only an `input` or a `textarea` can be filled from the address.** A `dropdown` and a
+`checkboxes` are both ignored — the option's own words and its index alike — so a dropdown in a
+form the app fills in arrives blank every time, which reads as the one field the app forgot
+rather than as a thing GitHub does not do. `Area` was a dropdown and is a text field for exactly
+this reason. Note that `labels=` is no way round it either: it is honoured only for somebody with
+triage rights on the repository, which a reporter filing a bug does not have.
+
+**A url is nowhere near long enough to worry about**, because the template splits the body into
+fields: a real report measured **449 characters**. The only unbounded part is what a reader types,
+and that is capped.
+
 ## Patcher version
 
 `gradle/libs.versions.toml` tracks Morphe Patcher and the patches library at **2.1.0**, which is
@@ -1456,9 +2925,10 @@ The patch logic is a faithful port. Where this repository intentionally differs:
   on that no longer exist. Also the translation patch, and `Unlock Sync Ultra`.
 - **Sync Ultra is asked about in three ways**, and a feature kept back may be behind any or all
   of them: `uc.b.j()` (paid for, asked in 43 places), `t7.d0.*` (flags set from afar, all off),
-  and an account name containing `.AO-` (the developer's own). Where all three are asked
-  together the feature was finished and never given out, and needs nothing but the device —
-  website previews, reading text out of an image, tagging a user. Where only the first is asked
+  and a purchase token containing `.AO-` (the developer's own). Where all three are asked
+  together the flag **arms** a tamper check rather than gating the feature, so the first is
+  answered yes and the second **no** — see the note above, which cost two features four months
+  of being invisible. Where only the first is asked
   it is usually a small local thing. What is kept on Sync's own servers — paints, tags, cloud
   backup, its own restoring of removed comments — is left gated, since those services answer
   401 or nothing at all.
@@ -1559,6 +3029,12 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   the patch exists, no account of what was learnt writing it. The detail — what a patch changes
   and where it stops — goes in the hand-written *What the patches do* section of `README.md`,
   below the `PATCHES_END` marker.
+- **Every list of three or more in text this bundle writes takes the Oxford comma**, in patch
+  descriptions, settings rows, banners, issue templates, and the README alike. Sync's own stock
+  text is left as it is. It is worth a regex sweep over the string literals in `extensions/` and
+  `patches/` rather than only the sentence being edited: `Open it there to like, comment or
+  follow` shipped in the Instagram banner months after the rule was set, because the rule was
+  applied to new text and never swept across what was already there.
 - **No toasts in a stable release.** `Logger.printException` raises one, and it is not
   conditional in practice: it is gated on `BaseSettings.DEBUG_TOAST_ON_ERROR`, which defaults to
   `true` and has no settings UI in this bundle to turn off. Use `printInfo`, which logs the same
@@ -1584,6 +3060,92 @@ Current, from this project's own patches:
   That patch is handed the sheet's root view rather than the sheet, so it has nothing to close.
   Closing one is possible where the sheet itself is to hand: `x3()` resolves through a stub on
   `s9/f`, and an androidx stub costs nothing since the stubs are compile only.
+- **Sync classifies media by host, never by what the file is.** `Lc8/e;->h` is the classifier
+  and it writes `sync_type`; the verdict for a video comes from `Ly7/c;->u`, which is
+  `url.contains("v.redd.it")`, with `->m` for `mixtape.moe` and the gif family beside it. **An
+  address ending in `.mp4` is never a video on its own**, which is why giving a post Reddit's
+  `is_video` and its whole `reddit_video` block changed nothing — twice, before the classifier
+  was read rather than guessed at. An image is `Ly7/c;->j`, which does accept an extension, which
+  is why pictures worked and video did not. Note that `wc.p.a` only unescapes entities, so the
+  query survives into every one of these tests.
+
+  A mirrored video therefore carries `v.redd.it` as a parameter the instance ignores, which is
+  what makes it draw as a video. **The cost is that Sync then badges it `reddit ▶`**, since it
+  believes it is one — noted below as cosmetic.
+- **A mirrored video would be badged `reddit ▶`, and `MirroredViews.settleBadge` answers it.**
+  The consequence of the above: Sync picks the badge from the host of the media, which is
+  Reddit's for anything a mirror wants played. The plain `play_video` badge Sync already carries
+  for what it cannot name is drawn instead, keyed on the marker both mirrors write rather than on
+  either of them — so it covers X and Instagram alike, which was measured rather than assumed.
+  **Sync asks in two of the six shapes**: `IndicatorView.b` is reached from `SimpleHolder.h`,
+  `CardImageHolder.h` and `SmartMediaView.b`, and across a sweep of all six on a mirrored feed it
+  ran in Cards and Slides and in none of the other four. So a shape showing no badge at all is
+  Sync's doing, not this bundle's.
+- **Instagram's several-pictures post is Reddit's gallery, and the contract is exact.** A
+  carousel carries neither `image_url` nor `video_url` but an `images` array; four of twenty real
+  posts were these. Sync reads `gallery_data.items[].media_id` as a key into `media_metadata`,
+  and within each the **last** entry of `p` — with the *throwing* getters, `getJSONObject` and
+  `getString`, so a field left out takes the row down rather than drawing without it. The post's
+  `url` must be `reddit.com/gallery/<id>`, which is what a gallery is recognised by.
+
+  **Tapping one makes Sync ask Reddit about the post by id**, `api/info.json?id=t3_…`, rather
+  than using what it already has — which answered 404 and opened nothing. That endpoint is now
+  claimed too, and answers in the single-listing shape it uses rather than the two a thread is
+  read from. Measured: `MultiImageActivity` opens and reads `1 / 3`.
+- **An Instagram story is not a post.** `instagram.com/stories/<name>/<id>` is left alone and
+  opens in a browser. Kittygram has a `/stories/:id` route, but stories need a signed-in session,
+  so this is only worth doing for an instance configured with one.
+- **Instagram's comment count includes replies and the instance's list does not.** A post saying
+  five comments can show four, and that is not a page missing: the flat list the instance
+  answers with holds top-level comments only.
+- **A username and a shortcode are not written in the same alphabet, and they differ in both
+directions.** A username holds letters, digits, underscores, and **periods**, never ending in
+one and never two running, up to thirty characters; a post's shortcode holds letters, digits,
+underscores, and **hyphens**. Checking an address against the shortcode's alphabet to decide
+whether it names an account therefore rejected every handle with a period in it, and the tap
+fell through to Sync, which handed the address to a browser — measured on the same post, where
+`@majorly.mc` opened a browser while `@paramountplus` opened in the app. The rule lives in
+`InstagramCaptions.isHandle` and is asked of a caption and an address alike, so that a handle
+this bundle makes a link of is one it will also open; it was already right for the caption,
+which is what made the two disagree.
+
+**An account named in a mirrored post opens inside Sync.** `XLinks.opensAccount` and
+`InstagramLinks.opensAccount` catch a tap on an account's own address at `Ly7/b;->b` and hand
+the handle to `CasualActivity.e1`, consuming the tap — there is no address that reaches a
+mirrored feed, so it cannot be done by rewriting. What counts as an account is kept on each
+service rather than shared: X allows fifteen characters of letters, digits and underscores and
+keeps a list of paths for itself, where Instagram allows thirty and periods and keeps a different
+one. Note that both this and the rewrite are injected at index 0 of the same method, so whichever
+goes in **last runs first** — the account question has to be asked before the rewrite turns a
+mention into something it no longer recognises.
+
+**A mirrored account's own feed is reached only by tapping the author.** An address of the
+  form `reddit.com/r/@name` is not recognised by `LinkHelper` as a subreddit — its matching
+  rejects the `@` — so such a link opens Sync's own WebView showing reddit.com instead. Tapping
+  the author row works, because Sync opens a profile by name rather than by address, and
+  `/user/@name` is claimed by the interceptor. **Measured both ways.** A mention therefore still
+  points at `instagram.com/<name>` or `x.com/<name>`, which is right for anything handed out, and
+  the tap on one is answered rather than rewritten — see `opensAccount` above.
+- **A mirrored feed row shows no counts, and an age that is approximate.** A grid item is a
+  thinner thing than a post: Instagram gives it no timestamp and no counts at all, only when a
+  post is asked for by itself. The age is recovered from the media id, which carries the moment
+  in its high bits — `(id >> 23) + 1314220021721` in milliseconds, measured as **1,903 seconds**
+  out against the real timestamp, which is nothing against a row reading days and visible on one
+  reading hours. Without it Sync draws the word `null` where the age belongs. There are no
+  counts to draw, so the row does not draw any: `PostDescriptionTextView.H`'s fifth parameter is
+  answered false, which takes the score, the bullet and the comment count out together, and
+  `PostStatsTextView.G` — the card and slide families' own counts view, which that gate does not
+  reach — is hidden where both are nought and reworded from `points` to `likes` where they are
+  not.
+- **Nothing on a mirrored post can be pressed, and the buttons are found by class rather than by
+  holder.** `UpvoteButton`, `DownvoteButton`, `SaveButton`, `ReplyButton`, `HideButton` and
+  `ModButton` are hidden by the simple name of the view's class, which is why one sweep covers
+  all six shapes without naming a field on any holder — see
+  [Six shapes of feed row](#six-shapes-of-feed-row-and-how-to-sweep-them). Note there are two
+  unrelated `SaveButton` classes, one for a simple row and one for a card. What this bundle hid
+  is remembered in a `WeakHashMap`, because rows are recycled and Sync hides some of these
+  itself — a `Mod` button to anybody who is not a moderator above all, so putting back whatever
+  happened to be invisible would offer a reader something they are not allowed.
 - The undelete patches call Arctic Shift and the Wayback Machine, both free community
   services. Results are cached and only fetched when a thread actually contains removed
   content. Keep it that way; do not add speculative prefetching.
@@ -1599,3 +3161,190 @@ Current, from this project's own patches:
   Sync's own header builder, because Sync has no equivalent of the model field Boost renders its
   markers in. The wording comes from Reddit's own placeholder (`[ Removed by moderator ]`), so
   it says what actually happened rather than guessing.
+
+### Reading Instagram in Sync: what was learned the hard way
+
+- **The patch is ticked in the patcher and the feature is off in the app**, which are two
+  different switches and are easy to confuse. A build where the patch was left out looks
+  exactly like one where the feature broke — the link is handed straight out to a browser —
+  and half an hour went into "what regressed" before the patch log answered it. Check
+  `Skipping disabled:` in the patcher output first.
+
+  Both mirrors became `default = true` so that a reader who never scrolls the patch list still
+  learns the feature exists: applying the patch is what puts the switch and the way in to the
+  instance screen into Sync's own settings. The rows are written
+  `app:isPreferenceVisible="false"` and revealed by `XSettings.settle` / `InstagramSettings
+  .settle` as any settings screen loads — unconditionally, so the hidden attribute only keeps
+  them away on a build whose extension is not running, not until an address is set.
+
+  **Applied with nothing configured is indistinguishable from not applied**, measured rather
+  than argued: a feed, a post and a comment box come out pixel-identical bar the clock and a
+  blinking caret, and not one line is logged. Both interceptors ask the host, then
+  `instance == null || !isOn()`, then `chain.proceed` without reading the body; the per-row
+  hooks go through `Mirrored.is`, which is two `startsWith` tests on the post id.
+- **An inserted instruction is jumped over.** Inserting at an index that something branches to
+  does not put the new code on that path — the branch is adjusted past it and lands exactly
+  where it did before. A guard put in the middle of `Lq8/e;->h` to skip the archived and locked
+  badges was never reached, because the test above it jumps straight to the badge it guards.
+  Index 0 is always safe. Anywhere else, prefer `replaceInstruction` with a call of the same
+  shape: the question `post.d()` becomes `archivedBadge(post)` and every branch stays put.
+- **`Lq8/e;->h` draws the title, not only the badges.** Returning early from it takes the post's
+  title with it. The flair, the author's tick and the pinned, archived and locked markers are
+  all appended there, in that order.
+- **Some of Sync's fields keep their names.** Anything ButterKnife binds survives the minifier:
+  `mFab`, `mButtonUpvote`, `mButtonDownvote`, `mButtonSave`, `mButtonReply`, `mCommentActions`.
+  So does every view id (`comment_actions_upvote`, `toolbar_sort_small`). Reaching a view by
+  name is steadier than hunting the layout, and `uiautomator dump` on the running app is the
+  quickest way to find the name.
+- **A register count of two means `v0` is `p0`.** `onReplyClickedEvent` holds two registers, so
+  a `move-result v0` replaces the fragment itself and the class will not verify. Sync overwrites
+  `p1` with its own first result two instructions later, so that is the free one. Read the
+  register count before choosing a scratch register, every time.
+- **The thread arrives before its post does.** A fragment is handed its thread in `onCreate` and
+  that thread knows nothing yet; the post lands later. So anything deciding from the post as the
+  views are bound decides from nothing. Asking again before each frame, with a pre-draw listener
+  that takes itself off once there is an answer, is cheap and is what the reply button does.
+- **The toolbar is written three times.** `n`, `o` and `s` on `PostsSmallSubredditToolbarView`
+  all write it, and a thread is named twice: the feed it was opened from while the post is being
+  fetched, and the real name once it arrives. All three are hooked and all three defer.
+- **Play badges are static bitmaps.** `RedditApplication.i()` decodes each `play_*` drawable once
+  into a static, and `IndicatorView.b` picks one from the kind of post and the host of its media.
+  `play_video` is the plain one, with no service name on it.
+- **`(instagram.com)` after a link is Sync's own.** The `inlineLinkSources` setting appends the
+  source to any link whose text does not already contain it, on Reddit posts exactly the same
+  way. It is not something this bundle does and it is not a mirror-only oddity.
+
+### Sheets, chips and the comment header: what the menu work taught
+
+- **A row hidden after a sheet has been measured leaves the sheet floating.** Material offsets
+  the sheet to `parentHeight - childHeight`, and the slide-in animates towards the figure worked
+  out when it began, so content that shrinks a frame later pulls the bottom up while the top
+  offset stays. Measured on a 2400 tall screen: a `Post options` sheet running from y=245 to
+  y=1707 with 630px of the comments showing through underneath, where Reddit's own ran to 2337.
+  **Asking for a layout at that moment does not fix it** — the sheet is still settling and
+  Material keeps the position it is animating towards, which is why `setVisibility(GONE)`,
+  which requests a layout by itself, did not already correct it. Forcing a full re-layout later
+  snapped it to `[0,875][1080,2337]`, which is how the mechanism was confirmed. The correction
+  has to be asked for on each frame until the sheet is against an edge again. A sheet opened
+  from the toolbar is against the *top*, and while one is sliding in its bottom is past the
+  bottom of the screen — so "flush with either edge" is the test, and "below the screen" must
+  not count as settled or the listener removes itself before the frame that matters.
+- **Reading a container's words gives you its first child's.** A walk that asks each child what
+  it says, to decide whether to hide it, must first ask whether the child *is* a row: the
+  thread's own `More actions` sheet is a grid of twelve whose first cell says `Reply`, so the
+  container was read as saying `Reply` and the whole grid was hidden, leaving a heading with
+  nothing under it. Counting the words inside distinguishes them — a row carries one title, a
+  grid carries twelve. The post's own menu escaped this only because its first row says
+  `Mark as read`, which matches nothing.
+- **The bullet between a name and a score is a setting, and the score going leaves it behind.**
+  `Lq8/e;->d(Loc/c; TextView; Lxa/d; Lxa/d; Z)V` builds a comment's header, and it reads
+  `SettingsSingleton.x().delimitCommentScores` — *Delimit scores with a bullet point*, in
+  `res/xml/cat_comment_view_customization.xml` under `delimit_preference` — then writes
+  `"• "`, then the score or `[score hidden]`, then `" • "` and the age. So answering the score
+  as nothing with that setting on reads `@name •  • 1h`. Write over the `const-string` rather
+  than skipping it, so the branch that already skips it when the setting is off stays pointed
+  where it was. **Sync writes no bullet after the name when the setting is off** — measured,
+  `flower---child [score hidden] • 13h` — so a missing one is not evidence of anything.
+- **Reddit hides comment scores on everything reachable for testing.** Every thread tried here,
+  including a three-year-old pinned one, answered `[score hidden]`, so the `N points` form
+  cannot be got on demand. Read `Lq8/e;->d` instead of hunting for a thread.
+- **`CasualActivity.e1(Context, String)` opens a profile by name**, building the
+  `user###Overview###<name>###null` descriptor itself. It is the only way in: both addresses
+  that look as though they should work were measured and neither does —
+  `reddit.com/r/@name` is not recognised as a subreddit, and `reddit.com/user/@name` opens
+  Sync's own `WebViewActivity` showing reddit.com. `Ly7/a;->s` is called first and only
+  rewrites a string that *contains* `reddit.com/u/` or `reddit.com/user/`, so a bare `@handle`
+  passes through.
+- **`Ly7/b;->b`'s answer is discarded by every caller**, so consuming a link tap is a matter of
+  returning before `->c` runs, not of what is returned. `LinkHelper.y` calls it and returns
+  void, `ImageDownloadErrorReceiver` ignores it, and the recursive calls inside `c` hand back a
+  register of their own.
+- **The profile's chip row is `Overview ▾, New ▾, About, Trophies, Paint user, Tag user,
+  Follow, Friend, Block, Share`**, declared in `res/layout/view_chip_group_profile.xml` with
+  those exact words — the app writes no `Unfollow`, `Unblock` or `Unfriend` for any of them, so
+  matching on the declared word is enough. On a mirror, `Message`, `Trophies`, `Follow`,
+  `Friend` and `Block` are all dead, and the last three are writes about a username Reddit has
+  never had.
+- **Tagging and painting an author are local and work on any name at all.** Both are kept in
+  the per-account settings under the name as written, so `@handle` is fine. Measured: painting
+  a mirrored author from the profile chip draws the name painted on the post underneath. They
+  had been written up as "stored against a Reddit account" and hidden, which left the profile
+  row offering both while a comment by the same account offered neither.
+- **`uiautomator dump` refuses far more often on a profile than on a feed**, and a loop of
+  dump-swipe-dump mostly produced `No such file`. Where the question is "which chips are
+  there", `screencap` of the row at two or three scroll positions answers it and cannot lie.
+  Note that a left-to-right swipe is Sync's own swipe-back, so a row can only be scanned by
+  swiping one way: scroll right-to-left and re-open the screen to start again.
+
+### Six shapes of feed row, and how to sweep them
+
+**A post is drawn by one of six holders and they share almost nothing.** *Change view* offers
+List, Compact, Smaller cards, Small cards, Cards and Slides, and the setting behind it is
+`ui_mode_new` — `0` to `5` in that order — in the **per-account** settings file. `tablet_mode`
+is in the same file, not in the default one, which is worth knowing before writing it somewhere
+it will be ignored.
+
+So a change to anything a post draws has to be tried in all six. Writing the setting and
+relaunching is a few seconds a go, so there is no excuse for checking one:
+
+```sh
+adb shell am force-stop <pkg>
+# read shared_prefs/<account>.xml with run-as, set ui_mode_new, push it back via
+# /data/local/tmp with chmod 644, then launch
+```
+
+That sweep is what found five separate things wrong with work that had been "verified" in one
+shape, and all five were invisible in the shape it was verified in.
+
+**The buttons are different classes in different shapes.** `posts/simple/SaveButton` is the
+bookmark on a simple row and `ui/views/buttons/SaveButton` is the one on a card — unrelated
+classes with the same name, and the card family also carries `UpvoteButton`, `DownvoteButton`,
+`ReplyButton`, `HideButton` and `ModButton` from that second package. Hooking one reaches three
+shapes of six. The classes keep their names, because the layouts name them, so **finding them by
+the simple name of the view's class** covers every shape at once and needs no field name from
+any holder. The holders keep their names too, and their ButterKnife fields: `AbstractCardPostHolder`
+has `mUpvoteButton`/`mSaveButton`/`mStats`, `CompactHolder` has `mUpvote`/`mSave`, `SimpleHolder`
+has `voting`/`save`/`comments`.
+
+**`ui/views/buttons/*Button` is handed no post**, so nothing can be decided from inside one —
+its methods are `c()V`, `f(Z)V`, `g(Z)V`. The decision has to come from something that knows the
+post, and the one view every holder binds is the description:
+`PostDescriptionTextView.H(Lxa/d; I Z Z Z)V`, which is handed the post and is itself a view in
+the row. Walking up from it to the row — stopping short of anything whose name holds
+`RecyclerView` or `ViewPager` — reaches every button in that row and nothing in a neighbour's.
+
+**Two of `H`'s three booleans are gates worth knowing.** They are handed straight to
+`Lq8/e;->g(Loc/c; TextView; Lxa/d; I Z Z Z Z)V`, where each is read in exactly one place:
+`H`'s third parameter gates the whole subreddit segment and its trailing bullet, and its fifth
+gates the whole score-and-comments block — the line break, the score, the bullet and the count
+together, in one `if-eqz`. Answering those two is far cleaner than trying to unpick the text
+afterwards, and it is how `0 points • 0 comments` and `@natgeo • @natgeo` were taken off a
+mirrored row.
+
+**A card and a slide keep their counts somewhere else.** `PostStatsTextView.G(Lya/a; Lxa/d; Z)V`
+is a view of its own, so the description's gate does not reach it; it is handed the post, and
+the counts in it are *real* where the post has been read as a thread. `Lt7/e0;` is where the
+wording comes from — `a(I)` and `c(I)` both answer `N point(s)`, `b(I)` and `d(I)` shorten a
+number — and all four take nothing but an `int`, so the word cannot be decided there and has to
+be corrected on the view afterwards.
+
+**An instance method keeps `this` in a register of its own**, in front of the parameters, and
+`parameters` does not count it — so the first parameter register is `registerCount -
+parameters.size - 1`, one lower than on a static. Reading it as a static put a write at v14 of
+14 and the class would not verify, which takes down every feed there is: `VerifyError: register
+index out of range (14 >= 14)`. The existing note about parameters beginning where the locals
+end is about a *static* method and does not carry over.
+
+**Hiding a view in a row means remembering that you hid it.** Rows are recycled, so a view
+hidden for a mirrored post can be handed a Reddit one — but Sync hides some of these itself, a
+`Mod` button to anybody who is not a moderator above all, so putting back whatever happened to
+be invisible would offer a reader something they are not allowed. A `WeakHashMap` of the views
+this bundle hid is the whole of it, and weak keys mean a view that has gone takes its entry with
+it.
+
+**`uiautomator dump` is the wrong tool for a chip row or a frontpage.** It refuses while a
+window is not idle, which an autoplaying video guarantees, and a loop of dump-swipe-dump mostly
+produced `No such file`. `screencap` of the row at two or three scroll positions answers
+"which chips are there" and cannot lie. Note also that **a left-to-right swipe is Sync's own
+swipe-back**, so a horizontally scrolling row can only be scanned by swiping right-to-left and
+re-opening the screen to start again.

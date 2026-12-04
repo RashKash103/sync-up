@@ -1,3 +1,98 @@
+## [1.17.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Say that a mirror needs a server you host ([4759d7e](https://github.com/RashKash103/sync-up/commit/4759d7ead62344e0a868186701f6441ae9246c2b))
+
+### ✨ New Features
+
+* Offer both mirrors in the patcher, still off in the app ([39f5659](https://github.com/RashKash103/sync-up/commit/39f56595ecc980791c26fac5376085cdbd1774d9))
+
+## [1.17.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Stop the wallpaper showing through a subreddit opened on its own ([b81813f](https://github.com/RashKash103/sync-up/commit/b81813f07da6f96399d6ed9ea2a8af2a1d8b608a))
+* Stop two empty boxes appearing at the end of a post ([0eaa7c8](https://github.com/RashKash103/sync-up/commit/0eaa7c85e97d204509c1494be793d75e484a7822)), closes [#67](https://github.com/RashKash103/sync-up/issues/67)
+
+### ✨ New Features
+
+* Back a see-through picture with grey ([739901d](https://github.com/RashKash103/sync-up/commit/739901dfb2b62f95c638eec056c24d071cc25633))
+* Draw a citation marker rather than broken characters ([1a5dbc0](https://github.com/RashKash103/sync-up/commit/1a5dbc02c403051357b325aab7a474835ff11f1f))
+* Let the settings search find every setting these patches add ([8532530](https://github.com/RashKash103/sync-up/commit/8532530a65b1589c6be708ca2f2ae3e959defc76))
+* Offer four shapes for a website preview ([bf763c2](https://github.com/RashKash103/sync-up/commit/bf763c2ff550ff94e898e4887eca454559380d96)), closes [#64](https://github.com/RashKash103/sync-up/issues/64) [#64](https://github.com/RashKash103/sync-up/issues/64)
+
+## [1.17.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Make room for a superscript in a comment ([28beff2](https://github.com/RashKash103/sync-up/commit/28beff2a543250418fb3558b41a25a09cfd1d129))
+* Open the problem report over Settings rather than behind it ([38f650b](https://github.com/RashKash103/sync-up/commit/38f650b506837256b7b9a3b83f4a3a571a99fed1))
+* Take out the purchases there is nothing left to restore ([ef81efc](https://github.com/RashKash103/sync-up/commit/ef81efcd15b5a29b2fe99d16c8029d6532223a24))
+* Tidy the settings rows this bundle adds ([9779391](https://github.com/RashKash103/sync-up/commit/97793916f733d7ca36a387e96645fd2f0ea32b05))
+
+### ✨ New Features
+
+* Gather this bundle's settings onto a Sync Up screen ([8803870](https://github.com/RashKash103/sync-up/commit/8803870313525bcc21c0a3dad569054dca4de89c))
+* Offer the switch for website previews ([6020d7e](https://github.com/RashKash103/sync-up/commit/6020d7ed1ba6915e93332b8baba1492f9885ef96))
+* Read Instagram posts in Sync, from a Kittygram you host ([182d459](https://github.com/RashKash103/sync-up/commit/182d459b7f2ae6df05911e23d1dfb88edc5a30b0))
+* Read X posts in Sync, from a Shitter you host ([fcae3ef](https://github.com/RashKash103/sync-up/commit/fcae3ef7fc38016d4554daa00e990e80f6539bdb))
+
+## [1.17.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Offer Paint user on a profile, not only on a comment ([070dacc](https://github.com/RashKash103/sync-up/commit/070dacc62dcee534b30e9c81376f9cb8e350ea58))
+
+### ✨ New Features
+
+* Refuse a sort the archive cannot answer on a hidden profile ([3da1882](https://github.com/RashKash103/sync-up/commit/3da1882b4873effdfe7ad01a8cb756592e8ee9e9))
+* Show posts hidden from a profile ([f378acb](https://github.com/RashKash103/sync-up/commit/f378acbc0c9e8722e2e7a3a4d8ccc2596c54c40d))
+
+## [1.17.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* Draw a user's paint, not merely store it ([b40a928](https://github.com/RashKash103/sync-up/commit/b40a928485d346f3f69fba62a95858d5a10d9134))
+* Fill the report's area, which a dropdown could never be ([46dd958](https://github.com/RashKash103/sync-up/commit/46dd958be9de4b88639f0d13ea61693042477c4b))
+* Open the report in a browser rather than in GitHub's app ([2d83c23](https://github.com/RashKash103/sync-up/commit/2d83c236d7db96a2ced1d300d503b943e3ea9723))
+* Show the two Ultra features that were unlocked and still hidden ([b1242ea](https://github.com/RashKash103/sync-up/commit/b1242ea5bcd9cc446e8eabbff6fdcb99dbe6c5f5))
+
+### ✨ New Features
+
+* Ask in Sync's own box rather than a dialog of ours ([da5ca23](https://github.com/RashKash103/sync-up/commit/da5ca23ffcdbe5f3a812df5aaeb1a92647cd1a0c))
+* Let the bundle offer actions of its own beside Sync's ([7ec3f47](https://github.com/RashKash103/sync-up/commit/7ec3f479af2f8803546681f6597b0ed6df048e88))
+* Offer the list that fits the post, and a way to hide the rows ([4c01c1f](https://github.com/RashKash103/sync-up/commit/4c01c1f004678798cd1afdd6fca068607de1247a))
+* Report a problem from a comment's menu and a subreddit's ([b377e76](https://github.com/RashKash103/sync-up/commit/b377e767a3df53ffda89e28bd448df2249bb4a33))
+* Report a problem from the settings as well as a post ([92a38b7](https://github.com/RashKash103/sync-up/commit/92a38b71174aeebb877ecf997e143ef393ce589d))
+* Report a Sync problem from where it happened ([25dbee8](https://github.com/RashKash103/sync-up/commit/25dbee88d5f907a045f79089e6891e4070116e21))
+
+## [1.17.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* Search a picture with Lens from a cloned app ([c9538cb](https://github.com/RashKash103/sync-up/commit/c9538cbb857969edc11bb5d2e7dd0b5c841f2348))
+
+## [1.17.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.16.0...v1.17.0-dev.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* Show the Log out on exit switch Sync left hidden ([d54bedc](https://github.com/RashKash103/sync-up/commit/d54bedcc2cf4e3cd78397c9c54967e10031e8c50))
+* Take the Sync Ultra offer out of the navigation drawer ([f0a4f57](https://github.com/RashKash103/sync-up/commit/f0a4f57ce1eb9dbaf135ad318309a95faaf36956)), closes [#58](https://github.com/RashKash103/sync-up/issues/58)
+
+### ✨ New Features
+
+* Fix links broken by Reddit's own escaping ([6d507d4](https://github.com/RashKash103/sync-up/commit/6d507d44d2d29c5a03849b68ae79c964caa056b2))
+* Let a zoomed video be moved about instead of seeking ([1d455d3](https://github.com/RashKash103/sync-up/commit/1d455d3ea9392670e1a8b215273c752e1ac2f2d3))
+* Offer reasons when reporting a post ([3cb9ac2](https://github.com/RashKash103/sync-up/commit/3cb9ac2b354ebafc14c5b6bb1845600874d696b1))
+* Post a picture to Reddit rather than to Imgur ([4d6fdd2](https://github.com/RashKash103/sync-up/commit/4d6fdd276fb5f959eefa93b33e051e7089a23fe7))
+* Put a picture in a comment through Reddit as well ([154dc25](https://github.com/RashKash103/sync-up/commit/154dc255a55431fb0fd4c949b0b7d1ba6c2cdf06))
+* Say why a random subreddit never opens ([3db9655](https://github.com/RashKash103/sync-up/commit/3db965508ce856556678e92d3df2626a6f4af81f))
+* Search for a picture with Google Lens ([df65c49](https://github.com/RashKash103/sync-up/commit/df65c4997f7fb2518b3c161e58d5a6ef87c03906))
+* Send a message without a subject ([023b956](https://github.com/RashKash103/sync-up/commit/023b956dc9ecf3beec4a4d124ecd14bbfddc30d9))
+* Sign in again without a duplicate account ([5a3ac0f](https://github.com/RashKash103/sync-up/commit/5a3ac0f29930a79dde1d3a34583816fe98afb9a5))
+* Sort comments the way the subreddit asks ([e03a076](https://github.com/RashKash103/sync-up/commit/e03a07685b86e24fe024e70898ac5aa753207e37))
+
 ## [1.16.0](https://github.com/RashKash103/sync-up/compare/v1.15.0...v1.16.0) (2026-11-28)
 
 ### ✨ New Features

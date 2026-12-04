@@ -58,6 +58,7 @@ public class JSONObject {
     public JSONArray optJSONArray(String key) { throw new AssertionError(); }
     public String optString(String key) { throw new AssertionError(); }
     public String optString(String key, String fallback) { throw new AssertionError(); }
+    public java.util.Iterator<String> keys() { throw new AssertionError(); }
 }
 """,
     "org/json/JSONArray.java": """
@@ -69,6 +70,7 @@ public class JSONArray {
     public JSONArray put(Object value) { throw new AssertionError(); }
     public Object get(int index) throws JSONException { throw new AssertionError(); }
     public JSONObject optJSONObject(int index) { throw new AssertionError(); }
+    public Object opt(int index) { throw new AssertionError(); }
 }
 """,
     "android/util/Base64.java": """
@@ -122,6 +124,8 @@ public final class HttpUrl {
 package okhttp3;
 public final class MediaType {
     public static MediaType get(String type) { throw new AssertionError(); }
+    public String type() { throw new AssertionError(); }
+    public String subtype() { throw new AssertionError(); }
 }
 """,
     "okhttp3/Protocol.java": """
@@ -150,6 +154,7 @@ package okhttp3;
 public abstract class ResponseBody {
     public static ResponseBody create(String content, MediaType type) { throw new AssertionError(); }
     public String string() throws java.io.IOException { throw new AssertionError(); }
+    public MediaType contentType() { throw new AssertionError(); }
 }
 """,
     "okhttp3/Response.java": """
@@ -199,10 +204,20 @@ def main():
         sync / "app/morphe/extension/syncforreddit/http/imgur/ImgurIds.java",
         sync / "app/morphe/extension/syncforreddit/redirects/imgur/ImgurRoutes.java",
         sync / "app/morphe/extension/syncforreddit/redirects/ClientCertificate.java",
+        sync / "app/morphe/extension/syncforreddit/http/instagram/InstagramReasons.java",
+        sync / "app/morphe/extension/syncforreddit/http/instagram/InstagramCaptions.java",
+        sync / "app/morphe/extension/syncforreddit/http/x/XStatus.java",
+        sync / "app/morphe/extension/syncforreddit/http/posts/TappableLinksPatch.java",
+        sync / "app/morphe/extension/syncforreddit/http/posts/SuperscriptBracketsPatch.java",
         tests / "RequestParsingTest.java",
         tests / "ImgurIdsTest.java",
         tests / "ImgurRoutesTest.java",
         tests / "ClientCertificateTest.java",
+        tests / "instagram/InstagramReasonsTest.java",
+        tests / "instagram/InstagramCaptionsTest.java",
+        tests / "x/XStatusTest.java",
+        tests / "posts/TappableLinksTest.java",
+        tests / "posts/SuperscriptBracketsTest.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -220,7 +235,10 @@ def main():
         subprocess.run([tool("javac"), "--release", "11", "-nowarn",
                         "-d", str(classes), *map(str, sources)], check=True)
         for name in ("RequestParsingTest", "ImgurIdsTest", "ImgurRoutesTest",
-                     "ClientCertificateTest"):
+                     "ClientCertificateTest", "instagram.InstagramReasonsTest",
+                     "instagram.InstagramCaptionsTest",
+                     "x.XStatusTest", "posts.TappableLinksTest",
+                     "posts.SuperscriptBracketsTest"):
             subprocess.run([tool("java"), "-cp", str(classes),
                             "app.morphe.extension.syncforreddit.http." + name], check=True)
 

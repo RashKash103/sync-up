@@ -71,6 +71,11 @@ public class Preference {
     }
 
     /** isVisible. */
+    /** @return The group this row is inside, which is what decides whether it is drawn. */
+    public PreferenceGroup u() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     public final boolean L() {
         throw new UnsupportedOperationException("Stub");
     }
