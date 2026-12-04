@@ -1186,6 +1186,23 @@ down by a few pixels, so a pixel diff says 20% differ either way, while the gaps
 lines read `16, 15, 8, 7, 50, …` for the control, `106, 150, 196` for the broken build, and the
 control's own numbers again once it is fixed.
 
+**And what is left of it did not reproduce here, measured against the reporter's own settings and
+the reporter's own post.** Their backup was written into the per-account file whole — 348 keys,
+including `sync_up_website_preview_size=wide_row`, `ultra_website_previews=true`,
+`sync_up_inline_comment_media=true`, `comments_body_space=1.05` and `ui_mode_new=5` (Slides) —
+and the post from the video opened by its id. Five collapse-and-open cycles on a comment below the
+body, ten taps as fast as `input` will send them, and a full scroll to the end of the thread and
+back, all with the body's two preview rows on the screen: the panels measured `667-897` and
+`929-1159`, 231px each at 88dp on a 2.625 density, before and after, byte for byte. The same on a
+comment carrying a preview of its own. So whatever is left is not reached by collapsing a thread
+with the previews on, and the next step is a recording from the reporter rather than another go
+here.
+
+**A preview row's picture reads as spilling out of its panel in a scaled-down screenshot and does
+not.** The og image is cropped square and the crop is close enough to the panel's edge that a
+thumbnail makes the two look like different boxes. Read the colour bands at full size — the
+picture and the panel both run `667-897` — rather than believing a shrunk capture.
+
 ### The settings search reaches twenty-five screens, and rows on any other cannot be found
 
 **Searching the settings is not a search of the settings.** `Lpa/o1;` is the fragment that holds
