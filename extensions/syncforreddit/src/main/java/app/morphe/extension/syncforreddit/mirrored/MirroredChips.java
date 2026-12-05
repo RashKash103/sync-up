@@ -96,11 +96,22 @@ public final class MirroredChips {
             // invites a tap that is refused. The heart says what the number is without the
             // word, which also leaves the row saying each thing once: a heart, a bubble and a
             // repeat sign, each with its own figure.
-            int side = 0;
-            for (Drawable beside : said.getCompoundDrawables()) {
-                if (beside != null && beside.getBounds().width() > 0) {
-                    side = beside.getBounds().width();
-                    break;
+            // **Measured once and remembered, because the second reading is of our own
+            // heart.** The box is read off whatever the chip is carrying, which is Sync's own
+            // arrows the first time and the heart this put there every time after — and the
+            // heart is three quarters of the box by design. So a chip dressed twice drew a
+            // heart of 37, then 28, then 21, then 16, shrinking on every pass while the number
+            // beside it stayed where it was. The post screen does exactly that: opening the
+            // picture and closing it again binds the chip afresh, so a reader who opens the
+            // media four times is left with a heart a quarter of the size. Reported on an
+            // Instagram post and confirmed on an X one, which is the same code either way.
+            int side = remembered(said);
+            if (side <= 0) {
+                for (Drawable beside : said.getCompoundDrawables()) {
+                    if (beside != null && beside.getBounds().width() > 0) {
+                        side = beside.getBounds().width();
+                        break;
+                    }
                 }
             }
             if (side <= 0) {
@@ -122,7 +133,7 @@ public final class MirroredChips {
 
             Drawable heart = heartFor(said, side);
             if (heart != null) {
-                remember(said);
+                remember(said, side);
                 said.setCompoundDrawables(heart, null, null, null);
                 said.setCompoundDrawablePadding(gapBeside(said, side));
 
@@ -166,15 +177,30 @@ public final class MirroredChips {
     /** What a chip asked for before the heart took the second arrow's room away. */
     private static final java.util.Map<TextView, int[]> WAS = new java.util.WeakHashMap<>();
 
-    /** Remembers what the chip asked for, once, so a recycled row can be given it back. */
-    private static void remember(TextView said) {
+    /**
+     * Remembers what the chip asked for, once, so a recycled row can be given it back.
+     *
+     * @param side The box one of Sync's own icons took in this chip, kept because it cannot be
+     *             measured a second time: by then the only icon in the chip is the heart, which
+     *             is deliberately smaller than the box it was drawn for.
+     */
+    private static void remember(TextView said, int side) {
         if (!WAS.containsKey(said)) {
             // Both minimums, because which of the two an `android:minWidth` lands in is a
             // TextView detail rather than something to reason about: the one measured here was
             // the View's.
             WAS.put(said, new int[] { said.getMinimumWidth(), said.getMinWidth(),
-                    said.getCompoundDrawablePadding() });
+                    said.getCompoundDrawablePadding(), side });
         }
+    }
+
+    /**
+     * @return The box this chip's own icon took, from the one time it could be measured, or 0
+     *         where this chip has not carried a heart before.
+     */
+    private static int remembered(TextView said) {
+        int[] was = WAS.get(said);
+        return was == null || was.length < 4 ? 0 : was[3];
     }
 
     /**
