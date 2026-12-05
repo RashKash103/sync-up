@@ -3488,3 +3488,34 @@ stretches the animation to a second or two, which is what makes a single `screen
 it — but `wm size` rebuilds the activity and scrolls the thread back to the top, so change the
 size first and find the comment afterwards. Note also that **a long press is what collapses**:
 a tap opens the comment's action bar, which reads as the collapse not working.
+
+**And the two animators are not symmetrical, which is why uncollapsing looks different from
+collapsing.** Both run for 180ms (`getDuration`), neither staggers, neither delays, and both are
+`RecyclerView.ItemAnimator`s over `ObjectAnimator`:
+
+| | `CommentsCollapseAnimator` | `CommentsExpandAnimator` |
+| --- | --- | --- |
+| `animateAdd` sets | `alpha = 0` on every added holder | `alpha = 0` on every added holder |
+| add animator, rows **above** the change | `ALPHA -> 1`, `setStartDelay(180)` | `ALPHA -> 1` |
+| add animator, rows **below** the change | `setAlpha(1)`, `setTranslationY(mRemovalHeight)`, then `TRANSLATION_Y -> 0` | the same `ALPHA -> 1`; **no translation at all** |
+| remove animator | `ALPHA -> 0`, no movement | `TRANSLATION_Y -> +mAdditionsHeight`, **no alpha** |
+
+So a collapse moves the rows that stay and fades the rows that go, from a starting translation
+the animator sets itself. An expand never sets a starting translation: the revealed rows fade up
+from nothing where they already are, and the old copies of the rows being pushed down slide
+*away* from where they sit towards where the new copies already are. Read off a reporter's
+recording:
+
+- **The first frames of an expand show a comment sliced through the middle of a line**, drawn
+  at its full height with the next comment hard against it and no gap, because the rows below
+  have not travelled yet. It is a clip, not a fade, which is why it reads as a transform rather
+  than as transparency.
+- **The frames after it show the revealed rows visibly dimmer than their neighbours**, which is
+  the `ALPHA -> 1` halfway through.
+
+**Turning the setting off is `setItemAnimator(null)`.** `CommentsFragment.d()` logs
+`item-animator / Setting no animation` and passes null, so with *Animate comment collapse* off
+there is no animator at all and both directions snap. That is the whole of the remedy available
+without standing in for one of Sync's animators, and a patch forcing it would take away
+something some readers like — the two `iget-boolean` sites in `R` and `->u0` are where it would
+go, answered the way `Lock an account with a PIN` answers Sync's own biometric setting.
