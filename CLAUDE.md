@@ -3519,3 +3519,337 @@ there is no animator at all and both directions snap. That is the whole of the r
 without standing in for one of Sync's animators, and a patch forcing it would take away
 something some readers like — the two `iget-boolean` sites in `R` and `->u0` are where it would
 go, answered the way `Lock an account with a PIN` answers Sync's own biometric setting.
+
+**The ghosting is one mechanism in both directions, and Sync built the cure and switched it
+off.** Read off the device rather than the bytecode, because the bytecode cannot settle it:
+`wc.i.f(String, String)` is Sync's own debug log and R8 stripped its body to `return-void`, so
+the animator base class's own counts are thrown away. It is a `public static` taking two strings
+and holding one instruction, so standing in for it hands every line back for the price of one
+`invoke-static` -- which is how all of the following was measured, and is worth repeating for
+anything else inside Sync that logs through it.
+
+What a gesture actually dispatches, measured on a four-deep chain:
+
+| | removals | moves | additions |
+| --- | --- | --- | --- |
+| collapse | 3 (the subtree) | 7 (the rows below) | 2 (rows arriving at the bottom) |
+| expand | 2 (rows leaving at the bottom) | 7 (the rows below) | 3 (the subtree) |
+
+So the rows below come through as **moves**, which the base class handles correctly -- it
+pre-translates each to where it came from and animates it to zero. The subtree is the add or the
+remove, and both animators do the same thing to it: **fade it, in place, at its full height**.
+`getStaggerAnimations()` answers false on both, so all three phases start in the same
+millisecond. The subtree therefore sits there at full height fading while every row below it
+slides straight through it at full opacity.
+
+Caught mid-animation with `animator_duration_scale` at 25: on a collapse the three condemned
+comments were drawn at ~35% in their original places with the two rows below drawn opaque on top
+of them, text over text. On an expand the revealed block was drawn sliced horizontally through
+the middle of a line, with the next comment hard against it and no gap -- the moving row's own
+top edge, painting over it. That second one is exactly the frame a reporter's recording showed,
+reproduced on a build carrying nothing but `Spoof client` and `Enable Android debugging`.
+
+**So it is not an asymmetry between the two animators.** Reading the two `getAddAnimator`s side
+by side suggests one sets a starting translation and the other does not, and that is true of the
+code and beside the point: those branches are reached only by the handful of rows entering or
+leaving at the screen edge, never by the rows being displaced. One cause, two appearances.
+
+**Sequencing the three phases works, and it buys the cure with the gesture's speed.** The base
+class reads `getStaggerAnimations()` in exactly two places, both in `runPendingAnimations`, and
+both do nothing but add a start delay -- removals at 0, moves after one duration, additions
+after two. Answering true therefore separates the three and changes nothing else, and that is
+what shipped first. It takes a collapse from 180ms to a measured **411ms** and an expand to
+**444ms**. It is kept here because it is the cheapest thing that works and because it says what
+the overlap is: a symptom. The phases overlapping was never the fault.
+
+**Translating the subtree reads as the real fix and is not: it relocates the ghost.** Moved up
+by its own height over the same time, the folding block abuts the rows rising to meet it on
+every frame -- and covers the parent comment above instead. Worked through on the four-deep
+chain above: parent at y 0-100, subtree at 100-280, rows below starting at 280 and ending at
+100. Untranslated, the subtree still occupies 100-280 halfway through while the rows below are
+drawn at 190, so 190-280 holds two legible comments. Translated, it occupies 10-190 and the rows
+below start at 190 -- and 10-100 is now drawn over the parent. The same ninety pixels of
+double-drawn text, one row further up. Do not ship this one twice.
+
+**What removes it is compressing the block into its own band.** Each row is drawn at
+`top + offset * showing` and clipped to `height * showing`, so every row's top lands exactly on
+its predecessor's clipped bottom and the last one's bottom lands at `top + blockHeight *
+showing` -- which is where the base class has already put the rows below, since it translates
+them by that same block height against that same curve. Nothing outside the block's own 180
+pixels is ever touched.
+
+**The packing needs no height read and no state kept.** The offsets come from the holders the
+base class is still holding: `mPendingRemovals` on a collapse and `mPendingAdditions` on an
+expand are each exactly the subtree, and `runPendingAnimations` clears each list only after
+every animator in it has been built and starts none of them until all three sets are. So the
+block's top is read eagerly inside `getRemoveAnimator`/`getAddAnimator`, out of the list the
+method's own class was told the rows through -- which also means the field is named by an
+instruction already in the class and the minified base class never has to be written down.
+`RecyclerView.ViewHolder.itemView` survives the minifier, so the view is reached by name.
+
+**The easing has to be handed in, not chosen.** The base sets an interpolator on the move
+animators and on nothing else, so a compression left with `ObjectAnimator`'s default is at a
+different place mid-flight from the rows it is supposed to meet and a little of the overlap
+comes back. The patch reads the curve off the `new-instance` in front of the base's own
+`setInterpolator` and passes it over, and the extension drives everything from
+`getAnimatedFraction()`, which is the interpolated one.
+
+**And the clip cannot be stranded on a recycled row**, which is the only thing here that would
+matter -- a leftover clip is a comment that never draws again. It is applied solely from a
+running animator's own update, and an animator that has started always ends or cancels; both
+release it. Nothing applies a clip that is not also on the hook for removing it. That is what
+makes this safe where reasoning about `onAnimatorFinished` does not: it restores alpha,
+translationX and translationY and **nothing else**.
+
+**Measured on a device in both directions, at `animator_duration_scale` 50.** Expanding, the
+block grows from the top with the first reply clipped through the middle of a line, the second
+packed hard against that clipped edge, and the next top-level comment hard against *that* --
+three rows meeting exactly, no doubled text anywhere. Collapsing, the two condemned rows are a
+thin faded band of their two author lines packed together, with the row below against its bottom
+edge. Nine collapse-and-open cycles at normal speed left every row back at its original pixel
+bounds to the pixel, with no crash and nothing logged.
+
+**Note what must not be touched.** `EnterExitAnimator`, the feed's, extends the same base; it is
+left alone, and the patch names the two comment animator classes outright rather than the base.
+
+**The space the block folds into is not its own band, and `collapse_parent` is why.** Sync's
+*Collapse parent comment* setting makes a collapse hide the tapped comment's own body as well as
+its replies, and that body goes in a single frame: the base class's `animateChange` is
+`public final`, and where the new holder is an `ob.b` it hands the row to `animateMove`, which
+translates and never fades. So the rows below travel the subtree's height **plus** that body,
+while a block compressed inside its own original band shrinks by only the first of those. The
+rows below catch it up and pass through it, and a hole sits above it in the meantime.
+
+**It is off by default and the reporter had it on, which is the whole of why this could not be
+reproduced here at first.** The key is `collapse_parent` in the per-account settings file; write
+it with `run-as`, force-stop and relaunch, and the hole appears exactly as in the report. Note
+`run-as` cannot write to `/data/local/tmp`, so the rewrite goes through a temporary file in the
+app's own directory.
+
+**So the block is pinned to the nearest row below it rather than to its own top**, found in
+`mPendingMoves`. With the block's bottom against a row travelling the full distance, its top
+comes out at the folded comment's new bottom exactly as the fold ends, so the hole closes as the
+block shrinks into it, and nothing has to know how tall the body was.
+
+**`runPendingAnimations` throws the moved rows away halfway through itself, which is why
+unfolding grew upwards.** It builds the removals, **clears `mPendingMoves`**, builds the moves,
+clears that list too, and only then builds the additions -- so a collapse, which is built in the
+first of those, finds the rows below where they lie, and an expand, which is built in the last,
+finds an empty list. With nothing to pin to it fell back to its own band with its bottom edge
+fixed, so the comments came out of the bottom of that edge and travelled *up* to where they
+belonged: the exact opposite of what a reader expects, and reported as such on the build that
+fixed the collapse. The rows are therefore taken down at index 0 of `runPendingAnimations`, as
+two numbers each -- `getTop()` and `getTranslationY()` -- so nothing of a thread that has been
+folded is held until the next one is. `animateMove` sets the pre-translation during the layout
+pass rather than when its animator is built, so those numbers are already right when the pass
+opens.
+
+**Unfolding, the block may have no room for itself yet, and must take only what there is.** With
+*Collapse parent comment* on, the body being revealed is drawn whole on the first frame while
+the rows below are still on their way down, so for a moment the space between the two is shorter
+than the block -- and a band sized by the fraction alone would reach up over the body. The band
+is held at the block's own laid-out top and takes whatever is left beneath it, which is nothing
+at all until the rows below have travelled past the body's height. Where that setting is off the
+two agree exactly and the limit never binds, so the common case is untouched. Measured both ways
+on a real thread at `animator_duration_scale` 100: the block clipped mid-line with the comment
+below hard against the clipped edge on every frame, growing downwards, with the setting on and
+off alike.
+
+**Where the block is laid out cannot be trusted, and reading it is what put it over the rows
+below.** Sync folds a thread with `notifyDataSetChanged`, so there is no pre-layout: the
+recycler has nowhere to put the rows it is taking away and lays them wherever it likes.
+Measured with a frame-by-frame harness over the whole list -- a block laid out at `1566..2404`
+while the rows below it came from `2091`, **313px** apart, so the block was drawn across them and
+the rows sliding up went straight through it. That is the cross-fade the original report was
+about, reappearing in the one case the block's own position is wrong.
+
+So nothing is read off the block but its rows' **heights and order**. Everything else comes from
+the row the block has to meet: the first one below the fold, found by its travel rather than by
+where anything is laid out, since the rows above a fold do not move at all. The block's bottom is
+that row's drawn top on every frame, and each of its rows sits at its own offset within the band
+-- which is the same arithmetic as before, with the anchor's position standing in for the block's
+own.
+
+**The first row below a fold is not always one that moved.** Where the rows below arrive from off
+the screen they are *additions*, and Sync starts each one exactly the removed block's height below
+where it belongs and brings it up on the same curve -- so one of those is the row to meet, with
+the block's own height for its travel. Without that the fold fell back to its own laid-out band,
+which is the one thing here that cannot be trusted: measured as four arriving rows drawn across
+the block for the first frames of a collapse.
+
+**The first frame is drawn before any animator runs.** An animator does not get its first update
+until a frame or two after the pass is built, and the layout it is correcting is drawn in the
+meantime -- measured as three frames of a 51px overlap before anything of ours had been applied.
+The block is therefore placed as the animator is *built*, at a fraction of zero, as well as on
+every update.
+
+**What the harness is, since it is worth writing again.** An `OnPreDrawListener` on the comments
+recycler that prints every child on every frame -- its laid-out bounds, translation, alpha,
+visibility, clip and the first words it says -- and then flags every pair whose drawn bands
+overlap. It is about eighty lines, it costs one build, and it turned "some comments overlap and
+it looks weird" into `OVERLAP #8 and #14 by 123px` beside the two rows' numbers in one run. Two
+sweeps of thirty folds afterwards, with the setting on and off, read **0 overlaps in 517 frames**
+except for passes carrying no fold of ours at all.
+
+**Take the row below's position once and work it out from your own fraction. Never read it
+live.** Update listeners run in the order their animators were started -- removals before moves
+-- so a live read is always one frame stale. Measured on the emulator with a diagnostic: this
+row's own fraction had reached 0.31 while the row below still read its resting position, and the
+block's bottom edge held at 1494 instead of following. That is a few pixels on a healthy device
+and a whole comment on a machine dropping frames, which is exactly what a reader reports. The
+travel is a constant, so `anchorTop + anchorTravel * (1 - fraction)` is both lag-free and exact:
+measured across a fold, the block's drawn bottom equalled the computed edge on every frame while
+the live reading trailed it by one frame's worth of movement.
+
+**There is only a row below when the block's bottom is on the screen, and what it falls back to
+must hold the block's *top*.** A subtree running past the bottom of the viewport has nothing laid
+out beneath it, so `mPendingMoves` holds nothing below the block and there is nothing there to be
+drawn over either -- but holding its *bottom* edge still, which is what the pinned case does
+through its anchor, then walks the comments down the screen as they fade, away from the comment
+they belong to. That shipped, and was reported as collapsing being wrong on long threads only
+while short ones were perfect: a short thread always has a row below, so the fallback is never
+reached. The top is held instead, in both directions, which is the same arithmetic the pinned
+case produces whenever the rows below travel exactly the block's height.
+
+**Forcing that path on the emulator takes a short viewport.** Every subtree in a portrait 2400px
+screen had a row laid out below it, across a dozen folds; rotating to landscape produced
+`pinned=false moved=-1` on the fourth try. `wm size 1080x1000` is not the way -- input stops
+landing on the rows after it, so a long press does nothing at all and reads exactly like a
+collapse that failed.
+
+**And the tapped comment's body still goes in one frame.** `animateChange` is `final` on a base
+class the feed's own `EnterExitAnimator` shares, so fading it would mean rewriting a method two
+animators run. What the pinning buys is that the hole it leaves is swallowed by the fold rather
+than sitting open, which is the part a reader sees.
+
+**That one frame is what is left to report, and it is worst where the body is a picture.** With
+*Show media in a comment where it sits* on, a comment whose body is a gif is as tall as the
+screen, so collapsing it opens a screen-high gap in a single frame before anything else has
+moved -- which reads as the thread jumping about even though the fold itself is smooth. Measured
+off a reporter's 15fps recording by tracking one line of the folding block: `1040, 1035, 1008,
+944, 830, 695, 586` over seven frames, an ordinary ease with no step in it, while the gap was
+fully open from the first frame. Nothing of ours is capable of it either: at fraction 0 the
+compression is the identity -- the clip is the row's whole height and the translation is zero --
+so the gap on the first frame is drawn before this patch has done anything at all. Turning
+*Collapse parent comment* off removes it outright, and that is also the control: with it off
+there is no gap at any point of the fold.
+
+**The gap is not drawn by anything -- it is slack in the travel, and the fold closes it by
+moving.** The rows below a fold are pre-translated to where they came from and animated back to
+zero, so they travel the whole distance the layout moved them: the block's own height **plus**
+the body that went in the layout pass. There are therefore `span + body` pixels of room for
+`span` pixels of comment. Taking that difference out of every moved row's starting translation
+was tried first, and it does close the gap -- at the price of the thread jumping the body's
+height in a single frame before anything animates, which is what a reader reported as the
+children snapping up before the fold began. It was taken out again. What closes the gap without
+a jump is pinning the block's bottom to the row below and letting its **top** interpolate: the
+block then stands exactly where it was drawn on the first frame and arrives at the folded
+comment's new bottom on the last, so the space the body left is filled by the children moving
+into it rather than by everything else lurching upwards. Measured on a 468px subtree whose
+parent's body was 177px: the block's top ran 475 to 298 while its bottom ran 943 to 298, with
+nothing drawn over anything at any frame.
+
+**The row below the fold is told by how far it travels, never by where it sits.** Everything
+below a fold is carried the block's whole height and the spacing the subtree takes with it;
+everything above it is carried the tapped comment's own body, or nothing at all. Ranking the
+moved rows by position and taking the topmost therefore picked the **tapped comment itself** --
+126 pixels of body standing in for a 645 pixel fold -- and the block was drawn from -149 to 319
+on a 2400px screen, which is a subtree that leaves the top of the screen the instant it is
+touched. All three of the reports that followed v1.17.0-dev.8pre are that one mistake: the
+children snapping away before the animation, the comment appearing to lose its bounds, and the
+fold happening on the far side of the separator. A candidate is now a row going the fold's way
+by at least the block's own height, and the nearest of those is the one to meet.
+
+**Each end of a fold is read from the layout that can be trusted for it.** The recycler lays a
+disappearing row out where it was last drawn and an arriving row out where it is going -- so a
+collapse knows exactly where it begins and an unfold knows exactly where it must end, and the
+other end of each comes from the row below. Reading both ends off the anchor is what left an
+unfold ending on the row below's top rather than on its own, a divider's 21 pixels short, and
+`release()` then snapped it the rest of the way as the animator finished: reported as the
+children jumping back up at the very end with a phantom divider that disappears. Reading both
+ends off the block is the other failure, since a block laid out somewhere unhelpful is then
+drawn there.
+
+**A collapse whose rows below are *arriving* cannot be settled when it is built.** Sync gives an
+arriving row its starting translation in `getAddAnimator`, which the base class builds after the
+removals -- so at the moment our half runs every one of them is still at nought and the fold
+reads as having nothing below it. Measured on a thread whose replies had been recycled: the
+block was drawn across the comment rising to meet it by 67px for the whole fold. They are
+therefore looked for once more on the first frame, live, where what Sync did to them can be seen
+-- a row still carrying most of the block's height is one coming from below it -- and the fold
+re-settles then. In practice that first frame is at a fraction of 0.0, so nothing is drawn in
+the wrong place first.
+
+**Unfolding, the block takes only the room there is.** The body comes back whole in one frame
+while the rows below have the whole duration to move down, so a block given its proportional
+share would be drawn across the body for the first third of the fold -- measured at 82px. Its
+height is therefore the lesser of its share and the distance to the row below.
+
+**Sync's own two halves send their rows the wrong distance, and that is the last of the
+overlaps.** An arriving row is started at `mRemovalHeight` and a departing one is sent to
+`mAdditionsHeight` -- the block's own height, where everything below a fold travels the block
+**and** the tapped comment's body. Those rows are therefore drawn the body's height out of step
+with the rows beside them for the whole fold: two comments over one another, measured at 92 to
+162 pixels in the middle of the screen on a thread whose parent carried a code block, and it
+predates this patch rather than being its doing. Each of the two methods reads that height once,
+through a single `int-to-float`, so the answer is corrected in the register it lands in --
+`asFarAsTheRest` hands back the longest travel this pass is moving anything, or Sync's own figure
+where there is nothing longer, so a fold with no body taken away is untouched by construction.
+
+**And the travel is the whole of the test for which side of a fold a row is on.** Asking where
+the block is laid out as well reads as a safety check and is a liability: measured with the block
+laid out at 1887 while it was being drawn at 1128 -- the body's height away, the recycler having
+put the disappearing rows after the staying ones -- every row below it then looked as though it
+were above, and the fold pinned itself to a *View more* row three comments down and was drawn
+across the comment rising to meet it by 156 pixels. Nothing above a fold travels the block's own
+height, so the travel alone says it.
+
+**Unfolding, the body is let out rather than animated, and that is a different thing.** The
+attempt below is about claiming the *change* the recycler dispatches, which cannot be done. What
+can be done costs nothing: the body is already in the view, so the comment the fold belongs to is
+clipped back to the height it had while it was folded and let out again on the fold's own curve.
+It is the mirror of the gap a collapse leaves -- there the body is gone from the view and there
+is nothing to draw -- and until it was answered a comment whose body is a picture was drawn whole
+from the first frame with the comment below it drawn straight across the middle of it, for the
+whole fold. Reported as the picture appearing behind the comment underneath, measured on a
+comment body of 162 pixels and again on one of several hundred.
+
+Three things make it safe. The row is found by shape -- the nearest row laid out immediately
+above the block, within 48 pixels of it -- and nothing happens at all where no such row is laid
+out. Only the **topmost** row of the block is given it to do, so it happens once however many
+rows are folding. And only the clip is ever written: the comment may be being moved by the base
+class at the same time, so touching its translation would be to put it somewhere of our own
+choosing. The block comes up with it, by its own laid-out top less whatever of the body is still
+held back, or the three would move as two and leave a band of empty list between them --
+measured at exactly the body's height, half way through a fold.
+
+**Animating the body itself is not possible, and this was built far enough to prove it.** The plan was the obvious one: answer `canReuseUpdatedViewHolder` false for the two comment
+animators so the recycler keeps the old view, claim the change in `animateChange`, clip the
+taller of the two views from one height to the other on the base's own curve, and dispatch
+`dispatchChangeFinished` for both holders. It was written, applied and run on a device, and the
+device said no twice over:
+
+- **`canReuseUpdatedViewHolder` is never asked.** A log on the patched method printed nothing at
+  all across a collapse, while `animateChange` went on arriving with `same=true`. Sync collapses
+  with `notifyDataSetChanged` on an adapter with stable ids, and in that state RecyclerView sends
+  every row that stayed through `animateChange(holder, holder, ...)` and never consults the reuse
+  question. The removals, moves and additions the fold works from still appear, because the
+  stable ids let it match what left and what arrived.
+- **So there is no old view.** The one holder has already been rebound to the collapsed content
+  by the time anything is asked to animate it -- `same=true oldH=452 newH=452` -- and
+  `SimpleItemAnimator` hands on four coordinates that say nothing about either height. There is
+  nothing left to fold.
+
+Two things from that attempt are worth keeping. **A change must never be finished inside
+`animateChange`**: calling `dispatchChangeFinished` there ran before the recycler had taken
+charge of the old view, so the removal reached nothing and the body stayed on the screen for
+good, which is exactly the failure this is most afraid of. Anything claiming a change has to
+finish it from `runPendingAnimations` or later. And **claiming a change means claiming every one
+that animator sees**, since Sync's own `animateChange` answers by calling `animateMove`, which
+dispatches a *move* as finished where the recycler is waiting to hear about a *change*.
+
+What is left is to draw the body's disappearance ourselves: snapshot the row into a bitmap from
+`RecyclerView.ItemAnimator.recordPreLayoutInformation`, which is androidx's own and runs before
+the rebind, and shrink that bitmap in the recycler's overlay. It means a screen-high bitmap per
+collapse, a hook on a class every list in the app shares, and a failure mode of a ghost picture
+left on the screen. It has not been built.

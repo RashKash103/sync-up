@@ -598,6 +598,57 @@ service being asked.
 
 #### Interface
 
+- <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** — Collapsing or expanding a comment draws the
+  thread twice over for a moment. Folds the comments away into the space they occupy instead,
+  so nothing is drawn over anything.
+
+  Sync animates a collapse in three parts — the comments that go, the comments that stay and
+  slide up to fill the gap, and the comments arriving at the bottom — and starts all three in
+  the same instant. The second part is right: each comment is placed where it came from and
+  slid to where it belongs. The first is not. The comments being folded away are left standing
+  at their full height and merely faded, so every comment below slides straight through them:
+  two copies of the thread drawn over one another, text across text, for about a fifth of a
+  second. Expanding is the same mistake in reverse, which is why a comment appears sliced
+  through the middle of a line with the next one hard against it.
+
+  This folds them properly. The block being hidden is packed together and trimmed to the share
+  of itself still showing, and its lower edge is pinned to the comment below it — so it shrinks
+  into exactly the space being made for it, on every frame, in both directions. Unfolding, it
+  grows downwards out of the comment above and takes only the room there is, so it never reaches
+  up over the body being revealed; and where the comments being folded run off the bottom of the
+  screen, with nothing below them to meet, they collect towards the comment that was tapped.
+
+  Which comment the fold has to meet is worked out from how far the comments below it are
+  travelling, rather than from where the list has put anything: a thread being folded away is
+  laid out wherever the list likes, and the comment that was tapped moves too when *Collapse
+  parent comment* is on. Reading positions instead picked that comment, and the children were
+  drawn off the top of the screen the instant it was touched. Each end of the fold is read from
+  whichever of the two layouts is reliable for it — where a disappearing comment was last drawn,
+  and where an arriving one is going — so a collapse starts exactly where it stood and an unfold
+  ends exactly where it belongs, without the divider's worth of space that used to be left over
+  and snapped away at the end.
+
+  The comments arriving at the bottom of a collapse, and the ones being pushed off the bottom of
+  an unfold, are sent the same distance as the rest. Sync gives those the height of the block
+  alone, where everything below a fold travels the block and the tapped comment's body together,
+  so they were drawn out of step with the comments beside them for the whole fold — two comments
+  over one another in the middle of the screen, on any thread where *Collapse parent comment* is
+  on and the comment has a body worth hiding.
+
+  Unfolding with *Collapse parent comment* turned on, the comment's own body is let out at the
+  pace the comments below are making room for it. Sync puts it back in a single frame, which for
+  a body that is a picture or a gif meant it was drawn whole from the start with the comment
+  below drawn across the middle of it — the picture appearing to sit behind its neighbour for as
+  long as the fold lasted.
+
+  With *Collapse parent comment* turned on, the tapped comment's own body goes in a single
+  frame, so there is briefly more room than there are comments to fill it. The fold takes that
+  up as it goes — the children keep their lower edge against the comments rising to meet them
+  and arrive at the folded comment as the fold ends — rather than moving the rest of the thread
+  in one jump. It stays as quick as it was. Nothing else changes: the feed's own animation is
+  untouched, and turning off Sync's *Animate comment collapse* still removes the animation
+  entirely.
+
 - <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** — Signing in to an account Sync already has
   replaces it instead of adding a second copy.
 
