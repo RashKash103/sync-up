@@ -3450,3 +3450,41 @@ server's address written across it.
 was asked for and did not arrive; **no log line at all** naming the address means `isMedia` said
 no and nothing ever considered it. Grep the capture for the media id before reading anything
 into which message appeared.
+
+### Collapsing a comment ghosts because Sync animates it, and the animator is Sync's own
+
+**`CommentsFragment.R()` and `->u0()` swap a custom `ItemAnimator` onto the comments recycler
+immediately before a collapse and an expand**, each gated on
+`SettingsSingleton.x().animateCommentCollapse` — *Animate comment collapse* in Sync's own
+settings, which is on by default. The classes keep their names:
+`com.laurencedawson.reddit_sync.ui.util.animation.recycler.comments.CommentsCollapseAnimator`
+and `…CommentsExpandAnimator`, set through `RecyclerView.E1` (`setItemAnimator`). Where the
+setting is off, `CommentsFragment.d()` is called instead. Sync even logs it:
+`t7.k.b(4, "item-animator", "Setting CollapseAnimation")`.
+
+**What that animator draws is a cross-fade, and it is what the report is about.** Read from a
+reporter's own recording at 120fps, one frame at full size: two entirely different comment
+stacks are drawn over each other at partial alpha, one fading out and one fading in, for about
+0.2s on every collapse — both legible, neither in its final place. That is the transparency
+looking wrong and the comments not moving properly, in one mechanism. Eight collapses in the
+recording, every one the same, each 24 frames.
+
+**Nothing in this bundle touches any of it.** A sweep over `extensions/` and `patches/src` finds
+no `notifyItem*`, no `notifyDataSetChanged`, no `ItemAnimator`, no `setItemAnimator`, and no
+read or write of `animate_comment_collapse` — the only mention of collapsing anywhere is a
+sentence in a comment in `Superscripts.java`.
+
+**The one-tap test is the setting, not a build.** Turning *Animate comment collapse* off
+replaces the animator, so if the ghosting goes with it the mechanism is confirmed on the device
+that has it. What is worth ruling out second is whether anything of ours changes a comment row's
+height between the animator's first and last measure, which would make the same cross-fade more
+visible rather than cause it: `Make room for a superscript` is the only candidate, so turning
+*Show website previews* off is the second test.
+
+**Do not try to film this on the emulator.** `screenrecord` managed 12 frames in 8 seconds at
+full size and 57 in 8 seconds at `wm size 540x1200`, against the 24 frames the animation needs;
+`screencap` is one frame per couple of seconds. Raising `animator_duration_scale` to 5 or 10
+stretches the animation to a second or two, which is what makes a single `screencap` land inside
+it — but `wm size` rebuilds the activity and scrolls the thread back to the top, so change the
+size first and find the comment afterwards. Note also that **a long press is what collapses**:
+a tap opens the comment's action bar, which reads as the collapse not working.
