@@ -102,13 +102,33 @@ public final class InlineCommentMediaPatch {
             java.util.Collections.newSetFromMap(
                     new java.util.WeakHashMap<nb.c, Boolean>());
 
+    /**
+     * @return The address with anything after it taken off, which is all that says what it
+     *         points at.
+     *
+     *         <p><b>The query may be escaped rather than written.</b> A signed media path of a
+     *         mirror's carries the original address inside it — `/video/&lt;hmac&gt;/https%3A%2F%2F…
+     *         %2Fx.mp4%3Ftag%3D29` — so cutting only at a literal `?` leaves `…mp4%3Ftag%3D29`,
+     *         which ends in nothing anybody recognises. That is why a reply carrying a video
+     *         was left as a website preview card with the reader's own server written across
+     *         it, while a gif in the reply above it drew perfectly: the gif is served from
+     *         `/pic/…mp4`, with no escaped query in the path to trip over. `X.endingOf` already
+     *         reads past the escaped spelling; this is the same rule, asked on the way back in.
+     */
+    private static String addressOf(String lower) {
+        String plain = lower;
+        for (String query : new String[]{"?", "%3f"}) {
+            int at = plain.indexOf(query);
+            if (at > 0) {
+                plain = plain.substring(0, at);
+            }
+        }
+        return plain;
+    }
+
     /** @return Whether this address is a video, which is drawn as its opening frame. */
     private static boolean isVideo(String link) {
-        String plain = link.toLowerCase(Locale.ROOT);
-        int asked = plain.indexOf('?');
-        if (asked > 0) {
-            plain = plain.substring(0, asked);
-        }
+        String plain = addressOf(link.toLowerCase(Locale.ROOT));
         for (String ending : VIDEO_ENDINGS) {
             if (plain.endsWith(ending)) {
                 return true;
@@ -795,9 +815,9 @@ public final class InlineCommentMediaPatch {
     private static boolean isMedia(String link) {
         String lower = link.toLowerCase(Locale.ROOT);
 
-        // Anything after the address itself is no help in telling what it points at.
-        int query = lower.indexOf('?');
-        String path = query < 0 ? lower : lower.substring(0, query);
+        // Anything after the address itself is no help in telling what it points at, and the
+        // query may be written escaped inside a signed path rather than opened with a `?`.
+        String path = addressOf(lower);
         for (String ending : MEDIA_ENDINGS) {
             if (path.endsWith(ending)) {
                 return true;

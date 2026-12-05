@@ -3436,3 +3436,17 @@ produced `No such file`. `screencap` of the row at two or three scroll positions
 "which chips are there" and cannot lie. Note also that **a left-to-right swipe is Sync's own
 swipe-back**, so a horizontally scrolling row can only be scanned by swiping right-to-left and
 re-opening the screen to start again.
+
+**An escaped query in a signed media path hides the ending twice over, and the second place was
+missed for months.** `X.endingOf` reads past `%3F` when it writes the ending onto a mirrored
+address; `InlineCommentMediaPatch.isMedia` cut the address at a literal `?` and did not. So
+`/video/<hmac>/https%3A%2F%2F…%2Fx.mp4%3Ftag%3D29?v.redd.it=1&sync-up=.mp4` came out as
+`…x.mp4%3ftag%3d29`, matched no ending, and was never claimed — while a gif in the reply above
+it drew perfectly, because a gif is served from `/pic/…mp4` with no escaped query in the path.
+The reader sees one reply draw its video and the next say `Video¹` over a card with their own
+server's address written across it.
+
+**The tell is silence, not a refusal.** `inline comments: … is not known yet` means the shape
+was asked for and did not arrive; **no log line at all** naming the address means `isMedia` said
+no and nothing ever considered it. Grep the capture for the media id before reading anything
+into which message appeared.
