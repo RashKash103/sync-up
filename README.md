@@ -596,6 +596,13 @@ service being asked.
   where it exists. On anything older nothing is claimed and Sync asks the way it always did,
   which is where it still worked.
 
+  A subreddit held in the search panel opens in a window of its own, and being see-through
+  there is right only while the feed is what lies beneath it. So it is see-through from the
+  moment it is opened over the feed until the app leaves the screen, and opaque from then on:
+  once you have been home or to another app, whatever is beneath it may be the home screen,
+  which is what used to show through. Rotating or unfolding the phone, or opening another
+  screen of Sync's over it, does not count as leaving.
+
 #### Interface
 
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** — Collapsing or expanding a comment draws the

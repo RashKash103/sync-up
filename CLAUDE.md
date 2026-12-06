@@ -1544,8 +1544,44 @@ outright whether a window is see-through **at rest** with no drag anywhere near 
 | patch off | `occludesParent=true` |
 | patch on, declining a task root | `occludesParent=true`, with the post over it still `false` |
 
-`isTaskRoot()` is the whole of the fix. **Note the separate task is Sync's own** — the control
-build puts that screen in its own task too — so the task is not the thing to change.
+**Note the separate task is Sync's own** — the control build puts that screen in its own task
+too — so the task is not the thing to change.
+
+**Declining every task root took the swipe back's transparency with it**, which is the case the
+window is see-through *for*: held in the search panel, the subreddit's task is started directly
+over the feed's, so the feed is what shows through as it is swiped away. It is the same window
+in the same state both times; what differs is what the compositor has beneath it, and that only
+changes when **the whole app leaves the screen**. So a task root is see-through where it was
+opened over another task of ours and the app has not been off the screen since.
+`SwipeBack.Watcher` is an `ActivityLifecycleCallbacks` registered at index 0 of
+`RedditApplication.onCreate`, which is before any activity exists: a window created while
+another of ours was in front, not finishing, and in a different task, notes its task id, and the
+started count reaching nought clears every note.
+
+Three things about choosing those signals:
+
+- **Not focus.** Every one of Sync's sheets and menus, any dialog and the notification shade take
+  focus without anything beneath changing, so a focus rule turns a subreddit opaque the first
+  time its menu is opened.
+- **Not the window's own stop.** An opaque screen of Sync's over the subreddit stops it while
+  the feed stays beneath it; measured by opening Settings over one and closing it again, after
+  which it was still `occludesParent=false` with the feed `visibleRequested=true`.
+- **Not a rotation or a fold.** Rebuilding stops every activity, so an app with one window on
+  the screen passes through having none; `isChangingConfigurations()` exempts it, and the note
+  is keyed by task id because the task survives the rebuild and the activity does not. Measured
+  through two rotations: the window was rebuilt each time and stayed see-through.
+
+`HomeActivity` handing over to the feed is the reason for the "not finishing" test: it finishes
+itself as it starts `MainActivity`, which would otherwise be noted as opened over ours with the
+launcher about to be beneath it. Anything the watcher cannot see — a process rebuilt after
+being killed, a window opened from outside — is opaque, which is what the fix was before. Note
+that **a subreddit opened from an outside link is not a task root at all**: it opens inside the
+feed's own task, measured, and is see-through over the feed like any post.
+
+Measured, `occludesParent` for `CasualActivity`: `false` opened from the panel, `true` after
+home and back through recents with the log saying the note was cleared, `false` through two
+rotations, `false` after Settings over it, and mid-swipe the feed's own window, rail and all, is
+what is revealed.
 
 **The flash itself could not be reproduced here in eleven tries**, scripted through the reported
 sequence with `screenrecord` at 30fps and every frame compared against a capture of the home
