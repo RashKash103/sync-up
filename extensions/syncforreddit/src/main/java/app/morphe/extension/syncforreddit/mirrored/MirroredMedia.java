@@ -32,10 +32,14 @@ import app.morphe.extension.syncforreddit.ui.comments.VideoPosters;
  * thread is handed back: the same bargain the Reddit path strikes, one small request against
  * every picture in the thread standing as a card.
  *
- * <p><b>And where it cannot be drawn, the link does not point at the instance at all.</b> A
- * build without that patch, or a reader who has left it off, would otherwise be handed a card
- * naming their own server. The media is linked on the service's own site instead, which anybody
- * can follow and which says nothing about the reader.
+ * <p><b>Where it cannot be drawn, the link is still the instance's, and that is the deliberate
+ * half.</b> A build without that patch, a reader who has left it off, or a picture whose shape
+ * did not arrive inside the thread's budget, all end up with Sync making a card of the link and
+ * writing the address as its text — so the reader's own server is named on the screen. The
+ * alternative was linking the media on the service's own site, which names nobody, and it was
+ * weighed and dropped: a reader who tapped it would leave Sync for a browser every time, and
+ * the mirror exists so that they do not have to. See `XThreads.mediaIn`, which is where the
+ * link is actually written.
  */
 public final class MirroredMedia {
     /**
