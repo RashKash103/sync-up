@@ -899,6 +899,28 @@ service being asked.
 
 #### Advanced
 
+- <a name="back-up-every-setting"></a>**Back up every setting** — Applied by default. A backup Sync writes
+  holds only the settings you have changed: one left at its default was never written down, so
+  it is not in the file. Sync's *Restore from backup* then adds what the file holds to what is
+  already there, so a setting the backup does not mention keeps whatever the copy being restored
+  into had. Restoring your backup into a copy that had been set up differently therefore leaves
+  part of that setup behind, with nothing to say which part.
+
+  This writes every setting into the backup, the untouched ones at the default Sync itself reads
+  them with, so restoring it puts back exactly what was backed up. It applies to *Backup now* and
+  to [Back up settings automatically](#back-up-settings-automatically) alike. The defaults are
+  read out of Sync's own code when the app is patched rather than off its settings screens,
+  which disagree with the code in places.
+
+  **Older backups restore as they always have.** Restoring is left exactly as it was, so a
+  backup written before this, or by Sync on its own, still adds what it holds and leaves the rest
+  alone.
+
+  A few things are left out on purpose. The base font size and tablet mode default differently
+  on a phone and on a tablet, so a phone's answer is not carried onto a tablet; they travel, as
+  before, once you have set them. Hints that say whether something has been shown yet are not
+  settings and are not written. And what Sync's own backup keeps out — your account name, the
+  token you are signed in with, and the rest — stays out.
 - <a name="back-up-settings-automatically"></a>**Back up settings automatically** — Applied by default, and **off until you turn
   it on** under Settings > Backup. Sync already writes a backup of your settings when you tap
   *Backup now*: a dated file in a folder you chose, which its own *Restore from backup* reads

@@ -552,6 +552,27 @@ token (`u7.g.g()` and `->h()`), `freshness`, `lat`/`lon`/`acc`, the cached `subr
 — checked against a real one — so the file Sync writes carries no credential, unlike the
 `shared_prefs` file it is built from.
 
+**A backup holds only what was ever written, and a restore merges — so a restore can leave
+someone else's settings behind.** `getAll()` has no key for a setting nobody touched, and the
+restore in `Lpa/q$g;->run` writes each key it finds on top of what is there. A copy that had
+another reader's backup restored into it kept that reader's Slides text sizes (`slide_size_*`
+at 5) through two restores of the owner's own backup, because the owner had never changed
+theirs and so their backup said nothing about them — reported as text one size smaller in posts
+and subreddits and nowhere else, since the feed was r/all and r/all was in Small cards.
+
+`completeBackupsPatch` fills the gaps on the way **out**, never the way in, so every older
+backup restores as it did. The defaults are read at patch time out of every `getBoolean`,
+`getInt`, `getLong`, `getFloat` and `getString` in Sync's own classes whose key and default are
+both constants in the same block — 362 of them — and a key is dropped where its reads disagree,
+where any read works its default out at run time (`fontsize_preference` and `tablet_mode`
+follow the screen size), where the app asks `contains` about it, where it is a hint
+(`first_time_*`, onboarding), and for a short named list: `username` (whose default is the words
+*Logged out*), the flags Sync's servers set, and `ultra_website_previews`, which Sync reads as on
+and this bundle reads as off. The XML defaults are never used: `slide_size_title` is on no
+settings screen at all, and the ones that are can disagree with the code. Measured: a backup
+went from 180 keys to 442, restoring it put a planted `slide_size_title` of 5 back to 3, and an
+old 180-key backup restored over the same plant with *Settings restored* and left it at 5.
+
 **The folder is remembered, so a second backup asks nothing.** `directory_backup` holds a
 persisted tree uri (`content://com.android.externalstorage.documents/tree/primary%3A…`), and a
 second *Backup now* went straight to *Backup complete* with the folder's file count going 6 to
