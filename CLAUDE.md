@@ -525,6 +525,113 @@ worked out from such a file in no time. Both classes move anything an older buil
 in Sync's settings across on first use and take it out of Sync's, so a backup made afterwards is
 clean; check by reading the written file rather than by reasoning about it.
 
+**Sync's own Backup screen is a button, a folder, and five public statics, which is why
+automating it costs almost nothing.** `PreferencesBackupFragment.i4()` (`Lpa/q;->i4`) builds a
+`JSONObject` out of `t7.z.g("PreferencesBackupFragment").getAll()`, writes each `String`,
+`Boolean`, `Integer`, `Long`, and `Float` as itself and each string set as a `JSONArray`, names
+the file `sync_backup_<yyyyMMdd-HHmmss>`, and writes `toString(4)` into it. Everything it needs
+is reachable from outside:
+
+| What | Where | Does |
+| --- | --- | --- |
+| the folder | `Lh8/a;->a()Landroid/net/Uri;` | the tree the reader chose through the picker |
+| a file in it | `Lh8/a;->b(String)DocumentFile` | appends `.txt`, asks for `text/plain` |
+| is one chosen | `Lh8/a;->c()Z` | set, and still readable and writable |
+| what may travel | `Lpa/q;->j4(String)Z` | the key filter |
+| the settings | `Lt7/z;->g(String)SharedPreferences` | whichever account is signed in |
+
+All five are `public static` (`0x9`), so an extension calls them with a compile-only stub and no
+access widening; `autoBackupPatch` resolves each as a fingerprint carrying
+`accessFlags = [PUBLIC, STATIC]` first, so a build where one of them moved fails at patch time
+rather than on a device. `androidx.documentfile` is in the app, since Sync's own backup uses it.
+
+**Ask `j4` rather than copying what it drops.** It takes out the account's name, the purchase
+token (`u7.g.g()` and `->h()`), `freshness`, `lat`/`lon`/`acc`, the cached `subredddit_icon` and
+`subredddit_color` (Sync's own spelling, with three `d`s), `backers`, `ultra_testers`,
+`top_subreddits`, and anything beginning `SAF_`. **`refresh_token` is not in a written backup**
+— checked against a real one — so the file Sync writes carries no credential, unlike the
+`shared_prefs` file it is built from.
+
+**The folder is remembered, so a second backup asks nothing.** `directory_backup` holds a
+persisted tree uri (`content://com.android.externalstorage.documents/tree/primary%3A…`), and a
+second *Backup now* went straight to *Backup complete* with the folder's file count going 6 to
+7. So every press writes a new dated file and nothing is ever replaced or deleted — which is
+where a history comes from for free, and why anything automating it has to offer to prune.
+
+**It is the per-account settings that travel.** The written file held 359 keys including
+`ui_mode_new`, which lives in the per-account file, so a backup is one account's settings and
+no other's. Anything counting the time since the last one has to count it per account, or the
+second account waits out the first's interval before anything of theirs is ever written.
+
+### Android's own Auto Backup: measured, built, and then shelved
+
+A patch letting Android's Auto Backup carry Sync's settings to the reader's Google account was
+written, measured end to end, and taken back out again — the setup it asks of a reader is out of
+proportion to what it gives. It is kept on the local branch `shelved/google-account-backup`, and
+what follows is what it cost to find out, so starting again costs reading.
+
+- **`android:allowBackup` is `false` in Sync's manifest**, which is the whole of why issue #58
+  had nothing to point at but Sync's cloud backup, which is behind the subscription and served
+  by machines that are off. Turning it on means `fullBackupContent` (read from API 23 to 30) and
+  `dataExtractionRules` (from 31) **both**, each ignored by the half of the range the other
+  covers, and the latter needs the same list twice, under `cloud-backup` and `device-transfer`.
+- **The account's refresh token is in `com.laurencedawson.reddit_sync_preferences.xml`**, an
+  ordinary string beside the 269 settings there, so `<include domain="sharedpref" path="."/>`
+  takes it. Measured through `bmgr`: it came back on a reinstalled copy byte for byte from a
+  backup carrying no databases at all. A rule file can exclude a file and never a key, so the
+  answer was a `BackupAgentHelper` filling a file of our own with everything allowed, letting
+  `super.onFullBackup` take that, and merging it back in `onRestoreFinished` — which runs
+  *before the app is ever started*. `android:backupAgent` is a string nothing validates, so a
+  name resolving to nothing leaves the APK building and the restore silently failing.
+- **A restore is matched on two things and no others**: the package name, which the dataset is
+  keyed by, and the signing certificate. A copy patched with another key logged
+  `Restore manifest signatures do not match installed application` and restored nothing; a copy
+  patched without the patch was found ineligible. **Neither mistake costs the backup** —
+  installing the right copy afterwards restored everything both times.
+- **And the key is Morphe's, generated on first use.** Installing Morphe on another phone, or
+  clearing its data, makes a different one, so a reader who repatches on a new phone without
+  carrying the old key across is refused the restore. Morphe exports it under Settings → Signing
+  key. That is the step out of proportion, and it is why this was shelved.
+- **`bmgr` settles the round trip in a couple of minutes and needs no Google account.**
+  `bmgr enable true`, `bmgr transport com.android.localtransport/.LocalTransport`,
+  `bmgr backupnow <pkg>`, then uninstall and install again. Put the transport back to
+  `com.google.android.gms/.backup.BackupTransportService` afterwards. Note that
+  `Backup is not allowed` is a force-stopped app rather than a manifest fault: a package in the
+  stopped state is skipped, so the message follows every `am force-stop`.
+- **Patching changes no version code** (stock and patched both report `versionCode=23033`), so
+  `android:restoreAnyVersion` was never needed, and **a clone's backup is a different backup**,
+  since the dataset is keyed by package name.
+- **Not being on Play costs the automation, not the mechanism.** Restore-at-install works for a
+  sideloaded package like any other, measured a dozen times with `adb install`. What Play
+  provides is the setup wizard reinstalling the app so the restore happens by itself.
+
+### Snapshots: built, shipped, and taken out again
+
+`snapshotsPatch` kept dated copies of the settings in `files/sync_up_snapshots/`, listed on the
+Backup screen and put back with one tap. Once a backup carried every setting and could be taken
+on a schedule, the two did the same job, and the snapshots were taken out of `dev`. They are kept
+on the local branch `shelved/settings-snapshots`, which still holds the patch, its rows, its
+secret filter (`SnapshotSecrets`, with an offline test), and the notes on how its files were
+named and written. Two things it did that nothing here does now: it covered the app-wide settings
+file as well as the account's, and it took a copy of what was set before a restore, so a restore
+could be undone. A copy installed while it was in may still hold the folder; nothing reads it.
+
+**The settings open as two panes in tablet mode, and a tap scrolls the wrong one.** The left
+pane is the screen list and the right is the screen; on a 1080px emulator the split is at about
+x=540, so a sweep that scrolls at x=540 or taps a row found anywhere in the dump drives the
+content pane and lands on an unrelated screen. Scroll the left pane at x≈270 and insist a tapped
+row's centre is left of the divide.
+
+**`Backup is not allowed` from `bmgr backupnow` is a force-stopped app, not a manifest fault.** A
+package in the stopped state is skipped, so the message follows every `am force-stop` and reads
+exactly like `allowBackup` not having taken. Launch the app and ask again; `dumpsys package <pkg>`
+listing `ALLOW_BACKUP` among its flags is what says the manifest is right.
+
+**Save the app's data before testing a restore.** The uninstall costs the device its sign-in, and
+`run-as <pkg> sh -c 'cd shared_prefs && tar cf - .'` through `adb exec-out` — not `adb shell`,
+which mangles the bytes — writes both directories out and back again in one line each. `run-as`
+cannot write into `/data/local/tmp`, so the tar goes over the wire rather than through a file.
+
 **An activity that is stopped before it builds its screen has no window of its own.**
 `HomeActivity.h0` decides what to ask for before the app opens, and the path that asks calls
 neither `l0()` nor anything else that sets a content view, so until the lock is satisfied the
@@ -2302,6 +2409,17 @@ A heart set from the row sweep was overwritten: measured as the chip reading `0 
 moment and `3551 likes` by the time a reader saw it, because the app writes the number
 afterwards. `VotingChip` is one class which *is* the text view, so that is the one place to wait.
 
+**A size read off the view it is about to be written into shrinks a little every time.** The
+heart is sized from the box one of Sync's own chip icons takes, which is read off whatever the
+chip is carrying — the arrows the first time, and the heart this bundle put there every time
+after. The heart is three quarters of that box by design, so a chip dressed twice drew 37, then
+28, then 21, then 16, while the number beside it stayed where it was. The post screen does
+exactly that: opening the picture and closing it binds the chip afresh, so a reader who opens
+the media four times is left with a heart a quarter of the size. Reported on an Instagram post
+and confirmed on an X one, which is the same code either way. The box is measured once and kept
+beside the other things a recycled row has to be given back; it cannot be measured again,
+because by then there is nothing in the chip but the answer.
+
 **A chip of Sync's asks for a minimum width, and that is what makes a replacement read
 wrongly.** `VotingChip` asks for 231 pixels whatever is in it — which is what an up arrow, a gap,
 the number, a gap and a down arrow come to — and it draws its content centred. Replacing the two
@@ -3472,6 +3590,20 @@ produced `No such file`. `screencap` of the row at two or three scroll positions
 "which chips are there" and cannot lie. Note also that **a left-to-right swipe is Sync's own
 swipe-back**, so a horizontally scrolling row can only be scanned by swiping right-to-left and
 re-opening the screen to start again.
+
+**Sync's *Restore from backup* is the system document picker, not a list of its own.** It opens
+`ACTION_OPEN_DOCUMENT` and reads whatever file is chosen, so a backup written by anything at all
+is restorable as long as the JSON is the shape `i4` writes. Measured on a device: a file written
+by `autoBackupPatch` was picked out of the folder and Sync answered *Settings restored*. The
+written file carried 180 keys against the 175 of one Sync had written minutes before, the five
+being the rows this bundle has since added, with the same four-space indentation and no key
+missing either way.
+
+**A summary written as a screen loads must not say what a switch beside it says.** The
+automatic backup row carried `Off.` in its summary and the state in its switch, and tapping the
+switch left the two disagreeing until the screen was opened again — `pa.d.t3` runs when a screen
+is built and at no other time. Either a change listener or a summary that says something a
+switch cannot; the second is the one that cannot drift.
 
 **An escaped query in a signed media path hides the ending twice over, and the second place was
 missed for months.** `X.endingOf` reads past `%3F` when it writes the ending onto a mirrored

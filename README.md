@@ -899,6 +899,34 @@ service being asked.
 
 #### Advanced
 
+- <a name="back-up-settings-automatically"></a>**Back up settings automatically** — Applied by default, and **off until you turn
+  it on** under Settings > Backup. Sync already writes a backup of your settings when you tap
+  *Backup now*: a dated file in a folder you chose, which its own *Restore from backup* reads
+  back. The one thing it has never had is anything to press that button for you, which is all
+  this adds.
+
+  The file is Sync's own, written the way Sync writes it. The same folder, the same
+  `sync_backup_<date>.txt` name, the same JSON, and the same rule about what a backup may
+  carry — which is asked of the app rather than copied, so your account name, your purchase
+  token, the cached subreddit icons, and the device's last known position stay out of it exactly
+  as they do today. A backup this writes is listed beside the ones you made by hand and restores
+  the same way.
+
+  **Where it ends up is where you put it.** If the folder you picked is one your cloud app keeps
+  in step — Drive, OneDrive, Dropbox, Nextcloud, anything with a document provider — your
+  backups leave the device with it, and nothing has to be registered, signed into, or trusted
+  here. If it is an ordinary folder, they stay on the phone. Either way the choice was made on
+  Sync's own screen and nothing here moves it.
+
+  Choose how often, from every day to every month. A backup is written when Sync is next opened
+  after that long has passed, so a phone left alone for a fortnight writes one the next time it
+  is used rather than catching up with a fortnight's worth. **Each account is counted
+  separately**, because Sync keeps its settings per account and a backup is one account's
+  settings.
+
+  *How many to keep* defaults to keeping them all, and nothing is ever deleted until you say
+  otherwise: the folder is yours and may hold other things. Where you do name a number, only
+  files named exactly as Sync names a backup are considered, and the oldest go first.
 - <a name="clone-sync-app"></a>**Clone Sync app** — Off by default. Changes the package name so the app can be installed
   more than once, with `.morphe` appended unless the `Package name` option says otherwise, and
   optionally gives the clone a name of its own through `App name` so the two can be told apart on

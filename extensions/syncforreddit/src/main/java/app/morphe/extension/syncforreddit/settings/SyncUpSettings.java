@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
@@ -123,10 +125,26 @@ public final class SyncUpSettings {
 
     /** Which settings file is in use, for as long as that is in question. */
     private static String name() {
+        String whose = account();
+        return whose == null ? "the default" : whose;
+    }
+
+    /**
+     * @return Whose settings are in use, or null where Sync is keeping one set for everyone.
+     *
+     * <p>Sync names the file after the account, so this is also the name of the file. Anything
+     * recording which settings it is holding wants this rather than the file itself.
+     */
+    @Nullable
+    public static String account() {
         try {
-            return t7.z.i() ? t7.z.a() : "the default";
+            if (!t7.z.i()) {
+                return null;
+            }
+            String whose = t7.z.a();
+            return whose == null || whose.isEmpty() ? null : whose;
         } catch (Throwable ex) {
-            return "the default";
+            return null;
         }
     }
 
