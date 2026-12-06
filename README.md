@@ -35,9 +35,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.17.0-dev.7](https://github.com/RashKash103/sync-up/releases/tag/v1.17.0-dev.7)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;60 patches total
+> **[v1.17.0-dev.8](https://github.com/RashKash103/sync-up/releases/tag/v1.17.0-dev.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;64 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;59 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;63 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -51,6 +51,8 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Automatically undelete Imgur media](#automatically-undelete-imgur-media) | Loads Imgur images and videos that no longer exist from the Wayback Machine. |  |
 | [Automatically undelete Reddit content](#automatically-undelete-reddit-content) | Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift. |  |
 | [Back a see-through picture with grey](#back-a-see-through-picture-with-grey) | Draws a grey backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer. |  |
+| [Back up every setting](#back-up-every-setting) | Writes every setting into a backup, including the ones left at their default, so restoring it puts back exactly what was backed up. Older backups restore as they always have. |  |
+| [Back up settings automatically](#back-up-settings-automatically) | Writes Sync's own settings backup into the folder you chose under Settings, Backup, without being asked each time. Adds the rows to that screen. |  |
 | [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well. |  |
 | [Clone Sync app](#clone-sync-app) | Changes the app package name so that the app can be installed more than once, with ".morphe" appended to it unless another name is given. Each cloned install needs a package name of its own. Use this rather than the universal "Clone app" patch, which leaves the app unable to read or write anything once its providers are renamed, and select only one of the two. | • Package name<br>• Update permissions<br>• Update providers<br>• App name |
 | [Disable Sync for Lemmy bottom sheet](#disable-sync-for-lemmy-bottom-sheet) | Disables the bottom sheet at the startup that asks you to signup to "Sync for Lemmy". |  |
@@ -79,6 +81,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Modify login WebView](#modify-login-webview) | Modify the WebView used for logging into reddit to prevent login issues |  |
 | [More actions on the floating button](#more-actions-on-the-floating-button) | Puts up to four of Sync's own actions beside the feed's floating button. |  |
 | [Offer reasons when reporting](#offer-reasons-when-reporting) | Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed. |  |
+| [Play Reddit videos that have no HLS playlist](#play-reddit-videos-that-have-no-hls-playlist) | Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on. |  |
 | [Play a YouTube video where Sync's player cannot](#play-a-youtube-video-where-sync-s-player-cannot) | Plays the video in a web view when Sync's YouTube player fails to start, which it now always does: the player asks the official YouTube app for a service Google has removed. Covers the player in a link's sheet and the full screen one. |  |
 | [Read Instagram posts in Sync](#read-instagram-posts-in-sync) | Opens an Instagram post as a thread, with its caption, its picture, and its comments, read from a Kittygram instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of Instagram directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Read X posts in Sync](#read-x-posts-in-sync) | Opens an X post as a thread, with its words, its pictures or video, and the replies under it, read from a Shitter instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of X directly, and a mirrored post cannot be voted on or replied to. |  |
@@ -99,6 +102,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Sort comments the way the subreddit asks](#sort-comments-the-way-the-subreddit-asks) | Reads a thread's comments in the sort its subreddit asks for, where your own sort is set to Suggested. Sync asks for no sort at all then, which lets only the post's own suggestion count and never the subreddit's. |  |
 | [Spoof client](#spoof-client) | Restores functionality of the app by using custom client ID. | • OAuth client ID<br>• Redirect URI<br>• User agent<br>• Imgur client ID |
 | [Stack a link post's picture over its title in columns](#stack-a-link-post-s-picture-over-its-title-in-columns) | Draws a link post's picture across the top of its card with the title underneath where the feed is in more than one column, instead of beside the title in the width that is left over. |  |
+| [Stop comments ghosting as a thread folds](#stop-comments-ghosting-as-a-thread-folds) | Collapsing or expanding a comment draws the thread twice over for a moment, one copy sliding across the other. Compresses the comments being folded away or unfolded into the space they occupy, so nothing is ever drawn over anything. |  |
 | [Stop the toolbar menus closing the app](#stop-the-toolbar-menus-closing-the-app) | Keeps Sync open when the sort or overflow button in the toolbar is tapped, which closes it on some devices. |  |
 | [Tidy interactive posts](#tidy-interactive-posts) | Replaces the notice Reddit leaves on a post Sync cannot draw — a game or another interactive post — with one line saying what it is and a link to open it. |  |
 | [Translate posts and comments](#translate-posts-and-comments) | Translates a post or comment where it sits, on this device, through DeepL, or Google Cloud. |  |

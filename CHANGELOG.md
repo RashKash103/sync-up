@@ -1,3 +1,18 @@
+## [1.17.0-dev.8](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* Draw a mirrored reply's video rather than a card naming your server ([fbbc9ab](https://github.com/RashKash103/sync-up/commit/fbbc9ab5dc9d17ffff1907475a5028f09cdc22d3))
+* Keep a mirrored post's heart from shrinking each time the media opens ([ffcb79f](https://github.com/RashKash103/sync-up/commit/ffcb79f50db68867b62836053510d59b9353f896))
+* Keep a subreddit see-through over the feed it was opened from ([ffd01f4](https://github.com/RashKash103/sync-up/commit/ffd01f46f95742de25ebb83a7ff7977c74abfe42))
+* Play a Reddit video that has no HLS playlist ([b7bb7ef](https://github.com/RashKash103/sync-up/commit/b7bb7ef28ddcf54ad4717cb598f8f2526f1d3397)), closes [#68](https://github.com/RashKash103/sync-up/issues/68)
+* Stop comments ghosting as a thread folds ([add72a7](https://github.com/RashKash103/sync-up/commit/add72a73c2d832642ea6cfd76ad85eff46691b04))
+
+### ✨ New Features
+
+* Back up every setting ([5dea7ce](https://github.com/RashKash103/sync-up/commit/5dea7ce2763a336a0eed8201dced545a41d639c2))
+* Back up settings into the folder Sync already writes to ([8f33832](https://github.com/RashKash103/sync-up/commit/8f33832606249e30b02bb94876b23d15b382d208))
+
 ## [1.17.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2026-12-04)
 
 ### 🐛 Bug Fixes
