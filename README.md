@@ -953,6 +953,47 @@ service being asked.
   *How many to keep* defaults to keeping them all, and nothing is ever deleted until you say
   otherwise: the folder is yours and may hold other things. Where you do name a number, only
   files named exactly as Sync names a backup are considered, and the oldest go first.
+- <a name="back-up-settings-to-s3"></a>**Back up settings to S3** — Applied by default, and does
+  nothing until it is set up. Sends Sync's settings backup to a bucket in S3-compatible storage —
+  Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, a [Garage](https://garagehq.deuxfleurs.fr)
+  server you run, or anything else that speaks S3 — and restores from there, on this phone or
+  another. **The setup guide is [docs/help/s3-backups.md](docs/help/s3-backups.md)**, and the
+  same guide opens inside Sync from *How to set this up* at the top of the rows. Only Garage has
+  been tested; the guide says so beside every other provider.
+
+  The rows are under Settings > Backup, after the automatic backups: the connection, *Test the
+  connection*, *Back up to S3 now*, *Restore from S3*, and *Send automatically*, which sends each
+  automatic backup to the bucket as well as, or instead of, the folder. What is sent is exactly
+  the file Sync's own *Backup now* writes, so one taken out of the bucket by hand restores through
+  Sync's own *Restore from backup* too, unless it was encrypted. A restore from the bucket merges
+  the way Sync's does and ends on Sync's own *Settings restored*, so older backups restore as
+  they always have. *How many to keep* applies to the bucket too, and only ever takes away your
+  own account's oldest.
+
+  **Set an encryption passphrase and each backup is encrypted on the phone before it is sent**
+  (AES-256-GCM, with the key worked out from the passphrase), so the storage only ever holds what
+  nobody can read without it. A backup cannot be restored without its passphrase.
+
+  **The keys never travel and are never shown.** Anything typed in the app is kept in a file of
+  this bundle's own, which Sync's Backup never writes out, and the access key, the secret, and
+  the passphrase only ever say *Set* once saved.
+
+  **Everything can also be given while patching**, for whoever patches the app for a group:
+  - The endpoint, region, bucket, folder, addressing, keys, and passphrase are each an option. Left
+    empty, they are set in the app instead. Given, they are what the app uses until somebody
+    types something else in, and the sensitive ones are only ever described as *Set while
+    patching* — they can be replaced in the app but never read back out of it.
+  - **Lock the S3 settings** (off by default) stops any of them being changed in the app, so
+    nobody can point the backups somewhere else. It only takes effect where an endpoint, a bucket,
+    and both keys were given.
+  - **Restore only your own account's backups** (off by default) offers each account only the
+    backups it made. Each account's backups are kept in a folder of their own either way; with
+    this off, any account can restore any of them. Everyone shares the one key, so this keeps
+    accounts apart in the app, not in the bucket.
+
+  **Anything given while patching is written into the APK**, where anyone with the file can read
+  it, and into the options file used to patch it. Use a key that can only reach this one bucket,
+  as the guide shows for each provider, and do not share the APK.
 - <a name="clone-sync-app"></a>**Clone Sync app** — Off by default. Changes the package name so the app can be installed
   more than once, with `.morphe` appended unless the `Package name` option says otherwise, and
   optionally gives the clone a name of its own through `App name` so the two can be told apart on

@@ -362,6 +362,7 @@ public final class SettingsAlerts {
         List<SettingsAlert> saying = new ArrayList<>();
         add(saying, RedirectAlerts.whatIsWrong());
         add(saying, MirrorAlerts.whatIsWrong());
+        add(saying, S3Backup.whatIsWrong());
 
         List<SettingsAlert> shown = new ArrayList<>();
         for (SettingsAlert alert : saying) {

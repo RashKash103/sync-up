@@ -51,6 +51,11 @@ internal object GatheredSettings {
      *                 see `drawableNamed`.
      * @param asScreen Forces a sub-screen or forces staying inline. Left out, a group becomes a
      *                 sub-screen once it holds more rows than a category should carry.
+     * @param sections Which heading each of `ours` is drawn under, where the group is a
+     *                 sub-screen. Several patches can then share one page and each keep a
+     *                 heading of its own on it — every backup patch declares into *Backups*,
+     *                 so a reader finds the automatic backup and the bucket it sends to on one
+     *                 page instead of on two.
      */
     data class Group(
         val title: String,
@@ -61,7 +66,12 @@ internal object GatheredSettings {
         val leads: List<String>,
         val asScreen: Boolean?,
         val icon: String,
-    )
+        val sections: Map<String, String> = emptyMap(),
+    ) {
+        /** @return The heading this row is drawn under on the group's page, or null for none. */
+        fun sectionOf(key: String): String? =
+            sections.entries.filter { key.startsWith(it.key) }.maxByOrNull { it.key.length }?.value
+    }
 
     /** What a page's row sits under unless its patch says otherwise. */
     const val PAGES = "Pages"
@@ -115,10 +125,12 @@ internal object GatheredSettings {
         leads: List<String> = emptyList(),
         asScreen: Boolean? = null,
         icon: String = "",
+        section: String = "",
     ) {
+        val headed = if (section.isEmpty()) emptyMap() else ours.associateWith { section }
         val already = groups[title]
         groups[title] = if (already == null) {
-            Group(title, summary, ours, unlocks, theirs, leads, asScreen, icon)
+            Group(title, summary, ours, unlocks, theirs, leads, asScreen, icon, headed)
         } else {
             // Two patches may add to one group — the navigation bar's rows are on two of Sync's
             // screens, and each is added by the patch that owns that screen.
@@ -131,6 +143,7 @@ internal object GatheredSettings {
                 already.leads + leads,
                 already.asScreen ?: asScreen,
                 already.icon.ifEmpty { icon },
+                already.sections + headed,
             )
         }
     }

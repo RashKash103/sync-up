@@ -2979,6 +2979,53 @@ public static — that is the accent. Light or dark is read off the screen's own
 a choice with fewer than two options, an empty option, step, or callout, or a comment or fence
 that would be drawn as words.
 
+### Backups in S3
+
+`s3BackupPatch` sends the same backup `AutoBackup` writes to a bucket in S3-compatible storage.
+What was learned building it:
+
+- **Signing is written out, not taken from an SDK** — `S3Signer`, checked offline against the two
+  worked examples AWS publishes for Signature Version 4 on S3. Requests go over
+  `HttpURLConnection`, never the app's okhttp, because a request body written through okhttp
+  names okio.
+- **Patch-time values are never copied into storage.** Unlike the client id, the `baked*`
+  statics on `S3Settings` are asked every time, so nothing given while patching can be read out
+  of `shared_prefs` or off a row. Typed values go in `sync_up_s3`, a file Sync never backs up.
+  The lock only holds over a whole connection (endpoint, bucket, both keys).
+- **`t7.z.i()` does not mean "somebody is signed in".** It asks whether the account's own settings
+  file has been set up, and answers false for a signed-in account still on the default file — so
+  `SyncUpSettings.account()` is null for that reader and the first backups went under
+  `signed-out/`. `t7.z.a()` is the signed-in name, in lower case. Such an account's settings, and
+  therefore its backup and restore, really are the default file: editing that reader's
+  per-account file in a test changes nothing the app reads.
+- **Sync's restore drops every float**, because org.json reads a number with a point as a
+  `Double` and the restore only knows `Float`. The S3 restore does exactly the same rather than
+  restoring more than a file restore would.
+- **`android:dependency` is not used on these rows**: the gathered Sync Up screen copies rows by
+  key, and a dependency on a row that is not on the same screen takes the screen down.
+
+**Self-hosted S3 is tested against Garage, and Garage is the self-hosted server the docs name.**
+A Garage container on the docker bridge is reachable from the emulator with no ports published:
+
+```sh
+docker run -d --name garage -v $PWD/garage.toml:/etc/garage.toml dxflrs/garage:v2.1.0
+docker exec garage /garage layout assign -z dc1 -c 1G <node id>
+docker exec garage /garage layout apply --version 1
+docker exec garage /garage bucket create sync-backups
+docker exec garage /garage key create sync-up-test
+docker exec garage /garage bucket allow --read --write --owner sync-backups --key sync-up-test
+```
+
+The endpoint is then `http://<container ip>:3900` with path-style addressing on. Garage accepts
+any region. `boto3` from the host (`uv run --with boto3`) lists, fetches, and plants objects, which
+is how per-account filtering and a wrong passphrase were tested. Measured on a device: in-app
+setup in tablet and phone layouts, light and dark; plain and encrypted backups; restoring through
+Sync's own *Settings restored*; a locked build ignoring values typed earlier and doing nothing
+when its rows are tapped; an unlocked build preferring what was typed and offering *Use the
+patched one*; per-account filtering hiding a newer backup of another account; a backup encrypted
+with another passphrase refused by name; and an automatic backup written to the folder and the
+bucket from one launch.
+
 ### Actions of our own, beside Sync's
 
 `syncUpActionsPatch` lets this bundle put its own actions anywhere Sync offers one of its own —

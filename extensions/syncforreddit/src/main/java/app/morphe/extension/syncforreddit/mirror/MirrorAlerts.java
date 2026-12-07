@@ -142,7 +142,7 @@ public final class MirrorAlerts {
     }
 
     @Nullable
-    static FragmentManager managerOf(Object of) {
+    public static FragmentManager managerOf(Object of) {
         for (Method each : of.getClass().getMethods()) {
             if (each.getParameterTypes().length != 0
                     || !FragmentManager.class.isAssignableFrom(each.getReturnType())) {

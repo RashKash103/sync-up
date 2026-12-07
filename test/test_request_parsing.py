@@ -209,6 +209,9 @@ def main():
         sync / "app/morphe/extension/syncforreddit/http/x/XStatus.java",
         sync / "app/morphe/extension/syncforreddit/http/posts/TappableLinksPatch.java",
         sync / "app/morphe/extension/syncforreddit/http/posts/SuperscriptBracketsPatch.java",
+        sync / "app/morphe/extension/syncforreddit/settings/S3Signer.java",
+        sync / "app/morphe/extension/syncforreddit/settings/S3Crypt.java",
+        sync / "app/morphe/extension/syncforreddit/help/HelpDocument.java",
         tests / "RequestParsingTest.java",
         tests / "ImgurIdsTest.java",
         tests / "ImgurRoutesTest.java",
@@ -218,6 +221,8 @@ def main():
         tests / "x/XStatusTest.java",
         tests / "posts/TappableLinksTest.java",
         tests / "posts/SuperscriptBracketsTest.java",
+        tests / "S3BackupTest.java",
+        tests / "HelpDocumentTest.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -234,11 +239,14 @@ def main():
             sources.append(path)
         subprocess.run([tool("javac"), "--release", "11", "-nowarn",
                         "-d", str(classes), *map(str, sources)], check=True)
+        subprocess.run([tool("java"), "-cp", str(classes),
+                        "app.morphe.extension.syncforreddit.http.HelpDocumentTest",
+                        str(project / "docs/help")], check=True)
         for name in ("RequestParsingTest", "ImgurIdsTest", "ImgurRoutesTest",
                      "ClientCertificateTest", "instagram.InstagramReasonsTest",
                      "instagram.InstagramCaptionsTest",
                      "x.XStatusTest", "posts.TappableLinksTest",
-                     "posts.SuperscriptBracketsTest"):
+                     "posts.SuperscriptBracketsTest", "S3BackupTest"):
             subprocess.run([tool("java"), "-cp", str(classes),
                             "app.morphe.extension.syncforreddit.http." + name], check=True)
 

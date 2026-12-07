@@ -36,11 +36,15 @@ internal val autoBackupSettingsPatch = resourcePatch(
     description = "Adds the automatic backup rows to the Backup screen.",
 ) {
     execute {
+        // One page for everything about backups. The S3 patch adds its own headings to the same
+        // page, so the automatic backup and the bucket it sends to are found together.
         GatheredSettings.gather(
-            "Automatic backups",
-            "Write Sync's own backup into your backup folder on its own",
+            "Backups",
+            "Back up your settings on their own, and choose where they go",
             ours = listOf("sync_up_backup_"),
+            asScreen = true,
             icon = "outline_backup_24",
+            section = "Automatic backups",
         )
 
         document("res/values/arrays.xml").use { document ->

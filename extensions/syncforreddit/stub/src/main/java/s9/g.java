@@ -13,6 +13,11 @@ public class g {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /** Shows a sheet that needs nothing handed to it, as *Settings restored* does. */
+    public static void f(Class<?> what, FragmentManager manager) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** Shows a sheet that is given its own arguments, as a selection sheet is. */
     public static void e(Class<?> what, FragmentManager manager, android.os.Bundle arguments) {
         throw new UnsupportedOperationException("Stub");

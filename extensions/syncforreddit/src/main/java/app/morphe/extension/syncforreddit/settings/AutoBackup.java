@@ -93,7 +93,7 @@ public final class AutoBackup {
     // region What the reader asked for
 
     /** @return Whether a backup is wanted without being asked for. Off until it is turned on. */
-    private static boolean wanted() {
+    static boolean wanted() {
         return SyncUpSettings.flag(AUTO, false);
     }
 
@@ -109,7 +109,7 @@ public final class AutoBackup {
     }
 
     /** @return How many to leave in the folder, or 0 to leave every one of them. */
-    private static int keep() {
+    static int keep() {
         try {
             return Math.max(0, Integer.parseInt(SyncUpSettings.word(KEEP, "0")));
         } catch (NumberFormatException ex) {
@@ -140,7 +140,7 @@ public final class AutoBackup {
      *         other's. One moment remembered for the whole app would leave the second account
      *         waiting out the first's week before anything of theirs was ever written.
      */
-    private static long lastWritten() {
+    static long lastWritten() {
         SharedPreferences store = ours();
         if (store == null) {
             return 0;
@@ -182,18 +182,27 @@ public final class AutoBackup {
                 if (!wanted()) {
                     return;
                 }
-                if (!h8.a.c()) {
-                    // Chosen on Sync's own screen, through the system picker, and this has no
-                    // business asking for it: a reader who has never set one up has not asked
-                    // for a folder to be filled.
-                    Logger.printInfo(() -> "backup: no folder has been chosen, so none written");
+                // The folder is chosen on Sync's own screen, through the system picker, and this
+                // has no business asking for it: a reader who has never set one up has not asked
+                // for a folder to be filled. S3 is the other place a backup can go, and either
+                // is enough on its own.
+                boolean toFolder = h8.a.c();
+                boolean toS3 = S3Backup.isPatchIncluded() && S3Backup.wantedAutomatically();
+                if (!toFolder && !toS3) {
+                    Logger.printInfo(() -> "backup: nowhere has been chosen, so none written");
                     return;
                 }
                 long since = System.currentTimeMillis() - lastWritten();
                 if (since < every()) {
                     return;
                 }
-                writeOne();
+                boolean written = toFolder && writeOne();
+                if (toS3 && S3Backup.sendAutomatically(asText())) {
+                    written = true;
+                }
+                if (written) {
+                    noteWritten(System.currentTimeMillis());
+                }
             } catch (Exception ex) {
                 Logger.printInfo(() -> "backup: could not be thought about: " + ex);
             }
@@ -232,7 +241,6 @@ public final class AutoBackup {
                 to.write(carrying.toString(4).getBytes(Charset.forName("UTF-8")));
             }
 
-            noteWritten(System.currentTimeMillis());
             Logger.printInfo(() -> "backup: wrote " + named + SUFFIX + " with " + keys
                     + " settings");
             prune();
@@ -241,6 +249,13 @@ public final class AutoBackup {
             Logger.printInfo(() -> "backup: could not be written: " + ex);
             return false;
         }
+    }
+
+    /** @return The settings a backup carries, written out as Sync writes them. */
+    static String asText() throws org.json.JSONException {
+        // Four spaces, as Sync writes it, so that a reader opening one of each cannot tell them
+        // apart.
+        return settings().toString(4);
     }
 
     /**
@@ -377,7 +392,11 @@ public final class AutoBackup {
      *         written.
      */
     private static String said() {
-        if (!h8.a.c()) {
+        if (!h8.a.c() && !(S3Backup.isPatchIncluded() && S3Backup.wantedAutomatically())) {
+            if (S3Backup.isPatchIncluded()) {
+                return "Choose a backup directory above, or send backups to S3 below. Until "
+                        + "one of them is set up, nothing is written.";
+            }
             return "Choose a backup directory above first. Backups are written into the folder "
                     + "you pick there.";
         }

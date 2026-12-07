@@ -240,8 +240,19 @@ internal val syncUpSettingsPatch = resourcePatch(
             // from its id alone and nothing has to be kept in step by hand.
             val which = titles.size + 1
             titles += group.title
-            screenOf("${THE_XML}_group_$which", group.title,
-                its.joinToString("\n") { asWritten(it) })
+            // Rows under no heading first, then each heading in the order the patches declared
+            // it, so a page several patches share reads as one page with a section per patch.
+            val bySection = its.groupBy { group.sectionOf(it.getAttribute(KEY)) }
+            val headings = group.sections.values.distinct()
+            val page = buildList {
+                bySection[null]?.let { add(it.joinToString("\n") { row -> asWritten(row) }) }
+                headings.forEach { heading ->
+                    bySection[heading]?.let { rows ->
+                        add(categoryOf(heading, rows.joinToString("\n") { asWritten(it) }))
+                    }
+                }
+            }
+            screenOf("${THE_XML}_group_$which", group.title, page.joinToString("\n"))
             // Asked for by name and resolved here, so a name the shrinker left as a stub
             // costs the row its icon rather than taking the settings screen down when it is
             // opened — which is what an `<x/>` inflates to.
