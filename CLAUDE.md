@@ -2867,6 +2867,7 @@ parallel way of doing the same thing.
 | `richContent` | Anything **drawn** inside the body of a post or a comment | `ui/rich/`, `extensions/.../ui/rich/` |
 | `SyncUpSettings` / `SettingsRows` | Settings of our own, kept out of Sync's own files so they never travel in a backup | `settings/` |
 | `PickAFile` | The system document picker, answered through `ComponentActivity.onActivityResult` | `extensions/.../api/` |
+| `helpPatch` / `Help.show` | A help page from `docs/help/`, drawn natively in a window of its own | `help/`, `extensions/.../help/`, `docs/help/` |
 
 ### Drawing into a post or a comment: `richContent`
 
@@ -2939,6 +2940,44 @@ writing**, not as one with bits taken out.
 
 **Anything written into a payload is written into HTML.** A bare `<` opens a tag and the SAX
 parse swallows everything after it: a `<1%` label ate the two options following it. Escape it.
+
+### Help pages: `docs/help/`, shown inside Sync
+
+**A help page is a Markdown file in `docs/help/`, and that file is the only copy.** The patches
+build copies the folder into the bundle (`processResources`, with an `index.txt` and the bundle's
+version beside it, since a patch cannot list a folder inside a jar), and `helpPatch` writes each
+page into the app's assets under `sync_up_help/`. So what Sync shows is the file as it stood when
+the bundle was built, nothing is fetched while the app runs, and the two cannot drift apart. A
+page added to the folder is in the next build with no code at all; a row that wants one calls
+`Help.show(context, "<file name without .md>")` and its patch depends on `helpPatch`.
+
+**It is read as structure and drawn natively, not rendered as Markdown.** `HelpDocument` parses
+headings, paragraphs, numbered and bulleted lists (whose items may hold code and lists of their
+own), fenced code, GitHub's `> [!NOTE]`/`TIP`/`IMPORTANT`/`WARNING`/`CAUTION` alerts, and bold,
+code, and links within a line. `HelpWindow` turns each into a view: numbered steps with the number
+in a circle, code in a box that copies itself when tapped, alerts as coloured callouts. Anything
+else is drawn as a paragraph, so keep pages to that subset.
+
+**Two things live in HTML comments or plain text that GitHub shows harmlessly**, so the file reads
+as an ordinary page there:
+
+- `<!-- choose: A question -->` up to `<!-- end -->` turns the headings inside it into a grid of
+  cards; only the picked card's steps are shown, and the pick is remembered per page.
+- A heading ending in `(untested)` is drawn as a card with an *Untested* badge and a warning above
+  its steps. It stays visible as text on GitHub, which is the point.
+
+Links to another `docs/help/*.md` open that page in the app; anything on the web opens in the
+browser. The footer links the page on GitHub **at the bundle's own tag**, `blob/v<version>/`,
+which 404s for a local build that has not been released.
+
+**Two theme readings that were wrong first.** `android:colorAccent` is not set in Sync's theme and
+its Material `colorPrimary` is grey in the light theme, so the window drew every accent grey.
+`gb.i.q()` is what Sync titles its settings categories in, follows its Monet settings, and is a
+public static — that is the accent. Light or dark is read off the screen's own `colorBackground`.
+
+`test/test_request_parsing.py` reads every page in `docs/help/` with the same parser and fails on
+a choice with fewer than two options, an empty option, step, or callout, or a comment or fence
+that would be drawn as words.
 
 ### Actions of our own, beside Sync's
 
