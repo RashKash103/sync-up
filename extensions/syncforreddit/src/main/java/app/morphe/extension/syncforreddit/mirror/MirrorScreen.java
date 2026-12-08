@@ -275,7 +275,40 @@ public abstract class MirrorScreen extends pa.d {
      *         which leaves Sync to look the id up as it always did.
      */
     @Nullable
+    /** Each site's settings class, which registers its screen as it loads. */
+    private static final String[] SETTINGS_CLASSES = {
+            "app.morphe.extension.syncforreddit.http.instagram.InstagramSettings",
+            "app.morphe.extension.syncforreddit.http.x.XSettings",
+    };
+
+    private static volatile boolean loaded;
+
+    /**
+     * Loads every site's settings class, so that its screen is known however it is reached.
+     *
+     * <p><b>A screen was only registered once some settings screen had been drawn</b>, since
+     * that is what first touches the class registering it. A mirror screen reached any other
+     * way — opened straight from an intent, or rebuilt by Android after the process was killed
+     * while it was on the screen — found nothing and fell through to Sync's own lookup, which
+     * throws "Unsupported preference fragment" and takes the app down. Measured by opening the
+     * Instagram screen straight from a cold start.
+     */
+    private static void loadEverySite() {
+        if (loaded) {
+            return;
+        }
+        loaded = true;
+        for (String each : SETTINGS_CLASSES) {
+            try {
+                Class.forName(each);
+            } catch (Throwable ignored) {
+                // Not in this extension, which leaves its screen unregistered as before.
+            }
+        }
+    }
+
     public static pa.d screenFor(int id) {
+        loadEverySite();
         Maker maker;
         synchronized (MirrorScreen.class) {
             maker = screens.get(id);
@@ -297,6 +330,7 @@ public abstract class MirrorScreen extends pa.d {
     /** @return The name at the top, where the id is one of ours, and null for every other. */
     @Nullable
     public static String titleFor(int id) {
+        loadEverySite();
         MirrorSite site;
         synchronized (MirrorScreen.class) {
             site = sites.get(id);
