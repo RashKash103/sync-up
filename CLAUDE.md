@@ -1298,6 +1298,29 @@ branch falls through to the first of the two, so that is the one shown while the
 shape of ours drawing a bare panel instead reads as the patches having broken something, which is
 how it was reported.
 
+**The crossed-out picture is never drawn now, in any shape, and a failure is tried twice more
+first.** A reader took the crossed-out picture for something broken, where it only meant the page
+offered no picture. So the card's `iget-boolean` is answered with `const/4 0` in place (same
+register, no branch moves) and the link stays, and only the link is handed to the smaller shapes.
+Sync asks Glide once and treats the first `onLoadFailed` as final. That is the card's one
+`(Drawable)V` that writes the flag, and `WebsitePreviews.tryAgain` is asked at its index 0. The
+retry is Sync's own request: the straight run of calls in `Loc/c;->o` after the card is told its
+`TextView` (context, `Glide.with`, `load(h())`, priority, `override(l(), e())`, `centerCrop`,
+`into(card)`) is copied by the patch into a `run()` on the card, and the card is made a
+`Runnable`. So no Glide member is ever written down, and the extension posts the card with no
+stub. Count tries **per card, not per address**. Sync builds a body's text several times as a
+thread settles, each build makes its own cards, and counted by address they used up one another's
+tries in under two seconds.
+
+**`WebsitePreviewImagePatch` used to remember a failed read as "names no picture", which made any
+retry useless.** With the connection dropped as a post opened, every later try was answered from
+its memory without the page being asked. It now remembers an answer only for a page it actually
+read. To test the recovery, clear `cache/newGlideCache` (Sync's Glide disk cache, which an
+interceptor never sees past). Open the feed, `svc wifi disable` and `svc data disable`, tap the
+post so its body is drawn from the cache, then enable both again within a second or so. The
+GitHub previews on r/selfhosted `1yfbd3w` failed twice and drew their pictures on the 1.5s retry;
+its Wikipedia link, which names no picture, gave up after three tries and stayed a link.
+
 **Sync's own picture row is what the rows are modelled on, and it cannot be borrowed.** `Lnb/d;`
 is the span Sync draws for a link straight to a picture — a 56dp thumbnail with the left corners
 rounded, the address beside it, a bubble behind the line — which is exactly the shape issue #64

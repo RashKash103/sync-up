@@ -219,6 +219,11 @@ service being asked.
       body, each numbered to match the superscript beside its link. Where there is no picture to
       show, all three draw the icon Sync's own card draws rather than an empty panel. The card is
       what a copy that upgrades keeps.
+    - **A picture that cannot be fetched is shown as a link**, in all four shapes. Sync asks for
+      a preview's picture once and draws a crossed-out picture the first time that fails, which
+      reads as something broken. Here a failed picture is asked for twice more, a few seconds
+      apart, so one that failed on a slow moment still arrives. Where it never does, the card
+      keeps the plain link icon it shows while loading.
   - **Reading text out of an image**, **tagging a user**,
     **following a link past Google's copy of a page**, **opening the app logged out**, and the
     joke-link bypass. Each still obeys its own setting; the patch only answers the questions

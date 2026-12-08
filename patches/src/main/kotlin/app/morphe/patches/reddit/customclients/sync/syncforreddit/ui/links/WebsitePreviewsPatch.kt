@@ -4,21 +4,29 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.util.requireExtensionMethods
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.util.ReferenceUtil
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/syncforreddit/ui/links/WebsitePreviews;"
@@ -27,8 +35,14 @@ private const val WIDTH_METHOD = "widthFor(I)I"
 
 private const val HEIGHT_METHOD = "heightFor(I)I"
 
-private const val MISSING_METHOD =
-    "missing(Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Z)V"
+private const val MISSING_METHOD = "missing(Landroid/graphics/drawable/Drawable;)V"
+
+private const val TRY_AGAIN_METHOD = "tryAgain(Ljava/lang/Object;Ljava/lang/String;)Z"
+
+/** What a card is given to be, so that the extension can ask it to fetch its picture again. */
+private const val RUNNABLE = "Ljava/lang/Runnable;"
+
+private const val TEXT_VIEW = "Landroid/widget/TextView;"
 
 private const val SHOWING_METHOD = "showing(Landroid/graphics/drawable/Drawable;II)V"
 
@@ -104,6 +118,41 @@ private val laysOutPreviewsFingerprint = Fingerprint(
 /** @return The method's parameters and return type written as one string, to compare shapes by. */
 private fun Method.shape() = parameters.joinToString("", "(", ")") { it } + returnType
 
+/**
+ * @return The instruction written out as smali, with each register renamed by [named].
+ *
+ * <p>Only the straight-line shapes a chain of calls is made of are written: a call, the
+ * `move-result` after it, and the `sget-object` and `check-cast` that carry a reference and one
+ * register. Anything else is refused, so a chain that has grown a branch fails here rather than
+ * being copied in half.
+ */
+private fun Instruction.asSmali(named: (Int) -> String): String {
+    val name = opcode.name.lowercase().replace('_', '-')
+    val reference = (this as? ReferenceInstruction)?.reference
+        ?.let { ReferenceUtil.getReferenceString(it) }
+    return when {
+        this is FiveRegisterInstruction && reference != null -> {
+            val registers = listOf(registerC, registerD, registerE, registerF, registerG)
+                .take(registerCount)
+                .joinToString(", ") { named(it) }
+            "$name { $registers }, $reference"
+        }
+        this is OneRegisterInstruction && reference != null -> "$name ${named(registerA)}, $reference"
+        this is OneRegisterInstruction &&
+            opcode in setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_RESULT_WIDE) ->
+            "$name ${named(registerA)}"
+        else -> throw PatchException("A website preview is fetched with a $name, which is not copied")
+    }
+}
+
+/** @return The registers this instruction reads or writes. */
+private fun Instruction.registers(): List<Int> = when (this) {
+    is FiveRegisterInstruction ->
+        listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is OneRegisterInstruction -> listOf(registerA)
+    else -> emptyList()
+}
+
 /** @return Whether this instruction calls that method on that class. */
 private fun Instruction.asks(on: String, named: String): Boolean {
     val called = getReference<MethodReference>() ?: return false
@@ -151,6 +200,7 @@ internal val websitePreviewsPatch = bytecodePatch(
             "$EXTENSION_CLASS_DESCRIPTOR->$WIDTH_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$HEIGHT_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$MISSING_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$TRY_AGAIN_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$SHOWING_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$SAYING_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$DRAW_METHOD",
@@ -272,13 +322,12 @@ internal val websitePreviewsPatch = bytecodePatch(
         // once the fetch has failed. They are the only `Drawable`s the drawing reads besides the
         // picture itself, and the card chooses between them on its one `iget-boolean` — the
         // branch falls through to the first of the two, so that is the one shown while the flag
-        // is false. Handing all three over lets the smaller shapes draw exactly what the card
-        // draws rather than a bare panel, which reads as something having gone wrong.
-        val flagged = drawn.filter { it.opcode == Opcode.IGET_BOOLEAN }
-            .mapNotNull { it.getReference<FieldReference>() }
-            .distinct()
+        // is false.
+        val readsTheFlag = drawn.indices.filter { drawn[it].opcode == Opcode.IGET_BOOLEAN }
             .singleOrNull()
             ?: throw PatchException("The website preview card draws on no single flag")
+        val flagged = drawn[readsTheFlag].getReference<FieldReference>()
+            ?: throw PatchException("The website preview card draws on no flag")
         val standIns = drawn.mapNotNull { it.takeIf { one -> one.opcode == Opcode.IGET_OBJECT } }
             .mapNotNull { it.getReference<FieldReference>() }
             .filter { it.type == DRAWABLE && it != picture }
@@ -288,16 +337,26 @@ internal val websitePreviewsPatch = bytecodePatch(
                 "The website preview card draws ${standIns.size} things in place of a picture",
             )
         }
-        val (nothingYet, wentWrong) = standIns
+        val nothingYet = standIns.first()
 
-        val mutable = mutableClassDefBy(theCard).methods
+        val mutableCard = mutableClassDefBy(theCard)
+        val mutable = mutableCard.methods
 
         // **The drawing, stood in for.** The three calls in front of it hand over everything the
         // card keeps to itself, in the registers the method has spare; the drawing itself is
         // handed the arguments it was given, which are contiguous and so can be passed as a run.
         // Written at index 0, where nothing can branch over it.
+        //
+        // **A picture that could not be fetched is drawn as a link, in every shape.** Sync's card
+        // draws a picture with a line through it once the fetch has failed, which a reader takes
+        // for something broken rather than for a page that simply has no picture to offer. The
+        // card's own question is answered as "not failed" in place — same register, so no branch
+        // moves — and the link it draws while waiting is what stays. Only the link is handed to
+        // the smaller shapes for the same reason.
         mutable.single { it.name == draws.name && it.parameters == draws.parameters }
             .apply {
+                val flag = (drawn[readsTheFlag] as TwoRegisterInstruction).registerA
+                replaceInstruction(readsTheFlag, "const/4 v$flag, 0x0")
                 addInstructionsWithLabels(
                     0,
                     """
@@ -307,9 +366,7 @@ internal val websitePreviewsPatch = bytecodePatch(
                         iget                v3, p0, $theCard->${panel.name}:${panel.type}
                         invoke-static       { v0, v1, v2, v3 }, $EXTENSION_CLASS_DESCRIPTOR->$SAYING_METHOD
                         iget-object         v0, p0, $theCard->${nothingYet.name}:${nothingYet.type}
-                        iget-object         v1, p0, $theCard->${wentWrong.name}:${wentWrong.type}
-                        iget-boolean        v2, p0, $theCard->${flagged.name}:${flagged.type}
-                        invoke-static       { v0, v1, v2 }, $EXTENSION_CLASS_DESCRIPTOR->$MISSING_METHOD
+                        invoke-static       { v0 }, $EXTENSION_CLASS_DESCRIPTOR->$MISSING_METHOD
                         iget-object         v0, p0, $theCard->${picture.name}:${picture.type}
                         iget                v1, p0, $theCard->${width.name}:${width.type}
                         iget                v2, p0, $theCard->${height.name}:${height.type}
@@ -322,6 +379,94 @@ internal val websitePreviewsPatch = bytecodePatch(
                     ExternalLabel("sync_up_lets_sync_draw", getInstruction<Instruction>(0)),
                 )
             }
+
+        // **A failed fetch is tried twice more before the card gives up.** Sync asks Glide once and
+        // takes the first refusal as final, so a preview that failed on a slow moment stays a
+        // placeholder for as long as the text is on the screen. Glide tells the card through the
+        // one method that sets the flag above, which takes a `Drawable` and returns nothing; the
+        // extension is asked first, and where it is going to try again the card's own handling
+        // is skipped, so the flag stays down and the link goes on being drawn.
+        val fails = theOne(
+            "way of being told a fetch failed",
+            card.methods.filter { method ->
+                method.parameters.map { it.toString() } == listOf(DRAWABLE) &&
+                    method.returnType == "V" &&
+                    method.implementation?.instructions?.any { instruction ->
+                        instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                            instruction.getReference<FieldReference>() == flagged
+                    } == true
+            },
+        )
+        if (fails.implementation!!.registerCount - fails.parameters.size - 1 < 1) {
+            throw PatchException("The website preview card is told of a failure with no register free")
+        }
+        mutable.single { it.name == fails.name && it.parameters == fails.parameters }
+            .apply {
+                addInstructionsWithLabels(
+                    0,
+                    """
+                        iget-object         v0, p0, $theCard->${address.name}:${address.type}
+                        invoke-static       { p0, v0 }, $EXTENSION_CLASS_DESCRIPTOR->$TRY_AGAIN_METHOD
+                        move-result         v0
+                        if-eqz              v0, :sync_up_gives_up
+                        return-void
+                    """,
+                    ExternalLabel("sync_up_gives_up", getInstruction<Instruction>(0)),
+                )
+            }
+
+        // **Trying again is asking exactly what Sync asked, so the request is copied off Sync.**
+        // The card is handed to Glide in one straight run of calls just after the card is given
+        // the view it is drawn in — the context, Glide, the address, the priority, the size, the
+        // crop, and `into` the card. Every one of those names is the minifier's, so none is
+        // written down: the run is read off the method that makes it and written into a `run()`
+        // of the card's own, and the card is made a `Runnable` so that the extension can post it
+        // without knowing anything about it.
+        val toldItsView = theOne(
+            "way of being told the view it is drawn in",
+            card.methods.filter { it.parameters.map { p -> p.toString() } == listOf(TEXT_VIEW) },
+        )
+        val loads = Fingerprint(
+            custom = { method, _ ->
+                method.definingClass != theCard &&
+                    method.implementation?.instructions?.any {
+                        it.asks(theCard, toldItsView.name)
+                    } == true
+            },
+        ).originalMethod
+        val loading = loads.implementation!!.instructions.toList()
+        val dressing = loading.indexOfFirst { it.asks(theCard, toldItsView.name) }
+        val cardHeldIn = (loading[dressing] as FiveRegisterInstruction).registerC
+        val handsOver = (dressing + 1 until loading.size).firstOrNull { at ->
+            val called = loading[at].getReference<MethodReference>()
+            called != null && called.definingClass != theCard &&
+                cardHeldIn in loading[at].registers()
+        } ?: throw PatchException("The website preview card is never handed to anything")
+        val chain = loading.subList(dressing + 1, handsOver + 1)
+
+        val locals = chain.flatMap { it.registers() }.filter { it != cardHeldIn }.distinct()
+        fun renamed(register: Int) =
+            if (register == cardHeldIn) "p0" else "v${locals.indexOf(register)}"
+        val copied = chain.joinToString("\n") { it.asSmali(::renamed) }
+
+        if (card.methods.any { it.name == "run" && it.parameters.isEmpty() }) {
+            throw PatchException("The website preview card already has a way of being run")
+        }
+        mutableCard.interfaces.add(RUNNABLE)
+        mutable.add(
+            ImmutableMethod(
+                theCard,
+                "run",
+                emptyList(),
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                null,
+                null,
+                MutableMethodImplementation(locals.size + 1),
+            ).toMutable().apply {
+                addInstructions(0, copied + "\nreturn-void")
+            },
+        )
 
         // **Nothing is done to `getSize`, and that is deliberate.** It asks for `-(height + gap)`
         // of ascent and no descent at all, so the static it reads is the room *above* the

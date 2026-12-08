@@ -6,6 +6,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextPaint;
 import android.text.TextUtils;
 
@@ -118,14 +120,17 @@ public final class WebsitePreviews {
     private static Drawable picture;
 
     /**
-     * What to draw where there is no picture, which is the card's own answer to the same thing.
+     * What to draw where there is no picture, which is the card's own link icon.
      *
      * <p>Sync builds two icons with every card and centres one of them over the panel where it has
      * nothing to show — a link while it is still being fetched, and a picture with a line through
-     * it once the fetch has failed. Drawing a bare panel instead is what a reader reads as the
-     * patches having broken something, so the card's own are borrowed rather than a shape of our
-     * own being invented. They are tinted and mutated by the card as it is built, so there is
-     * nothing to do to them but give them bounds.
+     * it once the fetch has failed. Only the link is used, in every shape and in Sync's own card
+     * alike: a crossed-out picture reads as something broken, where what it means is that the page
+     * has no picture to offer, and a preview that is still a link to the page says that plainly.
+     * Drawing a bare panel instead is what a reader reads as the patches having broken something,
+     * so the card's own icon is borrowed rather than a shape of our own being invented. It is
+     * tinted and mutated by the card as it is built, so there is nothing to do to it but give it
+     * bounds.
      */
     private static Drawable placeholder;
 
@@ -185,7 +190,80 @@ public final class WebsitePreviews {
      */
     private static Integer lastLaidOut;
 
+    /** How many more times a picture that failed to arrive is asked for before giving up. */
+    private static final int TRIES_AGAIN = 2;
+
+    /** How long to wait before the first try again, doubled for the next. */
+    private static final long WAIT_FIRST_MS = 1500;
+
+    /**
+     * How many times each card has failed, kept by card.
+     *
+     * <p>Not by address: Sync builds a body's text more than once as a screen settles, and each
+     * build makes cards of its own that ask for the same picture at the same moment. Counted by
+     * address, the cards for one link used up one another's tries and gave up after a single
+     * round — measured as four tries logged inside a second and a half. A card that is built again
+     * later starts its tries again, which costs little: a page that genuinely names no picture is
+     * answered from memory by the interceptor rather than read again.
+     *
+     * <p>Weak keys, since a card lives exactly as long as the text that carries it. Only ever
+     * touched on the drawing thread, where Glide reports and where the tries are posted, so it
+     * needs no lock.
+     */
+    private static final Map<Object, Integer> failures = new WeakHashMap<>();
+
+    private static Handler handler;
+
     private WebsitePreviews() {}
+
+    /**
+     * Called where Glide tells a card its picture could not be fetched, before the card does
+     * anything about it.
+     *
+     * <p><b>Sync gives up on the first refusal.</b> A preview that failed on a slow moment — a
+     * page that took too long, a connection changing over — then stays a placeholder for as long
+     * as the text is on the screen. So it is asked for twice more, a little apart, and only then
+     * left as the link icon.
+     *
+     * @param card    The card, which the patch has made a {@link Runnable} that asks Glide again
+     *                exactly as Sync first did.
+     * @param address The link the card is a preview of, which is only said in the log.
+     * @return Whether it is being tried again, in which case the card must not mark itself as
+     *         having failed.
+     */
+    public static boolean tryAgain(Object card, String address) {
+        try {
+            if (!(card instanceof Runnable) || address == null) {
+                return false;
+            }
+            Integer before = failures.get(card);
+            int failed = before == null ? 1 : before + 1;
+            failures.put(card, failed);
+            if (failed > TRIES_AGAIN) {
+                Logger.printInfo(() -> "previews: giving up on the picture for " + address
+                        + " after " + failed + " tries");
+                return false;
+            }
+            if (handler == null) {
+                handler = new Handler(Looper.getMainLooper());
+            }
+            long wait = WAIT_FIRST_MS << (failed - 1);
+            Logger.printInfo(() -> "previews: the picture for " + address + " failed, trying again in "
+                    + wait + "ms");
+            Runnable askAgain = (Runnable) card;
+            handler.postDelayed(() -> {
+                try {
+                    askAgain.run();
+                } catch (Throwable ex) {
+                    Logger.printInfo(() -> "previews: could not ask again for " + address + ": " + ex);
+                }
+            }, wait);
+            return true;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "previews: could not tell whether to try again: " + ex);
+            return false;
+        }
+    }
 
     /**
      * @return Which shape the reader asked for, or Sync's own where they have not said.
@@ -320,14 +398,11 @@ public final class WebsitePreviews {
     }
 
     /**
-     * Called as the drawing begins, with the two icons the card keeps for having no picture and
-     * with its own answer as to which of them applies.
-     *
-     * @param nothingYet Shown while there is still something to wait for.
-     * @param wentWrong  Shown once the fetch has failed, which is what the card's own flag says.
+     * Called as the drawing begins, with the link icon the card draws where it has no picture,
+     * whether that is because the picture is still on its way or because it never came.
      */
-    public static void missing(Drawable nothingYet, Drawable wentWrong, boolean failed) {
-        placeholder = failed ? wentWrong : nothingYet;
+    public static void missing(Drawable link) {
+        placeholder = link;
     }
 
     /** Called as the drawing begins, with the picture and the room it has. */
