@@ -3529,6 +3529,40 @@ mention into something it no longer recognises.
   has failed twice is left alone for five minutes, so an outage costs one wait rather than one
   per thread. Anything added here has to stay bounded the same way: these services are free and
   being briefly down is normal, not exceptional.
+
+  **That was not enough on a large old thread, so the interceptor no longer waits for the
+  archive.** It asked for the thread's whole comment tree, which for r/pics `l77fdv` (6,617
+  comments) is 10.5 MB. The five second timeout only bounds a silence, so a download that keeps
+  arriving was never cut off. A reader saw no comments for over fifteen seconds. Two changes:
+
+  - **Only the taken-down comments are asked for, by id**, as `comments/ids`, up to 500 per
+    request. 100 and 500 ids both answered in about 1.3s. The by-id answer has the tree's shape,
+    and each comment is remembered whether or not the archive has it.
+  - **The archive gets 1.5 seconds** (`RestoreInPlace.IN_TIME_MS`). If it answers in time, the
+    restore goes into the JSON as before. If not, Sync gets Reddit's comments unchanged and
+    `RestoreInPlace` writes each restored row when the answer arrives. Comments are rows of
+    `tbl_posts` behind a `CursorLoader` on `RedditProvider.B` (`q8/c`), so `update(q, values,
+    id)` followed by `notifyChange(B)` redraws a comment where it sits. Translation already
+    rewrites a comment this way, and Sync collapses one this way. A row is written as Sync's
+    parse writes it: `body_raw = wc.p.a(body)`, then `body_processed = d7.f.r(_, body_raw)`.
+    The first argument to `r` is unused.
+
+  **`update` on `q` always returns 0**, so it cannot say whether a row exists. Rows may not be
+  stored yet when the archive answers, and a post's row already exists from the feed and is
+  written again when the thread is stored. `RestoreInPlace` therefore reads the rows back through
+  `B` with its own projection and selection, which that query passes straight through. It writes
+  again whatever has not kept its value, until two readings in a row find everything in place,
+  for eight seconds at most. A *View more* goes through the same path but never waits: the
+  reader is already scrolling, so it is handed back at once and the archive's answer is written
+  in where it sits, unless every comment in it was already asked about, when it goes in at once.
+
+  Measured on the emulator on `l77fdv`: comments on screen in 6 to 11 seconds, against 9 to 21
+  with the old interceptor and 4 to 12 with undelete left out, under the same host load. 13 of
+  the 14 names came back in place every time. On a second open in the same process, everything
+  is restored before the first draw. A removed AskHistorians comment came back with its text
+  drawn like its neighbours. Note that the restored text skips `tappableLinksPatch` and
+  `superscriptBracketsPatch` on either path, because undelete is the outer interceptor and they
+  only ever see Reddit's placeholder.
 - Restored text is marked by a coloured note appended to the line under the author, built with
   Sync's own header builder, because Sync has no equivalent of the model field Boost renders its
   markers in. The wording comes from Reddit's own placeholder (`[ Removed by moderator ]`), so

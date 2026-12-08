@@ -484,7 +484,10 @@ service being asked.
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and
   comments from Project Arctic Shift, and the name of an author whose account has since
   been deleted. A note under the author says why the content was taken down. Only text is
-  recoverable, only where the archive holds it, and media in a removed post stays gone.
+  recoverable, only where the archive holds it, and media in a removed post stays gone. The
+  comments never wait long for the archive: if it hasn't answered within a moment, they're shown
+  as Reddit sent them, and the restored text replaces each removed comment where it sits once the
+  answer arrives. Comments loaded by scrolling further down never wait for it at all.
 - <a name="automatically-undelete-imgur-media"></a>**Automatically undelete Imgur media** — Imgur removed a large amount of older content.
   Images and videos that no longer exist are loaded from the Wayback Machine, including the
   still shown for a video in a feed. Only what the archive happens to hold is recoverable.
