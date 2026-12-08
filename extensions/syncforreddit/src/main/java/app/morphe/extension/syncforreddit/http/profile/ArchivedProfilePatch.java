@@ -132,9 +132,18 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
             Logger.printInfo(() -> "Could not read the archived profile of " + tab.author, ex);
             return rebuilt(response, request, contentType, original);
         } catch (IOException ex) {
-            // The archive being unreachable leaves the profile as Reddit gave it.
             Logger.printInfo(() -> "Could not reach the archive for " + tab.author + ": " + ex);
-            return rebuilt(response, request, contentType, original);
+            String after = request.url().queryParameter("after");
+            if (after == null || after.isEmpty()) {
+                // The first page: what Reddit gave is all there is to show, and a refresh asks
+                // again from the top.
+                return rebuilt(response, request, contentType, original);
+            }
+            // A later page. Reddit's own answer here is an empty listing, which Sync reads as
+            // the end of the profile and never asks past -- so one busy moment at the archive
+            // ended the reader's history wherever it happened to fall. A failure is said as one
+            // instead, which leaves the list where it was and lets the next scroll ask again.
+            return failed(response, request, contentType);
         }
     }
 
@@ -352,7 +361,7 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
     /**
      * @return The moment the entry a cursor names was written, or zero to start from the newest.
      */
-    private static long startOf(@Nullable String after) {
+    private static long startOf(@Nullable String after) throws IOException {
         if (after == null || after.isEmpty()) {
             return 0;
         }
@@ -366,6 +375,8 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
 
         // Not held any more, which happens when a scroll resumes after a restart. The entry the
         // cursor names says when it was written, so ask about that one rather than starting over.
+        // Not being able to ask is a failure of this page rather than a reason to start over,
+        // which would hand the reader the newest entries again in the middle of their scroll.
         try {
             int underscore = after.indexOf('_');
             if (underscore <= 0) {
@@ -373,7 +384,7 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
             }
             String kind = after.startsWith("t1_") ? "comments" : "posts";
             return ArcticShift.writtenAt(kind, after.substring(underscore + 1));
-        } catch (IOException | JSONException ex) {
+        } catch (JSONException ex) {
             Logger.printInfo(() -> "Could not place the cursor " + after + ": " + ex);
             return 0;
         }
@@ -490,6 +501,15 @@ public class ArchivedProfilePatch extends PatchedditInterceptor {
                 .message("OK")
                 .body(ResponseBody.create(body,
                         contentType == null ? MediaType.get("application/json") : contentType))
+                .build();
+    }
+
+    /** A page the archive could not be asked for, said as a failure rather than as an end. */
+    private static Response failed(Response response, Request request, MediaType contentType) {
+        String said = "{\"message\": \"The archive is busy\", \"error\": 503}";
+        return rebuilt(response, request, contentType, said).newBuilder()
+                .code(HttpURLConnection.HTTP_UNAVAILABLE)
+                .message("Service Unavailable")
                 .build();
     }
 

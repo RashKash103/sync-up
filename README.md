@@ -499,7 +499,9 @@ service being asked.
 - <a name="show-a-hidden-profile-from-the-archive"></a>**Show a hidden profile from the archive** — An account can hide its own posts and
   comments from its profile, which Sync shows as a user with nothing to their name. Project
   Arctic Shift still serves what it recorded while those posts were public. Only a profile
-  that comes back empty is filled in, and only its posts, comments, and overview tabs.
+  that comes back empty is filled in, and only its posts, comments, and overview tabs. When
+  the archive is busy a page is asked for again, and a page it still will not give shows
+  Sync's own *Retry* rather than ending the profile there.
 - <a name="show-posts-hidden-from-a-profile"></a>**Show posts hidden from a profile** — Reddit lets an author keep a post off their own
   profile while leaving it readable at its link, so a profile can be missing its most recent
   entry with nothing to say so. A *Show hidden posts* chip on the profile fills those back in

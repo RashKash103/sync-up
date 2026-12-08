@@ -2099,6 +2099,18 @@ query: `ArchiveRequests` logs the whole URL beside the code, which is the thing 
 of ours that reports a state to the reader has to undo it when the archive fails, or the row goes
 on claiming that something was put back when nothing was.
 
+**So `ArcticShift.get` asks again on `422`, `429` and `5xx`**, after a second and then after two
+and a half. Paging a profile served wholly from the archive measured nine of those in twelve
+pages, every one answered on the next ask; without the retry the profile simply ended wherever
+the archive was busy, which a reader reported as an account whose history stopped six days back
+while the archive held over a year of it.
+
+**And a later page that still fails is answered `503`, never with Reddit's empty listing.** An
+empty page is the end of a profile to Sync, which then never asks past it. A `503` is drawn as
+Sync's own *Error loading page: 503* with a *Retry* that asks for the same cursor again —
+measured by forcing a failure on page two, tapping *Retry*, and paging on to the tenth. The first
+page still falls back to what Reddit sent, since a refresh asks again from the top.
+
 **Reddit hides a whole thread's worth of activity, not one post.** Measured on an account whose
 most recent post was absent from its own profile: the post was missing from `submitted`, and
 **every comment the author had left on it** was missing from `comments` and from `overview` too —

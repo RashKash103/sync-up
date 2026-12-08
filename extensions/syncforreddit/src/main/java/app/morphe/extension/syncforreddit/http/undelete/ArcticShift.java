@@ -38,14 +38,45 @@ public class ArcticShift {
 
     private ArcticShift() {}
 
+    /**
+     * How long to wait before asking again after the archive says it is busy, once per retry.
+     *
+     * <p><b>A busy archive answers 422, and it clears in a moment.</b> Paging back through a
+     * profile served from the archive measured nine such refusals in twelve pages, every one of
+     * them answered on the next ask a second or two later. Giving up on the first meant the
+     * profile simply ended wherever the archive happened to be busy.
+     */
+    private static final long[] PAUSES_WHEN_BUSY_MS = {1_000, 2_500};
+
     private static JSONObject get(String url) throws IOException, JSONException {
         Logger.printDebug(() -> "Arctic Shift: " + url);
 
-        String body = ArchiveRequests.get(url, "application/json");
-        if (body == null || body.isEmpty()) {
-            return null;
+        for (int retried = 0; ; retried++) {
+            ArchiveRequests.Said said = ArchiveRequests.getEvenIfRefused(url, "application/json");
+            if (said.answered()) {
+                if (said.body == null || said.body.isEmpty()) {
+                    return null;
+                }
+                return new JSONObject(said.body);
+            }
+            if (!isBusy(said.code) || retried >= PAUSES_WHEN_BUSY_MS.length) {
+                throw new IOException("The archive answered " + said.code);
+            }
+            long pause = PAUSES_WHEN_BUSY_MS[retried];
+            Logger.printInfo(() -> "The archive is busy (" + said.code + "); asking again in "
+                    + pause + "ms");
+            try {
+                Thread.sleep(pause);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Interrupted waiting to ask the archive again", ex);
+            }
         }
-        return new JSONObject(body);
+    }
+
+    /** What the archive answers under load, as against a request it will never answer. */
+    private static boolean isBusy(int code) {
+        return code == 422 || code == 429 || code >= 500;
     }
 
     /**
