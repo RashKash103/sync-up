@@ -525,6 +525,45 @@ worked out from such a file in no time. Both classes move anything an older buil
 in Sync's settings across on first use and take it out of Sync's, so a backup made afterwards is
 clean; check by reading the written file rather than by reasoning about it.
 
+**⚠️ That rule was broken twice, and a real backup is what showed it.** The DeepL and Google
+translation keys were kept in Sync's per-account file, and a reader's DeepL key was found in
+plain text in an ordinary `sync_backup_*.txt`. Self-typed Rimgo instances, which may be the
+reader's own server, were kept there too, along with the two keys that repeat them (the chosen
+list and the last one that worked). Every backup ever made carried them: Sync's own, the
+automatic folder backups, and S3. Nothing about the feature looked wrong, which is why it went
+unnoticed. **So it is now enforced rather than remembered:**
+
+- **Register every secret in `settings/PrivateSettings`**: a key, a password, a passphrase, a
+  certificate, a token, or the address of anything the reader runs or chose themselves. A key
+  registered with a home is kept in that file of ours (`PrivateSettings.text`/`put`), and is
+  moved out of **every** Sync settings file once each process as the app starts, not just the
+  signed-in account's, since a secret typed while another account was signed in sits in that
+  account's file. A key registered without a home (`OWN_MIGRATION`) belongs to a class that
+  moves its own (the client, a PIN, S3, mirrors). The sweep never touches it, and it is still
+  dropped from every backup.
+- **A patch that stores a secret depends on `privateSettingsPatch`.** That injects the sweep into
+  `RedditApplication.onCreate` and filters Sync's own *Backup now* (`pa.q.i4`) whether or not
+  `Back up every setting` is applied. `AutoBackup.settings()` (and so S3) and
+  `CompleteBackups.withDefaults` both filter as well, so the order of the hooks never decides it.
+- **`uv run test/check_private_settings.py` must pass.** It reads every `sync_up_*` key in the
+  extension and fails where one whose name looks private (`key`, `password`, `certificate`,
+  `_instance`, `_own`, `endpoint`, and the rest) is not registered. A name that looks private
+  and is not, such as a row or a switch, is listed there with the reason. Name a new key so the
+  check can see it, rather than wording around it.
+- **Prove it on a device with planted strings.** Write a distinctive value under the key into
+  the app-wide settings file *and* into a second account's file, start the app, and
+  `grep -ri` the whole of `shared_prefs`: it must appear only in the file of ours. Then save a
+  new value through the screen and grep again. Measured for this fix: three planted strings in
+  two files moved by the sweep (`private: moved 3 secrets out of Sync's own settings`), and a
+  key typed into the dialog afterwards landed in `sync_up_translate_keys` and nowhere else.
+
+**Moving a key out of Sync's file means it no longer travels in a backup, and that is the
+trade.** The chosen Rimgo instances used to be restored with everything else. They now stay on
+the device, as a mirror's address always has, because the list can hold the reader's own server.
+A backup restored from before this fix puts the keys back into Sync's file, and the next start
+moves them out again. Where ours already holds a value, the restored copy is thrown away rather
+than kept.
+
 **Sync's own Backup screen is a button, a folder, and five public statics, which is why
 automating it costs almost nothing.** `PreferencesBackupFragment.i4()` (`Lpa/q;->i4`) builds a
 `JSONObject` out of `t7.z.g("PreferencesBackupFragment").getAll()`, writes each `String`,

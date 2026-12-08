@@ -63,6 +63,7 @@ val s3BackupPatch = bytecodePatch(
 
     dependsOn(
         sharedExtensionPatch,
+        privateSettingsPatch,
         autoBackupPatch,
         settingsAlertsPatch,
         s3BackupSettingsPatch,

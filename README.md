@@ -848,7 +848,8 @@ service being asked.
   - **DeepL and Google Cloud** translate through a key of your own, entered in the same
     settings. Every run of words in a post goes in one request rather than one each. DeepL's
     remaining allowance is shown against the key, and what it is told about how to translate is
-    sent only for the languages that accept it. Neither is used unless chosen.
+    sent only for the languages that accept it. Neither is used unless chosen. The keys are
+    kept apart from Sync's own settings, so a backup never carries them.
   - **Any post with words in it**, from a feed or from the comments screen, and a post's title
     as well as its body — Sync itself offers this only for a post with a body, opened from the
     comments screen.

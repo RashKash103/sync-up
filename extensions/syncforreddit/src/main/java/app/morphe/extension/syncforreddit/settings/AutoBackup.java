@@ -269,7 +269,7 @@ public final class AutoBackup {
     private static JSONObject settings() {
         JSONObject out = new JSONObject();
         SharedPreferences from = t7.z.g(ASKING);
-        Map<String, ?> all = CompleteBackups.withDefaults(from.getAll());
+        Map<String, ?> all = PrivateSettings.withoutPrivate(CompleteBackups.withDefaults(from.getAll()));
         for (Map.Entry<String, ?> each : all.entrySet()) {
             String key = each.getKey();
             Object value = each.getValue();

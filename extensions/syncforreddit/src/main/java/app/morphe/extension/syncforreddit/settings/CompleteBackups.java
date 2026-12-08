@@ -77,7 +77,9 @@ public final class CompleteBackups {
 
             Map<String, Object> whole = new HashMap<>(missing);
             whole.putAll(stored);
-            return whole;
+            // Asked again here as well as where the backup reads its settings, so that which of
+            // the two hooks runs first can never decide whether a secret is written out.
+            return PrivateSettings.withoutPrivate(whole);
         } catch (Exception ex) {
             Logger.printInfo(() -> "complete backups: wrote only what is stored", ex);
             return stored;

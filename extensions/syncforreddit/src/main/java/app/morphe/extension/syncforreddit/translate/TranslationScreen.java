@@ -12,6 +12,7 @@ import androidx.preference.Preference;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.settings.PrivateSettings;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 
@@ -200,9 +201,13 @@ public class TranslationScreen extends pa.d {
                 .setTitle(title)
                 .setView(around)
                 .setPositiveButton("Save", (dialog, which) -> {
-                    TranslationSettings.store(context).edit()
-                            .putString(key, typing.getText().toString().trim())
-                            .apply();
+                    String typed = typing.getText().toString().trim();
+                    if (PrivateSettings.isPrivate(key)) {
+                        // Into a file of our own, never Sync's: Sync's is what a backup carries.
+                        PrivateSettings.put(context, key, typed);
+                    } else {
+                        TranslationSettings.store(context).edit().putString(key, typed).apply();
+                    }
                     sayWhetherItIsSet(row, key, overLines);
                     if (TranslationSettings.DEEPL_KEY.equals(key)) {
                         // A new key has an allowance of its own to report.

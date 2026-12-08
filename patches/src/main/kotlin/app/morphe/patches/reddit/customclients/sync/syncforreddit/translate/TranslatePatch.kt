@@ -1,5 +1,6 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.translate
 
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.privateSettingsPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -287,6 +288,7 @@ val translatePatch = bytecodePatch(
 
     dependsOn(
         sharedExtensionPatch,
+        privateSettingsPatch,
         translationSettingsPatch,
         notesInTheHeaderPatch,
         fadeDisabledRowsPatch,

@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.settings.PrivateSettings;
 
 /**
  * What the translation settings are set to, read from where Sync keeps its own.
@@ -73,6 +74,12 @@ public final class TranslationSettings {
     }
 
     public static String text(Context context, String key, String fallback) {
+        if (PrivateSettings.isPrivate(key)) {
+            // A key is a secret, and a secret is never kept beside Sync's own settings: that
+            // file is what every backup writes out.
+            String held = PrivateSettings.text(context, key);
+            return held.isEmpty() ? fallback : held;
+        }
         SharedPreferences settings = store(context);
         try {
             String held = settings == null ? null : settings.getString(key, null);
