@@ -5,7 +5,7 @@ Guidance for Claude Code when working in this repository.
 ## What this is
 
 Sync Up is a [Morphe](https://github.com/MorpheApp) patch bundle for **Sync for Reddit**
-(`com.laurencedawson.reddit_sync`, plus the `.pro` and `.dev` variants). It is a derivative
+(`com.laurencedawson.reddit_sync`, the free build only). It is a derivative
 of [Patcheddit](https://github.com/wchill/patcheddit), reduced to only the Sync for Reddit
 patches.
 

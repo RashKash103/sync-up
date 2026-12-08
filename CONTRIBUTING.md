@@ -8,8 +8,9 @@ Thank you for considering contributing to Sync Up.
 
 ## 📖 Scope
 
-Sync Up only patches **Sync for Reddit** (`com.laurencedawson.reddit_sync` and its `.pro` and
-`.dev` variants). Patches for any other third party Reddit client belong in
+Sync Up only patches **Sync for Reddit**, the free build (`com.laurencedawson.reddit_sync`).
+The `.pro` and `.dev` builds are obfuscated separately and are not supported. Patches for any
+other third party Reddit client belong in
 [Patcheddit](https://github.com/wchill/patcheddit), the upstream project this one is derived
 from.
 
