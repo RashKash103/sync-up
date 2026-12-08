@@ -223,6 +223,8 @@ def main():
         sync / "app/morphe/extension/syncforreddit/settings/S3Signer.java",
         sync / "app/morphe/extension/syncforreddit/settings/S3Crypt.java",
         sync / "app/morphe/extension/syncforreddit/help/HelpDocument.java",
+        sync / "app/morphe/extension/syncforreddit/ui/feedback/record/Scrub.java",
+        sync / "app/morphe/extension/syncforreddit/ui/feedback/record/ReportSettings.java",
         tests / "RequestParsingTest.java",
         tests / "ImgurIdsTest.java",
         tests / "ImgurRoutesTest.java",
@@ -234,6 +236,7 @@ def main():
         tests / "posts/SuperscriptBracketsTest.java",
         tests / "S3BackupTest.java",
         tests / "HelpDocumentTest.java",
+        tests / "ReportScrubTest.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -257,7 +260,7 @@ def main():
                      "ClientCertificateTest", "instagram.InstagramReasonsTest",
                      "instagram.InstagramCaptionsTest",
                      "x.XStatusTest", "posts.TappableLinksTest",
-                     "posts.SuperscriptBracketsTest", "S3BackupTest"):
+                     "posts.SuperscriptBracketsTest", "S3BackupTest", "ReportScrubTest"):
             subprocess.run([tool("java"), "-cp", str(classes),
                             "app.morphe.extension.syncforreddit.http." + name], check=True)
 

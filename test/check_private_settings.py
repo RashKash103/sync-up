@@ -2,7 +2,8 @@
 # requires-python = ">=3.10"
 # ///
 """
-Fails where a setting that looks private is not registered in PrivateSettings.
+Fails where a setting that looks private is not registered in PrivateSettings, or where one is
+put on the screen without being hidden while the screen is being recorded.
 
 Sync's Backup writes out every key in its settings files, and a backup is handed to whoever is
 helping. A secret of ours kept there travels with it: the translation keys did, and a reader's
@@ -78,6 +79,76 @@ def is_registered(key: str, registry: list[str]) -> bool:
     return any(key.startswith(r) if r.endswith("|") else key == r for r in registry)
 
 
+# Reading a private value: the registry's own accessors and every class that keeps one.
+READS_PRIVATE = re.compile(
+    r"PrivateSettings\.text\(|RedirectSettings\.privately\(|ClientSettings\.text\("
+    r"|S3Settings\.value\(|MirrorCredentials\.held\(|\bheld\(site|MirrorAddress\.instance\("
+    r"|RimgoInstances\.(own|all|chosen)\(|TranslationSettings\.text\([^)]*_KEY"
+)
+
+# Putting words on the screen anywhere other than a settings row, which is hidden for itself.
+SHOWS_TEXT = re.compile(r"\.setText\(|\bH4\(|\.setMessage\(|new EditText\(")
+
+# Read a private value and show text, and neither is the value. Each with why.
+SHOWS_NOTHING_PRIVATE = {
+    "redirects/RedirectSettings.java": "keeps the values; shows nothing",
+    "settings/PrivateSettings.java": "keeps the values; shows nothing",
+    "api/ClientSettings.java": "keeps the values; shows nothing",
+    "settings/S3Settings.java": "keeps the values; shows nothing",
+    "mirror/MirrorAddress.java": "keeps the values; shows nothing",
+}
+
+
+def unhidden_screens() -> list[str]:
+    """Files that read a private value and put text on the screen without OnScreen."""
+    found = []
+    for source in SOURCES.rglob("*.java"):
+        relative = source.relative_to(SOURCES).as_posix()
+        if relative.startswith("ui/feedback/record/") or relative in SHOWS_NOTHING_PRIVATE:
+            continue
+        text = source.read_text()
+        if READS_PRIVATE.search(text) and SHOWS_TEXT.search(text) and "OnScreen." not in text:
+            found.append(relative)
+    return sorted(found)
+
+
+# A dialog is a window of its own, which no activity's watching reaches.
+OPENS_A_DIALOG = re.compile(r"new AlertDialog\.Builder\(|new (?:android\.app\.)?Dialog\(")
+SHOWS_A_DIALOG_WATCHED = re.compile(r"OnScreen\.show\(|OnScreen\.shown\(")
+
+# A message the system draws, which nothing can hide once shown: anything but fixed words is
+# cleaned first.
+MESSAGE = re.compile(r"(?:gb\.p\.d|Utils\.showToastShort)\(\s*(?!\"[^\"+]*\"\s*\)|[A-Z_]+\s*\)"
+                     r"|app\.morphe\.extension\.syncforreddit\.ui\.feedback\.record\.OnScreen)")
+
+
+def unwatched_dialogs() -> list[str]:
+    """Files that open more dialogs than they show through OnScreen."""
+    found = []
+    for source in SOURCES.rglob("*.java"):
+        relative = source.relative_to(SOURCES).as_posix()
+        if relative == "ui/feedback/record/OnScreen.java":
+            continue
+        text = source.read_text()
+        opened = len(OPENS_A_DIALOG.findall(text))
+        watched = len(SHOWS_A_DIALOG_WATCHED.findall(text))
+        if opened > watched:
+            found.append(f"{relative} opens {opened} dialogs and shows {watched} through OnScreen")
+    return sorted(found)
+
+
+def uncleaned_messages() -> list[str]:
+    found = []
+    for source in SOURCES.rglob("*.java"):
+        relative = source.relative_to(SOURCES).as_posix()
+        if relative == "ui/feedback/record/OnScreen.java":
+            continue
+        for number, line in enumerate(source.read_text().splitlines(), 1):
+            if MESSAGE.search(line):
+                found.append(f"{relative}:{number}")
+    return found
+
+
 def main() -> int:
     registry = registered()
     missing = sorted(
@@ -86,6 +157,17 @@ def main() -> int:
         and not is_registered(key, registry)
     )
     stale = sorted(key for key in NOT_PRIVATE if key in registry)
+    unhidden = unhidden_screens()
+    for each in unhidden:
+        print(f"NOT HIDDEN WHILE RECORDING: {each} reads a private value and puts text on the "
+              "screen without OnScreen.text or OnScreen.refuseEditing")
+    for each in unwatched_dialogs():
+        print(f"DIALOG NOT WATCHED: {each}; show it with OnScreen.show or OnScreen.shown")
+    for each in uncleaned_messages():
+        print(f"MESSAGE NOT CLEANED: {each} shows words built from a value without "
+              "OnScreen.said")
+    if unhidden or unwatched_dialogs() or uncleaned_messages():
+        return 1
     if missing or stale:
         for key in missing:
             print(f"NOT REGISTERED: {key} looks private and is not in PrivateSettings")

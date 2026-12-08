@@ -72,7 +72,7 @@ public final class MirroredLinks {
                 ((android.content.Context) context).startActivity(going);
                 Logger.printInfo(() -> "mirrored: handed " + bare + " out of the app");
             } catch (android.content.ActivityNotFoundException nothing) {
-                gb.p.d("Nothing on this device can open " + bare);
+                gb.p.d(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said("Nothing on this device can open " + bare));
             }
             return true;
         } catch (Throwable ex) {

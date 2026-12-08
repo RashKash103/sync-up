@@ -773,6 +773,18 @@ service being asked.
   bar as an action of its own. *Show it in menus* turns the menu rows off and leaves the settings
   row, so there is always a way back.
 
+  *Record a problem*, in *Settings* and at the end of every list, records what Sync and these
+  patches log while you make the problem happen, with the screen as well if you ask. Sync's own
+  logging, which its build switched off, is switched back on while it runs. Account names,
+  keys, passwords, certificates, and the addresses of servers you run are taken out before you
+  see it, and tags, filters, and drafts in the settings copy are only counted. While the screen
+  is being recorded, your account names, keys, and servers are hidden wherever Sync draws them. A
+  floating Stop button sits on Sync's screens while it runs, needing no permission. You can then
+  share it, save it to *Downloads/Sync Up*, look at it, or open a report with its last errors
+  filled in. Nothing leaves the phone until you choose one, and a recording interrupted by a
+  crash is offered the next time Sync opens. It can also open Developer options at *Animator
+  duration scale* and *Show taps*, for glitches too quick to see.
+
 #### Text
 
 - <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in

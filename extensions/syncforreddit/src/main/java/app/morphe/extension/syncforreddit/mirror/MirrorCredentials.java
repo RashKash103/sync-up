@@ -47,6 +47,10 @@ public final class MirrorCredentials {
      */
     public static void ask(Context context, MirrorSite site, Which which,
                            @Nullable Runnable afterwards) {
+        // A field holding a secret is not put on a screen that is being recorded.
+        if (app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.refuseEditing(context)) {
+            return;
+        }
         try {
             boolean secret = which == Which.PASSWORD;
             EditText typing = new EditText(context);
@@ -84,7 +88,7 @@ public final class MirrorCredentials {
                     }
                 });
             }
-            asking.show();
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(asking);
         } catch (Exception ex) {
             Logger.printInfo(() -> "mirror: could not ask for the " + which + ": " + ex);
         }

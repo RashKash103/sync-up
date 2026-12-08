@@ -55,6 +55,14 @@ public final class Problems {
     /** The last row of every list, and deliberately not Sync's own "Something else…". */
     private static final String MY_OWN_WORDS = "Describe it myself…";
 
+    /** How often to look whether a sheet being closed has gone, and for how long. */
+    private static final long SHEET_GOING_MS = 50;
+
+    private static final int SHEET_GOING_TRIES = 40;
+
+    /** Above it: record the problem happening rather than describe it. */
+    private static final String RECORD_IT = "Record it happening…";
+
     /** Long enough for anyone to say what happened, short enough to keep the url sane. */
     private static final int AT_MOST = 300;
 
@@ -195,17 +203,22 @@ public final class Problems {
         for (String offer : area.offers) {
             offered.add(offer);
         }
+        if (recording() == null) {
+            offered.add(RECORD_IT);
+        }
         offered.add(MY_OWN_WORDS);
         final String[] words = offered.toArray(new String[0]);
 
         asking = area;
+        choosing = null;
+        choosingTitle = null;
         about = link;
         on = new WeakReference<>(where);
 
-        new AlertDialog.Builder(where)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(where)
                 .setTitle("Report a Sync problem")
                 .setItems(words, (dialog, which) -> chose(words[which]))
-                .show();
+                );
     }
 
     /** Everything offered by the sheet now up, so a tap can be told from Sync's own rows. */
@@ -225,9 +238,14 @@ public final class Problems {
         for (String offer : area.offers) {
             offered.add(offer);
         }
+        if (recording() == null) {
+            offered.add(RECORD_IT);
+        }
         offered.add(MY_OWN_WORDS);
 
         asking = area;
+        choosing = null;
+        choosingTitle = null;
         about = link;
         on = new WeakReference<>(where);
         Logger.printDebug(() -> "problem: offering " + area.named + " about " + link);
@@ -238,8 +256,108 @@ public final class Problems {
     /** @return The sheet's own title while ours is up, or null where it is Sync's. */
     @Nullable
     public static String titleWhileOurs() {
+        String choosingNow = choosingTitle;
+        if (choosing != null && choosingNow != null) {
+            return choosingNow;
+        }
         return asking == null ? null : "Report a Sync problem";
     }
+
+    // region Any other choice of ours, in the same sheet.
+
+    /** What is done with the row a reader chose. */
+    public interface Chosen {
+        void on(@Nullable Activity where, String words);
+    }
+
+    @Nullable
+    private static volatile Chosen choosing;
+
+    @Nullable
+    private static volatile String choosingTitle;
+
+    /**
+     * Offers a list of our own in Sync's own sheet, the same one the report list is drawn in.
+     *
+     * <p>Sync's list menus are lists of entries rather than layouts, and the report reasons
+     * sheet takes any list of words it is handed, so a choice of ours is drawn by the app exactly
+     * as its own are. The heading is answered while ours is up.
+     */
+    public static void choose(Activity where, String title, String[] words, Chosen then) {
+        if (where == null || words == null || words.length == 0 || then == null) {
+            return;
+        }
+        offered.clear();
+        for (String word : words) {
+            offered.add(word);
+        }
+        asking = null;
+        choosing = then;
+        choosingTitle = title;
+        on = new WeakReference<>(where);
+
+        FragmentManager manager = managerOf(where);
+        if (manager == null) {
+            manager = manager();
+        }
+        if (manager != null) {
+            s9.g.e(t9.z1.class, manager, t9.z1.C4(words));
+            return;
+        }
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(where)
+                .setTitle(title)
+                .setItems(words, (dialog, which) -> chose(words[which]))
+                );
+    }
+
+    // endregion
+
+    /** Runs this once the report sheet is no longer in the screen's fragment manager. */
+    private static void whenTheSheetHasGone(@Nullable Activity where, Runnable then, int tried) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            FragmentManager manager = managerOf(where);
+            boolean stillThere = false;
+            try {
+                stillThere = manager != null
+                        && manager.j0(t9.z1.class.getSimpleName()) != null;
+            } catch (Throwable ignored) {
+                // Cannot tell, so go ahead.
+            }
+            if (stillThere && tried < SHEET_GOING_TRIES) {
+                whenTheSheetHasGone(where, then, tried + 1);
+                return;
+            }
+            then.run();
+        }, SHEET_GOING_MS);
+    }
+
+    // region What a recording adds to a report.
+
+    /** Said in the report's recording field, then forgotten once the report has opened. */
+    @Nullable
+    private static volatile String recording;
+
+    private static volatile long recordingAt;
+
+    /** How long a recording waits for its report, so a report abandoned now does not carry it. */
+    private static final long RECORDING_WAITS_MS = 10 * 60 * 1000;
+
+    /** The next report opened carries this in its recording field. */
+    public static void withRecording(@Nullable String said) {
+        recording = said;
+        recordingAt = System.currentTimeMillis();
+    }
+
+    @Nullable
+    private static String recording() {
+        if (recording != null
+                && System.currentTimeMillis() - recordingAt > RECORDING_WAITS_MS) {
+            recording = null;
+        }
+        return recording;
+    }
+
+    // endregion
 
     /**
      * Called when a row of the sheet is tapped, before Sync handles it.
@@ -248,6 +366,20 @@ public final class Problems {
      *         reason it is about to send to a subreddit's moderators.
      */
     public static boolean chose(String words) {
+        Chosen then = choosing;
+        if (then != null && words != null && offered.contains(words)) {
+            WeakReference<Activity> heldBy = on;
+            choosing = null;
+            choosingTitle = null;
+            on = null;
+            Activity chosenFrom = heldBy == null ? null : heldBy.get();
+            // After the sheet has gone rather than while it is going: what is chosen may open
+            // another of the same sheet, and Sync's helper silently declines to show one while
+            // a sheet under the same tag is still in the manager — which it is for as long as
+            // its closing animation runs.
+            whenTheSheetHasGone(chosenFrom, () -> then.on(chosenFrom, words), 0);
+            return true;
+        }
         Area area = asking;
         WeakReference<Activity> held = on;
         Activity where = held == null ? null : held.get();
@@ -261,6 +393,8 @@ public final class Problems {
         }
         if (MY_OWN_WORDS.equals(words)) {
             inTheirOwnWords(where, area);
+        } else if (RECORD_IT.equals(words)) {
+            app.morphe.extension.syncforreddit.ui.feedback.record.RecordScreen.open(where);
         } else {
             confirm(where, area, words);
         }
@@ -290,7 +424,7 @@ public final class Problems {
         final EditText typing = new EditText(where);
         typing.setHint("What went wrong?");
         typing.setFilters(new InputFilter[]{new InputFilter.LengthFilter(AT_MOST)});
-        new AlertDialog.Builder(where)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(where)
                 .setTitle("Report a Sync problem")
                 .setView(typing)
                 .setPositiveButton("Next", (dialog, which) -> {
@@ -300,7 +434,7 @@ public final class Problems {
                     }
                 })
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     /**
@@ -398,15 +532,20 @@ public final class Problems {
      * agree to rather than something that happens to them.
      */
     private static void confirm(Activity where, Area area, String what) {
-        new AlertDialog.Builder(where)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(where)
                 .setTitle("Open GitHub?")
-                .setMessage("This opens a new issue on GitHub, in your browser, with your "
+                .setMessage(recording() != null
+                        ? "This opens a new issue on GitHub, in your browser, with your answer, "
+                        + "which build you are on, and the last errors from your recording. "
+                        + "Attach the files from Downloads/Sync Up there. Nothing about your "
+                        + "account is included.\n\nYou will need a GitHub account to post it."
+                        : "This opens a new issue on GitHub, in your browser, with your "
                         + "answer, the link, and which build you are on. Nothing about your "
                         + "account is included.\n\n"
                         + "You will need a GitHub account to post it.")
                 .setPositiveButton("Open", (dialog, which) -> open(where, area, what))
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     private static void open(Activity where, Area area, String what) {
@@ -417,6 +556,11 @@ public final class Problems {
             add(url, "area", area.named);
             add(url, "what", what);
             add(url, "diagnostics", Diagnostics.of(where));
+            String recorded = recording();
+            recording = null;
+            if (recorded != null && !recorded.isEmpty()) {
+                add(url, "recording", recorded);
+            }
             String link = about;
             if (link != null && !link.isEmpty()) {
                 add(url, "link", link);

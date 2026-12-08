@@ -350,7 +350,7 @@ public final class MirroredViews {
                 return false;
             }
             Logger.printInfo(() -> "mirrored: declined a reply to " + id);
-            gb.p.d(why);
+            gb.p.d(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said(why));
             return true;
         } catch (Throwable ex) {
             // Letting Sync open its own composer is a better outcome than a thread that throws;

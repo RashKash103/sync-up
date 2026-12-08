@@ -241,7 +241,7 @@ public final class NativeLens {
      * @return A uri the provider answers for, or null where neither candidate resolves.
      */
     @Nullable
-    private static Uri shareable(Context context, File file) {
+    public static Uri shareable(Context context, File file) {
         String authority = providerIn(context);
         if (authority == null) {
             Logger.printInfo(() -> "lens: the app publishes no file provider");

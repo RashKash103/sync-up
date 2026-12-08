@@ -113,7 +113,7 @@ public final class MirroredMenus {
                 return false;
             }
             Logger.printInfo(() -> "mirrored: declined " + chosen + " on " + id);
-            gb.p.d(why);
+            gb.p.d(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said(why));
             return true;
         } catch (Throwable ex) {
             // Leaving the tap to Sync is a far better outcome than a sheet that throws.
@@ -196,7 +196,7 @@ public final class MirroredMenus {
                 return false;
             }
             Logger.printInfo(() -> "mirrored: refused the order " + chosen + " on " + id);
-            gb.p.d(why);
+            gb.p.d(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said(why));
             return true;
         } catch (Throwable ex) {
             Logger.printInfo(() -> "mirrored: could not answer the order: " + ex);

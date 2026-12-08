@@ -179,8 +179,7 @@ public final class ReportReasons {
                 if (where.isFinishing()) {
                     return;
                 }
-                android.widget.Toast.makeText(where,
-                        went ? "Reported" : "Could not report this post",
+                android.widget.Toast.makeText(where, app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said(went ? "Reported" : "Could not report this post"),
                         android.widget.Toast.LENGTH_SHORT).show();
             });
         });

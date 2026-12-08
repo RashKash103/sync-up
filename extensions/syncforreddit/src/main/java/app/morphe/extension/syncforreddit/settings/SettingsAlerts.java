@@ -232,7 +232,7 @@ public final class SettingsAlerts {
             if (card.summary.length() > 0) {
                 said.append("\n\n").append(card.summary);
             }
-            words.setText(said);
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.setText(words, said);
 
             int drawing = iconsAreThere() ? ResourceUtils.getIdentifier(ResourceType.DRAWABLE,
                     ICONS[card.level.ordinal()]) : 0;
@@ -271,7 +271,7 @@ public final class SettingsAlerts {
 
     private static void askAboutPuttingAway(Context context, String id, String title,
                                             @Nullable Runnable afterwards) {
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle("Dismiss this alert?")
                 .setMessage("Just once brings it back the next time Sync starts. Always keeps "
                         + "it away until you bring it back from Dismissed alerts.")
@@ -288,7 +288,7 @@ public final class SettingsAlerts {
                     }
                 })
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     private static void whatWasPutAway(Context context, Runnable afterwards) {
@@ -301,7 +301,7 @@ public final class SettingsAlerts {
             titles[at] = listed.get(at)[1];
         }
 
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle("Dismissed alerts")
                 .setItems(titles, (dialog, which) -> {
                     AlertDismissals.bringBack(listed.get(which)[0]);
@@ -318,7 +318,7 @@ public final class SettingsAlerts {
                         afterwards.run();
                     }
                 })
-                .show();
+                );
     }
 
     // endregion

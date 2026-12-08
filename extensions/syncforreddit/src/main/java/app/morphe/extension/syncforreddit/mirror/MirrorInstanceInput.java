@@ -30,6 +30,10 @@ public final class MirrorInstanceInput extends AbstractInputDialogBottomSheet {
 
     /** Shows it, the way Sync shows every one of its own sheets. */
     public static void show(FragmentManager manager, MirrorSite site, Runnable then) {
+        // A field holding a secret is not put on a screen that is being recorded.
+        if (app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.refuseEditing(null)) {
+            return;
+        }
         afterwards = then;
         s9.g.g(MirrorInstanceInput.class, manager, site.keyPrefix());
     }

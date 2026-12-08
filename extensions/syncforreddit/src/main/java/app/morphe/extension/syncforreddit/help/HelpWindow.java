@@ -116,6 +116,7 @@ final class HelpWindow {
                     ViewGroup.LayoutParams.MATCH_PARENT);
         }
         dialog.show();
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(dialog);
     }
 
     // region The frame

@@ -16,6 +16,7 @@ import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.actions.syn
 import app.morphe.patcher.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
+import app.morphe.patches.util.drawableNamed
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PROBLEMS_CLASS_DESCRIPTOR =
@@ -73,6 +74,8 @@ private const val THE_LAST_ROW = "Everything else"
 
 private const val SETTINGS_ROW_KEY = "sync_up_report_problem"
 
+private const val ROOT_ROW = "com.laurencedawson.reddit_sync.ui.preferences.custom.RootPreference"
+
 private const val SYNC_PREFERENCE =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference"
 
@@ -129,6 +132,18 @@ internal val reportProblemSettingsPatch = resourcePatch(
             row.setAttribute("app:isPreferenceVisible", "false")
 
             last.parentNode.insertBefore(row, last.nextSibling)
+
+            // And the way in to recording one, straight after it. Written here rather than by
+            // the recording patch, which the report patch depends on, so that the row it is put
+            // beside is certainly already there.
+            val recording = document.createElement(ROOT_ROW)
+            recording.setAttribute("android:title", "Record a problem")
+            recording.setAttribute("android:summary", "Record what happens, to send with a report")
+            drawableNamed("outline_videocam_24")?.let {
+                recording.setAttribute("app:custom_icon", it)
+            }
+            recording.setAttribute("app:preference_ref", "@integer/$SCREEN_REFERENCE")
+            row.parentNode.insertBefore(recording, row.nextSibling)
         }
 
         // Whether the menus carry it, which goes on *Everything else* rather than beside the
@@ -207,15 +222,15 @@ private fun optionSays(context: app.morphe.patcher.patch.BytecodePatchContext): 
 val reportProblemPatch = bytecodePatch(
     name = "Report a Sync problem",
     description = "Adds a row that reports a problem with Sync, or with the patches, as a " +
-            "GitHub issue with the build and the link already filled in. It offers the things " +
-            "that commonly go wrong where it is opened from, or a box to describe anything " +
-            "else. Nothing about your account is included, and a GitHub account is needed to " +
-            "post it.",
+            "GitHub issue with the build and the link already filled in, and a way to record " +
+            "what the app logs, and the screen, while the problem happens. Nothing about your " +
+            "account is included, and a GitHub account is needed to post it.",
     default = true,
 ) {
     category("5. Interface")
 
-    dependsOn(sharedExtensionPatch, reportProblemSettingsPatch, syncUpActionsPatch)
+    dependsOn(sharedExtensionPatch, reportProblemSettingsPatch, syncUpActionsPatch,
+        recordProblemPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

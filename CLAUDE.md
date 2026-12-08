@@ -81,6 +81,13 @@ the Morphe plugin fails to resolve and the build dies with an unhelpful
 
 Use `uv run` for Python, not bare `python3`.
 
+## ✅ New patch checklist
+
+**Go through [docs/new-patch-checklist.md](docs/new-patch-checklist.md) for every new patch**,
+and for any change that adds a setting, a screen, a stored value, or something shown on screen.
+It is the short form of the rules this file explains. When a new rule is learnt the hard way,
+add it to the checklist as well as explaining it here, or the next patch misses it.
+
 ## ⚠️ Verifying changes
 
 **The build passing does not mean a patch works.** There are three separate layers, and each
@@ -3171,6 +3178,159 @@ Note the name carries a `\n` where it is shown on two lines, which is what the b
 both do, and that a bar tints an action's icon from the colours it is handed — so an icon with a
 flat fill still follows the theme there, which it would not on a settings row.
 
+### Recording a problem
+
+`recordProblemPatch`, part of `Report a Sync problem`, records what the app logs while a reader
+makes a problem happen, and the screen as well if they ask. Then it offers the files cleaned.
+`ui/feedback/record/` holds all of it. What was learnt building it:
+
+- **Any app may read its own log.** `logcat` run from the app, with no permission, hands back
+  only its own entries. That covers Sync, the patches, what Android says about the app, and a
+  crash. The log is kept by Android rather than by the process, so after a crash the next start
+  still reads what was said before it. `logcat -d` is what *Save what just happened* is.
+- **Sync's own logging is two emptied methods, and handing them back costs one call each.**
+  `Lwc/i;` holds two static `(String, String)V` that are a bare `return-void`. They are found
+  through the `(String)V` siblings that pass them the tag `reddit_sync`. Over a thousand call
+  sites then reach the log while recording, as `Sync/<tag>`, and nothing at all otherwise.
+  `wc.i.d(Exception, Z)` is what hands Sync's caught failures to Crashlytics, and is hooked the
+  same way.
+- **Android 14 and later offer "Share one app", and it cannot share the app asking.** Choosing
+  Sync Testing there stopped the projection at once: `Stopped MediaProjection due to failing to
+  set ContentRecordingSession - id= -1 type=RECORD_CONTENT_TASK`. On 34 and later the intent is
+  built with `MediaProjectionConfig.createConfigForDefaultDisplay()`, so only the whole screen
+  is offered, and the row says to close anything private first.
+- **Android's answer about the screen arrives only once the app is in front again**, so a
+  notification-permission prompt stacked on top held it back until that prompt was answered.
+  The notification prompt is asked after the screen answer.
+- **Sync clears its external cache by itself.** A recording kept there was gone within seconds
+  on a freshly installed copy. Recordings live under `getExternalFilesDir`, which is still under
+  the external-storage root the app's file provider publishes, so they can still be shared.
+- **Sync's sheet helper silently declines to show a sheet whose tag is still in the manager.**
+  `s9.g.e` looks the class's simple name up with `FragmentManager.j0` (findFragmentByTag) and
+  does nothing if one is there. A sheet being closed stays there for its whole closing
+  animation, so a choice that opens another report sheet waits until the first has gone.
+  `Problems.choose` is how any list of ours is offered in Sync's own sheet.
+- **Its 10 MB cap is what GitHub takes for a video on a free account**, about a minute at 1.2
+  Mbps and 1280 on the longer side. The reader is told before recording, not after.
+
+**While the screen is being recorded, nothing private is drawn.** `OnScreen` is built from the
+same `Secrets` the log is cleaned with. Every settings row passes through
+`SettingsRows.drawEnabled` as it draws, so each row's title and summary are cleaned once the row
+has written them, and an address reads `https://[your server]`. A dialog that would put a secret
+in a field to edit it declines to open, because blanking the field instead would let a save wipe
+the setting. Measured on the Instagram mirror screen and the Rimgo instance list.
+
+**Account names are hidden across the whole app, at the window and not at the source.**
+Every activity coming to the front, and every one of Sync's sheets (through `s9.f.o2`, its
+onViewCreated, since a sheet is a window of its own), is watched with a pre-draw listener. While
+the screen is being recorded, it replaces each account name, server, and secret in the window's
+text views with `[you]`, `[your server]`, and `[removed]`. The copy keeps the text's spans, and
+the frame in which anything changed is cancelled, so the recording only ever holds the changed
+text. Measured frame by frame on a profile opened mid-recording: 589 frames, 31 distinct header
+images, and every one *Record a problem*, `[you]`, or blank. Text fields are never touched.
+
+**None of it touches the app when nothing is being recorded.** A listener is attached only
+while the screen is being recorded, and each one takes itself off on the first frame after the
+recording stops. Everything that was replaced is put back as it was when the recording stops,
+unless the app has written something else there since. Measured both ways: with no recording,
+the profile and the Instagram screen showed the planted name and address. During one they read
+`[you]` and `[your server]`. After stopping from the notification, the profile read the name
+again without being left.
+
+**Dialogs and messages are windows of their own.** Every dialog this bundle builds is shown
+through `OnScreen.show` or `OnScreen.shown`, which watches its window. A toast or Sync's
+`gb.p.d` is drawn by the system and cannot be hidden once shown, so anything built from a value
+goes through `OnScreen.said` first. The audit found three that would have leaked: the S3
+restore list (`u/<account>` when backups are not kept per account), the S3 results (the
+endpoint or the bucket), and *Dismissed alerts* (titles such as "No password for <host>").
+Measured: that last list read "No password for [your server]" while recording and the real host
+after. `check_private_settings.py` counts both.
+
+Intercepting the call that hands out the username was considered and is wrong.
+`t7.z.a()` also chooses the per-account settings file, builds profile and inbox requests, and
+decides whether a comment is the reader's own, so a false name breaks all three mid-recording.
+Most names on the screen do not come from it anyway: a comment's author is what Reddit sent, a
+profile header is from Reddit's answer, and the account switcher reads `tbl_accounts`. The
+window's text is the one place every one of them ends up.
+
+**This is registry-driven, and has to stay that way.** `Secrets` reads every file
+`PrivateSettings.files()` names, using each key's `Kind`. So a secret registered there is out of
+backups, out of logs, out of reports, and off the screen during a recording, with nothing else to
+change. A value shown anywhere other than a settings row has to go through `OnScreen` as well, and
+`check_private_settings.py` fails on a file that reads a private value and puts text on the screen
+without it. Both are items on the [new patch checklist](docs/new-patch-checklist.md).
+
+**Two existing bugs turned up while testing it.** A mirror's settings screen opened from a cold
+start, or rebuilt by Android after the process had been killed on it, took the app down with
+*Unsupported preference fragment*. Its screen only registered once some other settings screen had
+been drawn. `MirrorScreen` and `MirrorSites` now load every site's class by name before looking
+anything up.
+
+**A recording carries on across every screen, task, and app, and that is measured, not assumed.**
+`test/device/recording_across_screens.sh <package> <planted name> <out dir>` drives two
+recordings through every way of moving about, keeping a screenshot, the screen's text, the
+activity in front, and the device time at each step, and then pulls each recording's files.
+`uv run test/device/check_recording_evidence.py <out dir> <planted name>` reads that folder and
+checks the log, the video, the screen, and the files against the steps. It needs the name planted
+as `username` in the app-wide settings file, `sync_up_record_screen` on, and notifications
+allowed. What one run (`0 failed`) established:
+
+| Step | Front, and task | Log | Video and screen |
+| --- | --- | --- | --- |
+| Search typed, then results | `CasualActivity`, same task | Sync's `onResume` for it | `[you]` throughout |
+| Back from the results | `MainActivity` | resumed | hidden |
+| A subreddit held in the search panel | `CasualActivity`, **a task of its own** | resumed | hidden |
+| Recents, then back to the task before | `MainActivity` or the held subreddit | resumed, except landing on the task that was in front, which never paused | cards blank (below) |
+| Home, then the profile from a link | `CasualActivity` | resumed | home screen recorded raw, profile `[you]` |
+| Home, then the app's icon | the task left | resumed | hidden |
+| Another app, then back through Recents | system Settings, then the app | no lines from the other app, and the log goes on | the other app recorded raw |
+
+The log is one `logcat` process living as long as the app's, so nothing about an activity
+changing touches it; the video is a whole-screen projection, so the same is true of it. What the
+screen shows of the app is hidden because `Recording.Watching` attaches the walker on every
+`onActivityResumed`, whichever task the activity is in.
+
+**Recents showed what was on the screen before the recording began.** Android keeps a picture of
+each task as it is left, and a profile left before *Start recording* was drawn in Recents with the
+name on it, mid-recording, since the walker can only change a window that is drawing. While the
+screen is recorded every activity of ours not in front is now `FLAG_SECURE`, so its card is blank
+and so is its frame in a transition, and from API 33 `setRecentsScreenshotEnabled(false)` stops new
+pictures being taken. Both are undone when the recording stops. Checked frame by frame across both
+recordings: the planted name is in no frame.
+
+**What is being typed cannot be hidden.** The search field and the keyboard's own suggestion strip
+show the name as it is typed — the field on purpose, since changing it would change what is
+searched, and the strip because it is another app's window. The help page says to avoid typing
+anything private while recording.
+
+**The two recordings are because of the 10 MB cap.** The whole sequence as one ran past it at
+about two minutes, measured, and the last three steps were in the log but not in the video, which
+ended with *the screen recording reached 10 MB* logged at that moment. That is the cap working:
+the log carried on to the stop.
+
+Two things about driving it. **Clear Recents with its own *Clear all*.** `am stack remove` silently
+left a system Settings task behind, which then sat between two of the app's and was the one
+switched to. And **press Recents twice rather than tapping a card**: which side the previous task
+lies on changed between openings. A recording left unfinished by an earlier run is offered as the
+app starts and its sheet covers everything, so the script deletes the note first.
+
+**Samsung names the animator row differently, so one key does not highlight it everywhere.**
+Developer options are opened with `:settings:fragment_args_key` naming the row. Stock Android
+calls it `animator_duration_scale`; One UI calls it `animator_duration_scale_pref_key`, read out
+of `SecSettings.apk`'s `res/xml/development_settings.xml`, while `show_touches` is the same in
+both. So on a Fold, *Show taps* landed on its row and *Slow down animations* opened at the top.
+`Animations.keyFor` reads the settings app's own screen for whichever key it declares. That
+works without a `<queries>` entry, as measured on the emulator. Where it can't read the screen,
+Samsung phones are given Samsung's key.
+
+**The Stop notification is posted before the reader has allowed notifications.** The screen
+prompt is answered first, the service then posts its notification, and only then is
+`POST_NOTIFICATIONS` asked for, and Android drops a notification posted without it rather than
+holding it. Nothing used to post it again, so allowing notifications still left no Stop button.
+`RecordingService.showIfAllowedNow` posts it again the next time a screen of ours comes to the
+front, which is what happens as the prompt is answered. Measured on the emulator by revoking the
+permission, starting a recording, and tapping Allow.
+
 ### Reporting a problem from inside the app
 
 `reportProblemPatch` puts a row in Sync's menus that offers the handful of things that commonly
@@ -3184,7 +3344,9 @@ nobody reads to the end is worse than a short one with a box to type in.
 
 **Nothing about the reader goes in a report.** `Diagnostics` names every field one at a time, and
 that is the rule rather than a style: no reading of settings files, no iterating of whatever
-happens to be stored. Never the account name, never anything out of `sync_up_client`, which holds
+happens to be stored. The one exception is `record/Secrets`, which reads the private files in
+bulk precisely in order to take what they hold out of a recording, and writes none of it
+anywhere. Never the account name, never anything out of `sync_up_client`, which holds
 the client id, and never anything out of `sync_up_locks`, which holds a PIN's hash and its salt.
 
 Three things that cost a round each:

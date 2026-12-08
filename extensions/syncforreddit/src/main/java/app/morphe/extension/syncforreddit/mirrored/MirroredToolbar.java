@@ -576,7 +576,7 @@ public final class MirroredToolbar {
             } catch (android.content.ActivityNotFoundException nothing) {
                 // A device with neither the service's app nor a browser. Saying so is far
                 // better than a tap that does nothing, which reads as a broken button.
-                gb.p.d("Nothing on this device can open " + address);
+                gb.p.d(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said("Nothing on this device can open " + address));
             }
         } catch (Throwable ex) {
             Logger.printInfo(() -> "mirrored: could not open it there: " + ex);

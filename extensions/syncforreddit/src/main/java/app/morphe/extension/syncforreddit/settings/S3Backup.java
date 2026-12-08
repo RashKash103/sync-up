@@ -550,6 +550,10 @@ public final class S3Backup {
     }
 
     private static void ask(Preference row, String key, Runnable changed) {
+        // A field holding a secret is not put on a screen that is being recorded.
+        if (app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.refuseEditing(row.k())) {
+            return;
+        }
         Context context = row.k();
         boolean sensitive = S3Settings.isSensitive(key);
         boolean twice = S3Settings.PASSPHRASE.equals(key);
@@ -614,6 +618,7 @@ public final class S3Backup {
         }
         typing.requestFocus();
         prompt.show();
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(prompt);
     }
 
     private static EditText field(Context context, String key) {
@@ -724,12 +729,12 @@ public final class S3Backup {
         for (int at = 0; at < found.size(); at++) {
             named[at] = describe(context, found.get(at), showWhose);
         }
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle("Restore from S3")
                 .setItems(named, (dialog, which) -> confirm(screen, context, found.get(which),
                         named[which]))
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     private static String describe(Context context, Held held, boolean showWhose) {
@@ -749,7 +754,7 @@ public final class S3Backup {
     }
 
     private static void confirm(pa.d screen, Context context, Held held, String named) {
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle("Restore this backup?")
                 .setMessage(named + "\n\nIts settings are written over the ones in use now. "
                         + "Anything it does not mention is left as it is.")
@@ -772,7 +777,7 @@ public final class S3Backup {
                         }
                     });
                 })
-                .show();
+                );
     }
 
     /** Ends where Sync's own restore ends: its sheet, offering to restart. */
@@ -822,6 +827,7 @@ public final class S3Backup {
                 .setCancelable(false)
                 .create();
         dialog.show();
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(dialog);
         return dialog;
     }
 
@@ -835,11 +841,11 @@ public final class S3Backup {
 
     private static void tell(Context context, String title, String message) {
         try {
-            new AlertDialog.Builder(context)
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                     .setTitle(title)
                     .setMessage(message)
                     .setPositiveButton(android.R.string.ok, null)
-                    .show();
+                    );
         } catch (Exception ex) {
             Logger.printInfo(() -> "s3: could not say " + message + ": " + ex);
         }

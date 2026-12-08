@@ -71,6 +71,9 @@ public final class SettingsRows {
         } catch (Exception ex) {
             Logger.printInfo(() -> "Could not line a settings row's icon up: " + ex);
         }
+        // While the screen is being recorded, nothing private is drawn on a row: every kind of
+        // row passes through here as it draws, which is what makes this the one place to ask.
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.row(holder.itemView);
     }
 
     /**
