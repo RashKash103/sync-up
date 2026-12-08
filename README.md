@@ -173,7 +173,9 @@ service being asked.
   "view more" only ever raised an error. The comments behind it are read from the thread, where
   Reddit still serves any comment and everything hanging from it, and the reply is flattened the
   way the old endpoint answered. The comments already on screen are left out, so nothing is
-  drawn twice. What is asked for is asked for the way Sync asks for it, author pictures
+  drawn twice. Ten comments are fetched at a time, each with its replies and all at once, and the
+  rest come back as another "load more", so even a thread with thousands of comments can be read
+  to the end a batch at a time. What is asked for is asked for the way Sync asks for it, author pictures
   included — Reddit only puts those in the answer when they are asked for, and Sync's parser
   takes a comment's picture from there and from nowhere else, so comments behind a "view more"
   were drawn with no picture beside the name until this asked as well.

@@ -271,6 +271,14 @@ final class RestoreInPlace {
             if (wroteAny) {
                 resolver.notifyChange(RedditProvider.B, null);
             }
+            int writes = written;
+            boolean rewrote = wroteAny;
+            boolean everyRow = allThere;
+            Map<String, String[]> reading = stored;
+            Logger.printDebug(() -> "Thread " + thread + ": read back "
+                    + (reading == null ? "nothing (the query failed)" : reading.size() + " of "
+                    + rows.size() + (everyRow ? "" : ", missing " + missing(rows.keySet(), reading)))
+                    + (rewrote ? ", wrote again (" + writes + " writes so far)" : ""));
             settled = allThere && !wroteAny ? settled + 1 : 0;
             if (settled < SETTLED_AFTER) {
                 Thread.sleep(CHECK_EVERY_MS);
@@ -281,6 +289,16 @@ final class RestoreInPlace {
         boolean done = settled >= SETTLED_AFTER;
         Logger.printInfo(() -> "Thread " + thread + ": put back " + rows.size() + " in place ("
                 + wrote + " writes)" + (done ? "" : ", not all of them settled"));
+    }
+
+    private static String missing(Collection<String> wanted, Map<String, String[]> stored) {
+        List<String> gone = new ArrayList<>();
+        for (String id : wanted) {
+            if (!stored.containsKey(id)) {
+                gone.add(id);
+            }
+        }
+        return gone.toString();
     }
 
     private static void putAuthor(ContentValues values, JSONObject restored, int what) {

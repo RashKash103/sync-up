@@ -66,6 +66,7 @@ package org.json;
 public class JSONArray {
     public JSONArray() {}
     public JSONArray(String source) throws JSONException { throw new AssertionError(); }
+    public JSONArray(java.util.Collection<?> values) { throw new AssertionError(); }
     public int length() { throw new AssertionError(); }
     public JSONArray put(Object value) { throw new AssertionError(); }
     public Object get(int index) throws JSONException { throw new AssertionError(); }
@@ -87,12 +88,22 @@ public class Base64 {
     "okhttp3/OkHttpClient.java": """
 package okhttp3;
 public class OkHttpClient {
+    public Call newCall(Request request) { throw new AssertionError(); }
     public static class Builder {
         public Builder sslSocketFactory(javax.net.ssl.SSLSocketFactory factory,
                                         javax.net.ssl.X509TrustManager trusting) {
             return this;
         }
+        public Builder connectTimeout(long time, java.util.concurrent.TimeUnit unit) { return this; }
+        public Builder readTimeout(long time, java.util.concurrent.TimeUnit unit) { return this; }
+        public OkHttpClient build() { throw new AssertionError(); }
     }
+}
+""",
+    "okhttp3/Call.java": """
+package okhttp3;
+public interface Call {
+    Response execute() throws java.io.IOException;
 }
 """,
     "okhttp3/Interceptor.java": """
@@ -159,7 +170,7 @@ public abstract class ResponseBody {
 """,
     "okhttp3/Response.java": """
 package okhttp3;
-public final class Response {
+public final class Response implements java.io.Closeable {
     public boolean isSuccessful() { throw new AssertionError(); }
     public int code() { throw new AssertionError(); }
     public ResponseBody body() { throw new AssertionError(); }

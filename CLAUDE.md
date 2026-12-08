@@ -3563,6 +3563,35 @@ mention into something it no longer recognises.
   drawn like its neighbours. Note that the restored text skips `tappableLinksPatch` and
   `superscriptBracketsPatch` on either path, because undelete is the outer interceptor and they
   only ever see Reddit's placeholder.
+
+  **One run logged "not all of them settled", and it would not happen again.** All 13 rows were
+  restored correctly in that run; only the read-back timed out before it saw two clean readings
+  in a row. Six later attempts did not reproduce it: cold opens, scrolling straight after
+  opening, and first opens after a reinstall. Each read-back reading is now logged at debug
+  level, giving what was found, which ids were missing, and what was written again. Turn on
+  `morphe_debug` and that line explains the next one.
+- **The stand-in for `/api/morechildren` could not page, which is what a "load more" stuck on
+  *Loading…* was.** `fixMoreCommentsPatch` used to fetch the parent comment, or the whole thread
+  for top-level comments, with `limit=500`, then cut the answer down to the ids Sync named.
+  Reddit answers a thread or a comment with its first few hundred replies and cannot be asked
+  for the ones after them. On `l77fdv` the first load got 230 of 1,815 from a 1.27 MB answer.
+  Every later load asked for the remaining 1,777, was sent the same 1.27 MB, found only the
+  trailing "more" among it, and handed that back, 3 to 4 seconds a time, in a loop, so the end
+  of the thread could not be reached. A smaller `limit` cannot fix this, because it reaches
+  fewer comments rather than later ones.
+
+  Now the first 10 named comments are each fetched by
+  `/comments/<link>/_/<id>?limit=50&context=0`, all at once, on a client of the patch's own,
+  because one interceptor chain cannot carry several requests at a time. Nothing inside it
+  rewrites a thread's answer, so nothing is skipped. The rest go back as a synthesised "more".
+  Sync stores a "more" as the row `more_<id>`, keeps its `children` in `commentMoreIds`, and
+  reads only `children`, `id` and `parent_id`. So the synthesised one takes the first remaining
+  id as its own, as Reddit's do, which keeps it apart from the one it replaces. A comment that
+  could not be read goes back into that list rather than being lost. Measured: batches of 10
+  in 0.5 to 2.3 seconds, the count going 1,815, 1,805, 1,795 and on, exactly one top-level
+  "more" left in the database each time, and no comment stored twice. A nested *View more (2)*
+  fetched both comments with their replies and left nothing over. A single named comment is
+  still one request at `limit=500`.
 - Restored text is marked by a coloured note appended to the line under the author, built with
   Sync's own header builder, because Sync has no equivalent of the model field Boost renders its
   markers in. The wording comes from Reddit's own placeholder (`[ Removed by moderator ]`), so
