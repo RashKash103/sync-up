@@ -29,7 +29,7 @@ REGISTRY = SOURCES / "settings/PrivateSettings.java"
 LOOKS_PRIVATE = re.compile(
     r"(key|password|passphrase|secret|token|salt|certificate|cert_pw\||cert\||"
     r"_instance|_own|address|endpoint|bucket|client_id|user_agent|redirect_uri|_user|"
-    r"_chosen|rimgo_last|_pin)$"
+    r"_chosen|rimgo_last|_pin|_certified)$"
 )
 
 # Looks private, is not. Each with why.
@@ -37,6 +37,9 @@ NOT_PRIVATE = {
     "sync_up_redirect_imgur_rimgo_instances": "the row the instances are listed on, never a value",
     "sync_up_translate_deepl_usage": "a row showing the allowance left, never a value",
     "sync_up_pin_start": "a switch saying whether a PIN is asked at start",
+    "sync_up_redirect_imgur_proxy_certified": "a mark holding 1 or nothing, never an address",
+    "sync_up_instagram_was_certified": "a switch, kept in sync_up_servers with the address",
+    "sync_up_x_was_certified": "a switch, kept in sync_up_servers with the address",
 }
 
 # A mirror's keys are its prefix plus a suffix, so they are composed rather than written whole.

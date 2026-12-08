@@ -39,7 +39,8 @@ private const val WITHOUT_PRIVATE_METHOD = "withoutPrivate(Ljava/util/Map;)Ljava
 internal val privateSettingsPatch = bytecodePatch(
     description = "Keeps the secrets this bundle stores out of Sync's settings and its backups.",
 ) {
-    dependsOn(sharedExtensionPatch)
+    // What a restore could not bring is said at the top of the settings.
+    dependsOn(sharedExtensionPatch, settingsAlertsPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

@@ -8,6 +8,16 @@ package androidx.preference;
  * how the app itself uses it.
  */
 public class Preference {
+    /** The constructor the settings XML is inflated with, which a row of ours extends. */
+    public Preference(android.content.Context context, android.util.AttributeSet attributes) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** onBindViewHolder: the row being drawn into a view, every time it is. */
+    public void S(h holder) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** setSummary: the line under the title. */
     /** getContext: the context the row is drawn in, which is themed as the screen is. */
     public android.content.Context k() {

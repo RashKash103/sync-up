@@ -34,6 +34,12 @@ public final class TranslationSettings {
 
     private TranslationSettings() {}
 
+    /** @return Whether the translation patch was applied at all. Overridden by the patch. */
+    public static boolean isPatchIncluded() {
+        // Overridden by patch.
+        return false;
+    }
+
     public static boolean enabled(Context context) {
         return bool(context, ENABLED, true);
     }

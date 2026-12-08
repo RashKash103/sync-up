@@ -8,4 +8,7 @@ package androidx.preference;
  * everything inside it.
  */
 public class PreferenceGroup extends Preference {
+    public PreferenceGroup(android.content.Context context, android.util.AttributeSet attributes) {
+        super(context, attributes);
+    }
 }

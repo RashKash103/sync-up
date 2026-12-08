@@ -225,6 +225,21 @@ public final class RedirectSettings {
         mark(instance, false);
     }
 
+    /** @return Whether any Rimgo instance has a certificate attached on this device. */
+    public static boolean anyInstanceHasACertificate() {
+        for (String instance : lines(RIMGO_CERTIFIED)) {
+            if (hasCertificate(instance)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return Whether the proxy is reached with a username or a password on this device. */
+    public static boolean proxySignsIn() {
+        return isSet(PROXY_USER) || isSet(PROXY_PASSWORD);
+    }
+
     /** @return Whether a certificate was attached to this instance at some point. */
     public static boolean wasCertified(String instance) {
         return lines(RIMGO_CERTIFIED).contains(instance);

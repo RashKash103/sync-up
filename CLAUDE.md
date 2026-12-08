@@ -557,6 +557,52 @@ unnoticed. **So it is now enforced rather than remembered:**
   two files moved by the sweep (`private: moved 3 secrets out of Sync's own settings`), and a
   key typed into the dialog afterwards landed in `sync_up_translate_keys` and nowhere else.
 
+**A restored copy says what did not come across, because the backup says what it left
+behind.** `PrivateSettings.withoutPrivate` adds a plain switch, `sync_up_had_<name>`, for each
+thing that was set up where the backup was made, and leaves out the switch for anything that was
+not. A restore writes those switches into Sync's file like any other setting, and
+`RestoredWithout.whatIsWrong` raises a settings alert for each one whose thing is not set up
+here. The wording says the copy the backup came from **had** it, not just that a restore
+happened. The switch is removed once the thing is set up again, so clearing it on purpose later
+does not bring the alert back. There are seven: the DeepL key, the Google key, Rimgo instances,
+Rimgo client certificates, the Imgur proxy's sign-in, S3, and a PIN. A mirror's address,
+password, and certificate, and the proxy's address and certificate, are not in that list,
+because the switch that turns each of them on already travels and already raises its own alert
+when there is nothing behind it. The proxy's sign-in has no switch, and the list of Rimgo
+instances with a certificate names the instances, so neither of those can travel. That list,
+`sync_up_redirect_imgur_rimgo_certified`, used to be kept in Sync's file, and was a third way
+a self-hosted Rimgo address reached a backup. It is registered now. A backup made before then
+still carries it, and each instance it names raises its own alert, so the general Rimgo
+certificate alert stands back while any of those are showing.
+
+**A mirror's alerts were missing whenever Settings was the first thing opened.** Each site
+registers itself with `MirrorSites` as its class loads, and that only happened once something
+had used the mirror: its first request, or its own settings screen being drawn. Settings opened
+straight from a fresh start therefore found no mirrors, and a restored copy with Kittygram
+turned on and no address said nothing at all. Measured both ways: no alerts from a cold start,
+then all three once the feed had loaded first. `MirrorSites.all()` now loads every site's class
+by name, outside its lock (loading one inside it could deadlock against a thread loading the same
+class), and returns only the sites whose patch is in the build. That keeps what the list held
+before. **A new secret with no alert of its own gets an entry in
+`RestoredWithout.KEPT`**, or a reader who restores is left with a feature that quietly does
+nothing. Measured: a backup made with a DeepL key set held `"sync_up_had_deepl": true`, no key,
+and no switch for the S3 storage or the PIN, neither of which was set up.
+
+**Settings alerts are drawn as Sync's own callout.** The *"Sync has had quite a big update!"*
+card at the top of the settings is `RootLegacyTooltipPreference`, whose `TooltipView` inflates
+`layout/view_tooltip`: a Material card rounded at 16dp, with a 32dp icon, the words, and a close
+button. `AlertCard` is a preference of ours whose layout includes that same `view_tooltip`, and
+colours it the way `TooltipView.onFinishInflate` does: `MaterialCardView.y(gb.i.m())` for the
+background, `N(0)` for no outline, and `gb.i.z()` for the words, the icon and the close button.
+Both colours follow the theme and Monet. `TooltipView` itself cannot be used: it reads a
+setting of Sync's by name and hides itself for good once that setting says it was closed. The
+heading is the same type as the rest, separated by a blank line, as in Sync's own card. The cards
+sit directly under Sync's callout, in a category whose layout is a 0dp view. A category without
+a heading still takes up a heading's space, which pushed the first card further from the callout
+than the cards are from each other. `Sync Up`'s own row steps past the alerts by key, so the
+order comes out the same whichever patch runs first. Measured in light and dark, and in tablet
+mode, where the cards wrap with the narrow pane exactly as Sync's own does.
+
 **Moving a key out of Sync's file means it no longer travels in a backup, and that is the
 trade.** The chosen Rimgo instances used to be restored with everything else. They now stay on
 the device, as a mirror's address always has, because the list can hold the reader's own server.

@@ -367,7 +367,11 @@ internal val syncUpSettingsPatch = resourcePatch(
             // opens with a `HeaderPreference` carrying the word *Settings*, and a category put
             // in front of that is drawn above the screen's own title — measured on a device,
             // where it reads as a row that escaped the page.
-            val first = screen.getElementsByTagName("PreferenceCategory").item(0)
+            // And after the alerts, which sit under Sync's own callout at the top.
+            val sections = screen.getElementsByTagName("PreferenceCategory")
+            val first = (0 until sections.length)
+                .map { sections.item(it) as org.w3c.dom.Element }
+                .firstOrNull { it.getAttribute("android:key") != "sync_up_alerts" }
                 ?: throw PatchException("The main settings screen has no categories")
             screen.insertBefore(category, first)
         }

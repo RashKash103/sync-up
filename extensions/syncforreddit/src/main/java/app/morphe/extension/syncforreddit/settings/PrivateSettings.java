@@ -60,11 +60,13 @@ public final class PrivateSettings {
         REGISTERED.put("sync_up_translate_deepl_key", TRANSLATION_KEYS);
         REGISTERED.put("sync_up_translate_google_key", TRANSLATION_KEYS);
 
-        // Rimgo instances typed in by hand, which may be the reader's own server, and the two
-        // keys that name them again: the ones chosen and the one that last worked. Kept in
-        // Sync's per-account file until this was found.
+        // Rimgo instances typed in by hand, which may be the reader's own server, and the three
+        // keys that name them again: the ones chosen, the one that last worked, and the ones
+        // given a certificate. Kept in Sync's per-account file until this was found.
         for (String key : new String[]{"sync_up_redirect_imgur_rimgo_own",
-                "sync_up_redirect_imgur_rimgo_chosen", "sync_up_redirect_imgur_rimgo_last"}) {
+                "sync_up_redirect_imgur_rimgo_chosen", "sync_up_redirect_imgur_rimgo_last",
+                // The instances a certificate was attached to, which names them all again.
+                "sync_up_redirect_imgur_rimgo_certified"}) {
             REGISTERED.put(key, REDIRECTS);
         }
 
@@ -147,6 +149,9 @@ public final class PrivateSettings {
                 final int count = dropped;
                 Logger.printInfo(() -> "private: kept " + count + " secrets out of a backup");
             }
+            // Left behind, then, and said so: a marker for each thing that was set up, so that a
+            // copy restored from this can say what did not come with it.
+            RestoredWithout.mark(kept);
             return kept;
         } catch (Exception ex) {
             // Never hand back what was asked about, since it is exactly what may hold one.
