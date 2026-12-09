@@ -3575,6 +3575,24 @@ of the *target* class. Where the whole string cannot be written down because it 
 or the version — the user agent does both — match with `custom` over the method's instructions
 instead, which is not string matching at all and so reads the same under either behaviour.
 
+### The manager draws an option from its words, not only its type
+
+**A text option whose description says `folder` is drawn as a folder picker.** Morphe Manager's
+`resolveOptionKind` (in `morphe-manager`, with `OptionKindTest` beside it) gives a plain
+`stringOption` with no presets a picker over `/storage/emulated/0/folder` wherever its
+description contains `folder`, `image`, `mipmap` or `drawable`, or its key contains `icon` or
+`header`; `file path` in the description makes it a file picker, `separated by commas` a list,
+and `color` in the key or the title a colour picker. There is no way for a patch to say "this is
+text", so the words are the only lever. It shipped in v1.17.0-dev.9: the S3 bucket folder, both
+keys and the passphrase all asked for a folder, the last three because the warning they share
+said *in this one bucket and folder*. The desktop patcher draws nothing, so only the manager
+shows it.
+
+`java -jar morphe-desktop.jar list-patches --patches=<bundle> -o -d -x -u` prints every option
+with its description straight from the bundle, and is what to sweep. A local
+`./gradlew generatePatchesList` is not: run here, it left out the two newest patches while the
+release's own run listed all of them.
+
 ### What the 1.3.3 to 2.x migration moved
 
 Only four things, and the compiler finds all of them:

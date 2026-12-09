@@ -36,8 +36,8 @@ private const val RESTORED_SHEET = "Lt9/l;"
  */
 private const val IN_THE_BUILD = " Anything given here is written into the patched app, where " +
     "anyone with the APK file can read it, and into the options file used to patch it. Use a " +
-    "key that can only read, write, list, and delete in this one bucket and folder, and do not " +
-    "share the APK."
+    "key that can only read, write, list, and delete in this one bucket, and do not share the " +
+    "APK."
 
 /**
  * Sends Sync's backup to a bucket in S3-compatible storage, and restores from there.
@@ -103,8 +103,8 @@ val s3BackupPatch = bytecodePatch(
         null,
         null,
         "Folder in the bucket",
-        "Where in the bucket backups go. Each account's are kept in a folder of their own " +
-            "inside it. Left empty, sync-up is used.",
+        "The prefix backups are written under in the bucket, such as sync-up. Each " +
+            "account's go under a name of their own inside it. Left empty, sync-up is used.",
         false,
     )
     val pathStyle = booleanOption(

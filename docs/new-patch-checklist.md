@@ -13,6 +13,10 @@ Tick an item off only once you have checked it, not when you believe it holds.
 - [ ] **Fingerprints are written against the real APK**, read with androguard, never guessed.
   Fingerprint strings equal a whole string of the method, not part of one.
 - [ ] **It has a category**, one of the eight already in use, numbered as the others are.
+- [ ] **No text option's description says `folder`, `image`, `mipmap`, `drawable`, `file path`,
+  or `separated by commas`, and no key says `icon`, `header`, or `color`**, unless that is the
+  editor wanted. The manager picks a folder picker, a file picker, a list, or a colour picker from
+  those words.
 - [ ] **Its description is one or two sentences** saying what it does. The detail goes in the
   README, below `PATCHES_END`.
 
