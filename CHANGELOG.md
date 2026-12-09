@@ -1,3 +1,9 @@
+## [1.17.0-dev.10](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* Ask for the S3 folder and keys as text in Morphe Manager ([37fafc8](https://github.com/RashKash103/sync-up/commit/37fafc86b68d9a0fe774d41ec9da11d6c7e1f414))
+
 ## [1.17.0-dev.9](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2026-12-09)
 
 ### 🐛 Bug Fixes
