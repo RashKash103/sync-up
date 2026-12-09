@@ -110,6 +110,7 @@ public final class Problems {
                 "Posts are laid out wrongly",
                 "A random subreddit will not open",
                 "Swiping a post away shows the wrong thing",
+                "A link typed into search did not open",
         }),
         APP("The app itself", new String[]{
                 "The app crashes",

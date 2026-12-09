@@ -762,6 +762,26 @@ service being asked.
     screen where a stray drag would be unwelcome.
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
+- <a name="open-links-from-search"></a>**Open links from search** — Paste a link into the search
+  panel and it opens, the way it would if it had been tapped in a comment. The button above the
+  results says **Open URL** while what is typed is a link, and the keyboard's search key does
+  the same.
+
+  The whole address is not needed. The end of a Reddit address is enough — `r/pics`,
+  `u/someone`, `r/pics/comments/abc123`, or a comment's `r/pics/comments/abc123/_/def456` — and
+  so is an address without its `https://`, such as `old.reddit.com/r/pics` or
+  `i.imgur.com/abc.jpeg`. The row under *Actions* says which address it will open, so a partial
+  one can be checked before it is tapped.
+
+  What happens next is whatever Sync does with a tapped link: a Reddit address opens in Sync, an
+  Imgur picture in Sync's own viewer, an Instagram or X address through your mirror where one is
+  set up, and anything else in the browser. Words with a space in them are always searched for,
+  and a site name on its own counts as a link only with a common ending like `.com`, so a search
+  for `node.js` still searches.
+
+  *Open links typed into search*, under *Settings → History* and on the *Sync Up* screen, turns
+  it off, and the panel then behaves exactly as Sync's own: only an address beginning
+  `https://` is offered as a row, and the button and the search key search for what was typed.
 - <a name="report-a-sync-problem"></a>**Report a Sync problem** — Adds a way to report something
   wrong with Sync, or with the patches, from where it went wrong. A post's menu, a comment's
   menu, a subreddit's menu, and a row at the bottom of *Settings* each offer the handful of

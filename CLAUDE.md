@@ -1529,6 +1529,49 @@ not.** The og image is cropped square and the crop is close enough to the panel'
 thumbnail makes the two look like different boxes. Read the colour bands at full size — the
 picture and the panel both run `667-897` — rather than believing a shrunk capture.
 
+### The search panel, and opening what is typed into it
+
+**Sync already opened a link from search, half way.** `Leb/g;->n(Lh7/f0;)V` rebuilds the panel's
+results on every keystroke (it is the only thing that logs `Subs changed!!!!`), and its Actions
+section is one `query.startsWith("https://")`: yes builds a single `open-url###<query>` row
+(`d7.d.e`), which `SearchItemHolder.g` draws as *Open link*; no builds the *Open u/* and *Open r/*
+pair. A tapped row reaches `VerticalPostsFragment.onSubredditSelected`, which hands the address to
+`Ly7/b;->b` — the same method a link tapped in a comment goes through, and the one the mirrors
+hook at index 0. So anything recognised as an address only has to be keyed as that row, and
+Instagram, X, Imgur, and Reddit all follow from Sync's own dispatch.
+
+**The button and the keyboard do not go through the rows.** The big *Search all* button is
+`SearchOptionsSection$SearchOptionsHolder.bind()`, which knows nothing of the query and posts
+`q7.a` (all) or `q7.b` (this subreddit) on Sync's event bus; the keyboard's search key posts the
+same two. They arrive at `submitSearch`/`submitSearchAll` on `SubredditsBottomSheetFragment` (the
+sheet Explore opens, phone and tablet alike) and on `DrawerEditText` (the drawer's own field).
+The names survive because the bus finds them by annotation. Each reads the field, trims it, and
+asks `wc.m.a` whether it is empty, and the answer register of that question is free in front of
+it — which is where `openLinksFromSearchPatch` asks first. Its `isLink` stands in for the
+`startsWith` and keeps the query it was asked about; `bind()` is run again on every keystroke, so
+reading that query there is enough to have the button say *Open URL* and go back to *Search all*.
+
+**What counts as an address is deliberately narrow**, since a wrong yes is a search the reader
+cannot run: nothing with a space in it, a Reddit path only from `r/`, `u/`, `user/` or
+`comments/`, and a host with no path only where its ending is a common one. `SearchLinksTest`
+holds both lists.
+
+**Turned off, every answer is Sync's own, and each is decided separately.** The switch is
+`sync_up_search_links`, in a category of its own straight after Sync's *Search* one on
+`cat_history` — the only screen where Sync keeps a setting about its search panel, and one of the
+twenty-five its settings search reaches. Off, `isLink` answers `query.startsWith(prefix)` with
+the prefix Sync passed, `openRowFor` builds exactly what `d7.d.e` builds, `rowSays` says *Open
+link*, and the button and the keyboard search. It is read on every call, so a change applies the
+next time a key is typed, with no restart. Measured both ways on a device, and through a backup
+written with it off and restored over it on.
+
+**`exec-out` does not carry stdin**, so `adb exec-out run-as <pkg> sh -c 'tar xf -' < x.tar` waits
+for ever. Push the tar to `/data/local/tmp` with `chmod 644` and extract it from there. And
+**the emulator refuses an install below about a tenth free** as
+`INSTALL_FAILED_INSUFFICIENT_STORAGE` with 400 MB still available; `pm trim-caches` and clearing
+Chrome freed almost nothing, while saving the test copy's data, uninstalling it, installing, and
+putting the data back worked.
+
 ### The settings search reaches twenty-five screens, and rows on any other cannot be found
 
 **Searching the settings is not a search of the settings.** `Lpa/o1;` is the fragment that holds

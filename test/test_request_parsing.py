@@ -74,6 +74,35 @@ public class JSONArray {
     public Object opt(int index) { throw new AssertionError(); }
 }
 """,
+    "android/content/Context.java": """
+package android.content;
+public abstract class Context {}
+""",
+    "android/view/View.java": """
+package android.view;
+public class View {
+    public android.content.Context getContext() { throw new AssertionError(); }
+}
+""",
+    "app/morphe/extension/syncforreddit/settings/SyncUpSettings.java": """
+package app.morphe.extension.syncforreddit.settings;
+public class SyncUpSettings {
+    /** What a test has set, standing in for the reader's settings. */
+    public static final java.util.Map<String, Boolean> SET = new java.util.HashMap<>();
+    public static boolean flag(String key, boolean fallback) {
+        Boolean set = SET.get(key);
+        return set == null ? fallback : set;
+    }
+}
+""",
+    "y7/b.java": """
+package y7;
+public class b {
+    public static boolean b(android.content.Context context, String url) {
+        throw new AssertionError();
+    }
+}
+""",
     "android/util/Base64.java": """
 package android.util;
 public class Base64 {
@@ -225,6 +254,7 @@ def main():
         sync / "app/morphe/extension/syncforreddit/help/HelpDocument.java",
         sync / "app/morphe/extension/syncforreddit/ui/feedback/record/Scrub.java",
         sync / "app/morphe/extension/syncforreddit/ui/feedback/record/ReportSettings.java",
+        sync / "app/morphe/extension/syncforreddit/ui/search/SearchLinks.java",
         tests / "RequestParsingTest.java",
         tests / "ImgurIdsTest.java",
         tests / "ImgurRoutesTest.java",
@@ -237,6 +267,7 @@ def main():
         tests / "S3BackupTest.java",
         tests / "HelpDocumentTest.java",
         tests / "ReportScrubTest.java",
+        tests / "SearchLinksTest.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -260,7 +291,8 @@ def main():
                      "ClientCertificateTest", "instagram.InstagramReasonsTest",
                      "instagram.InstagramCaptionsTest",
                      "x.XStatusTest", "posts.TappableLinksTest",
-                     "posts.SuperscriptBracketsTest", "S3BackupTest", "ReportScrubTest"):
+                     "posts.SuperscriptBracketsTest", "S3BackupTest", "ReportScrubTest",
+                     "SearchLinksTest"):
             subprocess.run([tool("java"), "-cp", str(classes),
                             "app.morphe.extension.syncforreddit.http." + name], check=True)
 
