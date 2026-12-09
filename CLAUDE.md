@@ -1190,6 +1190,18 @@ settings, and the backup/restore people reach for is not needed. **What overwrit
 re-runs the onboarding wizard and writes its own answers over header type, navigation style and
 post view type. *Skip* touches nothing.
 
+**Volley hands one answer to every request for the same address, so two requests must never
+share one.** A cacheable request that arrives while another for the same address is in flight
+waits, and is then given the *first one's parsed object*. Sync's profile header
+(`OAuthUserInfoRequest`, `Ly8/c1;`, which parses into `ua.c`) asked for `u/<name>/about.json`,
+and the Premium check behind *mark as read with Reddit* (`OAuthHasGoldRequest`, `Ly8/s;`, which
+parses into a `Boolean`) asked for `user/<name>/about.json`. `Use /user/ endpoint` rewrote the
+first into the second, so opening your own profile while a post was being marked read crashed
+the app with `ClassCastException: ua.c cannot be cast to java.lang.Boolean` in
+`t7.y$b.onResponse`. That patch now asks the Premium check for `?raw_json=1` as well, which keeps
+the two addresses apart and changes nothing about a yes-or-no. **Any patch that rewrites an
+address has to check that it does not land on one another request already asks for.**
+
 **Sync asks for no `modself` or `modmail` scope.** The authorize URL names
 `identity,edit,flair,history,modcontributors,modconfig,modflair,modlog,modposts,modwiki,
 mysubreddits,privatemessages,read,report,save,submit,subscribe,vote,wikiedit,wikiread,account`.
