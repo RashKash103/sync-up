@@ -1,3 +1,9 @@
+## [1.17.0-dev.11](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* Make S3 backups work with Garage's region and say what went wrong ([d0526e5](https://github.com/RashKash103/sync-up/commit/d0526e51a304336484b99dc31f65ab23ea77d733))
+
 ## [1.17.0-dev.10](https://github.com/RashKash103/sync-up/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2026-12-09)
 
 ### 🐛 Bug Fixes
