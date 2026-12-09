@@ -25,7 +25,7 @@ assume Garage is already running and that you can use its `garage` command.
    ```
 4. In Sync, set:
    - **Endpoint** to the address of Garage's S3 API, such as `https://garage.example.com`. Out of the box it listens on port `3900`.
-   - **Region** to the `s3_region` in your `garage.toml`. Garage accepts any region, so leaving it at the default also works.
+   - **Region** to the `s3_region` in your `garage.toml`, which is `garage` in Garage's own example. Garage refuses any other region, so leaving it at the default only works where that is `us-east-1`.
    - **Bucket** to `sync-backups`.
    - **Path-style addressing** on, unless you have set up `root_domain` with a wildcard DNS name.
    - **Access key ID** and **Secret access key** to the two values from step 2.

@@ -3198,8 +3198,15 @@ docker exec garage /garage key create sync-up-test
 docker exec garage /garage bucket allow --read --write --owner sync-backups --key sync-up-test
 ```
 
-The endpoint is then `http://<container ip>:3900` with path-style addressing on. Garage accepts
-any region. `boto3` from the host (`uv run --with boto3`) lists, fetches, and plants objects, which
+The endpoint is then `http://<container ip>:3900` with path-style addressing on. **Garage
+refuses every region but its own `s3_region`**, as `400 Authorization header malformed, unexpected
+scope`, and Garage's own example sets that to `garage`, so the app's default of `us-east-1` fails
+against a stock install. It was written up here as accepting any region because `boto3` gets
+through regardless: it retries with the region Garage hints at, which the app does not. Garage
+also answers a wrong secret and an unknown key as `AccessDenied`, with `Invalid signature` or
+`No such key` in the `<Message>`, which is what `S3Client.explain` reads to tell those apart from
+a real refusal. Its `--write` permission includes deleting, so a key that writes and cannot
+prune cannot be made in Garage. `boto3` from the host (`uv run --with boto3`) lists, fetches, and plants objects, which
 is how per-account filtering and a wrong passphrase were tested. Measured on a device: in-app
 setup in tablet and phone layouts, light and dark; plain and encrypted backups; restoring through
 Sync's own *Settings restored*; a locked build ignoring values typed earlier and doing nothing

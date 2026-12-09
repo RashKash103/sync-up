@@ -225,8 +225,8 @@ final class S3Client {
         } catch (Failure failure) {
             throw failure;
         } catch (UnknownHostException ex) {
-            throw new Failure("Could not find the endpoint. Check its address"
-                    + (pathStyle ? "." : ", or turn on path-style addressing."));
+            throw new Failure("Could not find the endpoint. " + check("Check its address"
+                    + (pathStyle ? "." : ", or turn on path-style addressing.")));
         } catch (SocketTimeoutException ex) {
             throw new Failure("The storage did not answer in time.");
         } catch (SSLException ex) {
@@ -257,9 +257,29 @@ final class S3Client {
         }
     }
 
+    /**
+     * @return What to do about it: the advice, or where the build is locked and nothing here can
+     *         be changed, who can.
+     */
+    private static String check(String advice) {
+        return S3Settings.locked()
+                ? "Whoever patched this app has to correct the storage settings."
+                : advice;
+    }
+
     /** @return What a refusal means, from the code S3 puts in the body where it puts one. */
     private String explain(int status, byte[] body) {
         String code = errorCode(body);
+        if ("AccessDenied".equals(code)) {
+            // Garage answers a wrong secret and an unknown key as AccessDenied too, and says
+            // which in the message, so that a typo is not reported as a missing permission.
+            String message = tagIn(body, "Message");
+            if (message != null && message.contains("Invalid signature")) {
+                code = "SignatureDoesNotMatch";
+            } else if (message != null && message.contains("No such key")) {
+                code = "InvalidAccessKeyId";
+            }
+        }
         if (code != null) {
             switch (code) {
                 case "SignatureDoesNotMatch":
@@ -274,7 +294,7 @@ final class S3Client {
                     return "That backup is no longer in the bucket.";
                 case "AuthorizationHeaderMalformed":
                 case "InvalidRegion":
-                    return "The region does not match the bucket's. Check the region.";
+                    return "The region does not match the bucket's. " + check("Check the region.");
                 case "RequestTimeTooSkewed":
                     return "This device's clock is too far out for the storage to accept.";
                 case "PermanentRedirect":
@@ -290,22 +310,28 @@ final class S3Client {
             return "The storage refused the key (403).";
         }
         if (status == 404) {
-            return "Nothing was found at that address. Check the endpoint and the bucket.";
+            return "Nothing was found at that address. "
+                    + check("Check the endpoint and the bucket.");
         }
         return "The storage answered " + status + ".";
     }
 
     private static String errorCode(byte[] body) {
+        return tagIn(body, "Code");
+    }
+
+    /** @return The text of the first such element in an error body, or null. */
+    private static String tagIn(byte[] body, String tag) {
         if (body == null || body.length == 0) {
             return null;
         }
         String text = new String(body, StandardCharsets.UTF_8);
-        int open = text.indexOf("<Code>");
-        int close = text.indexOf("</Code>");
+        int open = text.indexOf("<" + tag + ">");
+        int close = text.indexOf("</" + tag + ">");
         if (open < 0 || close <= open) {
             return null;
         }
-        return text.substring(open + "<Code>".length(), close).trim();
+        return text.substring(open + tag.length() + 2, close).trim();
     }
 
     // endregion

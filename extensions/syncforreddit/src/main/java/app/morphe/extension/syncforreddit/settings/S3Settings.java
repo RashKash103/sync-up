@@ -293,7 +293,9 @@ public final class S3Settings {
         } else {
             set = bakedPassphrase();
         }
-        return set == null ? "" : set;
+        // Spaces alone are no passphrase, as they are when typed: a backup encrypted with them
+        // would be one the rows said was sent unencrypted.
+        return isBlank(set) ? "" : set;
     }
 
     /** @return Whether there is enough to reach the storage at all. */

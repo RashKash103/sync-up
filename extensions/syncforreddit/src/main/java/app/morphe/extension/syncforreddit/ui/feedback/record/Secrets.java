@@ -61,6 +61,12 @@ public final class Secrets {
             try {
                 SharedPreferences ours = context.getSharedPreferences(file, Context.MODE_PRIVATE);
                 for (Map.Entry<String, ?> each : ours.getAll().entrySet()) {
+                    if ("sync_up_s3_region".equals(each.getKey())) {
+                        // A region names a data centre or, in Garage, a word from its config,
+                        // never anything of the reader's. Hidden, it took "Garage" out of the
+                        // S3 screen's own words.
+                        continue;
+                    }
                     switch (PrivateSettings.kindOf(each.getKey())) {
                         case REPEATS:
                             // Only repeats a server key's addresses, beside public ones that

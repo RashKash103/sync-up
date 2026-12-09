@@ -331,7 +331,12 @@ public final class S3Backup {
                 throw new S3Client.Failure("This backup is encrypted. Set the encryption "
                         + "passphrase it was made with first.");
             }
-            body = S3Crypt.decrypt(body, passphrase);
+            try {
+                body = S3Crypt.decrypt(body, passphrase);
+            } catch (java.security.GeneralSecurityException ex) {
+                // Marked as one of ours and too short or damaged to be opened at all.
+                throw new S3Client.Failure("That file is not a settings backup.");
+            }
         }
 
         JSONObject backup;
@@ -461,7 +466,15 @@ public final class S3Backup {
         row.q0(true);
         row.A0(tapped -> {
             if (S3Settings.PATH_STYLE.equals(key)) {
-                S3Settings.set(key, S3Settings.pathStyle() ? "false" : "true");
+                String wanted = S3Settings.pathStyle() ? "false" : "true";
+                String given = S3Settings.bakedFor(key).trim();
+                if (wanted.equalsIgnoreCase(given.isEmpty() ? "false" : given)) {
+                    // Back to what the build gave, or to the default, rather than a typed copy
+                    // of it: a switch has no Clear button, so this is how it is handed back.
+                    S3Settings.reset(key);
+                } else {
+                    S3Settings.set(key, wanted);
+                }
                 changed.run();
             } else {
                 ask(tapped, key, changed);
@@ -526,9 +539,9 @@ public final class S3Backup {
 
         if (S3Settings.isSensitive(key)) {
             if (value.isEmpty()) {
-                return S3Settings.PASSPHRASE.equals(key)
+                return (S3Settings.PASSPHRASE.equals(key)
                         ? "Not set, so backups are sent unencrypted."
-                        : "Not set.";
+                        : "Not set.") + locked;
             }
             String set = baked ? "Set while patching." : "Set.";
             if (S3Settings.PASSPHRASE.equals(key)) {
@@ -544,7 +557,14 @@ public final class S3Backup {
             if (S3Settings.FOLDER.equals(key)) {
                 return S3Settings.DEFAULT_FOLDER + " (the default)" + locked;
             }
-            return "Not set.";
+            return "Not set." + locked;
+        }
+        // What is actually used, rather than what was typed: a folder written with slashes
+        // round it, or an endpoint without its scheme, reads as what requests will ask for.
+        if (S3Settings.ENDPOINT.equals(key)) {
+            value = S3Settings.endpoint();
+        } else if (S3Settings.FOLDER.equals(key)) {
+            value = S3Settings.folder();
         }
         return value + (baked ? " (set while patching)" : "") + locked;
     }
@@ -653,9 +673,14 @@ public final class S3Backup {
         if (sent <= 0) {
             return "Each automatic backup is sent here as well.";
         }
+        long now = System.currentTimeMillis();
+        if (now - sent < DateUtils.MINUTE_IN_MILLIS) {
+            // DateUtils says "0 minutes ago" for anything inside the first minute.
+            return "The last automatic backup was sent just now.";
+        }
         return "The last automatic backup was sent "
                 + DateUtils.getRelativeTimeSpanString(
-                        sent, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) + ".";
+                        sent, now, DateUtils.MINUTE_IN_MILLIS) + ".";
     }
 
     // endregion
@@ -670,14 +695,21 @@ public final class S3Backup {
         working(context, "Testing the connection", () -> {
             S3Client client = S3Client.fromSettings();
             String folder = S3Settings.folder();
+            boolean own = S3Settings.perAccount();
+            String prefix = own ? folder + "/" + accountFolder() + "/" : folder + "/";
             int count = 0;
-            for (String key : client.list(folder + "/")) {
-                if (Held.read(key, folder) != null) {
+            for (String key : client.list(prefix)) {
+                Held held = Held.read(key, folder);
+                // Only what this reader could restore: where restoring is kept to an account's
+                // own, another account's backups are not this reader's to count.
+                if (held != null && (!own || held.account.equals(accountFolder()))) {
                     count++;
                 }
             }
+            String backups = count == 1 ? "1 backup" : count + " backups";
             return "Connected to " + S3Settings.bucket() + ". "
-                    + (count == 1 ? "1 backup is" : count + " backups are")
+                    + (own ? "This account has " + backups
+                            : backups + (count == 1 ? " is" : " are"))
                     + " in " + folder + ".";
         });
     }

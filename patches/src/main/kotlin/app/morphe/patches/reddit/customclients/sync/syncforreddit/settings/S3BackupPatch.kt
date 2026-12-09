@@ -86,8 +86,8 @@ val s3BackupPatch = bytecodePatch(
         null,
         null,
         "S3 region",
-        "The region the bucket is in. Left empty, us-east-1 is used, which Garage and most " +
-            "self-hosted storage accept.",
+        "The region the bucket is in. Left empty, us-east-1 is used. Garage needs the " +
+            "s3_region from its garage.toml.",
         false,
     )
     val bucket = stringOption(
