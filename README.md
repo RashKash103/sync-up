@@ -621,6 +621,12 @@ service being asked.
   which is what used to show through. Rotating or unfolding the phone, or opening another
   screen of Sync's over it, does not count as leaving.
 
+  Each change between see-through and opaque is a window animation of its own, so they are kept
+  out of the way of the animations that open and close screens. A screen is made see-through only
+  once it has finished sliding in, and is no longer made opaque just before it opens another
+  screen or closes. Otherwise a post could arrive half-transparent over a feed sliding away, or
+  the main feed could slide across a subreddit as a picture opened, every so often.
+
 #### Interface
 
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** — Collapsing or expanding a comment draws the

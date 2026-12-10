@@ -1881,6 +1881,33 @@ home and back through recents with the log saying the note was cleared, `false` 
 rotations, `false` after Settings over it, and mid-swipe the feed's own window, rail and all, is
 what is revealed.
 
+**Every change of translucency is a window transition, and two of Sync's landed on the ones
+that open and close screens.** Turn on the window manager's own log —
+`adb shell wm logging enable-text WM_DEBUG_WINDOW_TRANSITIONS`, which works on the `user` emulator
+image — and every `setTranslucent` shows up as a `TO_BACK` or `TO_FRONT` of the task beneath.
+Measured opening posts from a subreddit held in the search panel:
+
+- **Sync makes a window opaque just before it starts another screen** (`Ly7/a;->c0` calls
+  `BaseMaterialDragActivity.I0`) **and just before it closes** (`finish` calls `wc.n.a`, then
+  finishes on the next frame). That `TO_BACK` was still animating when the new screen was asked
+  for, so the open or close was collected into it and never had a transition of its own: three
+  opens in five, and one close in eight. A post then arrived see-through over a feed sliding
+  away. Both requests are now declined, noted from a call injected just before each, and the
+  window is made opaque in `onStop`, behind whatever covered it.
+- **A screen makes itself see-through 280ms after it resumes**, from `onPostResume`, while its
+  own entry is still animating. The shell **merged** that `TO_FRONT` into the `OPEN`, which ended
+  100ms in where it takes 450. Seen from the other side, a subreddit coming back made itself
+  see-through 6ms after the reader had tapped a picture, and the main feed slid across the
+  screen as the viewer opened. The request is now held until `onEnterAnimationComplete`, which
+  the patch adds to `BaseMaterialDragActivity` since none of Sync's screens override it. **Only a
+  window that has just been created is told its entry is over**; one coming back is not, so it
+  waits 650ms, and a pause drops whatever it was owed.
+
+After both: ten opens and ten closes each had a transition of their own, nothing merged, and
+the swipe still shows the feed behind a post and the main feed behind a subreddit. Note that a
+drag from the very edge of the screen is Android's own back gesture, not Sync's, so a test drag
+has to start a little way in.
+
 **The flash itself could not be reproduced here in eleven tries**, scripted through the reported
 sequence with `screenrecord` at 30fps and every frame compared against a capture of the home
 screen. `mOccludesParent` is what settled it instead: the state that allows the flash is
