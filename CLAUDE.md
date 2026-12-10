@@ -1202,6 +1202,35 @@ the app with `ClassCastException: ua.c cannot be cast to java.lang.Boolean` in
 the two addresses apart and changes nothing about a yes-or-no. **Any patch that rewrites an
 address has to check that it does not land on one another request already asks for.**
 
+**Reddit already applies a subreddit's suggested comment sort, through the post.** A post's
+`suggested_sort` is its own where a moderator set one and its subreddit's otherwise: measured,
+all 23 ordinary posts in r/AmItheAsshole (which asks for `top`) carried `top`, while its two
+pinned posts carried their own `new`. With the reader's sort on *Suggested*, Sync asks for no
+sort at all and Reddit sorts by that, so nothing needs adding. `Sort comments the way the
+subreddit asks` was written on the opposite belief — having measured that subreddits *have* a
+suggestion, not whether it was already applied — and replaced the request's sort with the
+subreddit's, which overrode every pinned post's own. **And some subreddits answer
+`suggested_comment_sort` as the word `blank`**: r/Genshin_Impact_Leaks does, the patch asked for
+`&sort=blank`, and Reddit fell back to Best — issue #70, a megathread suggesting New read in
+Best. The patch was removed. The cached posts are the quickest check of what a subreddit
+suggests: `tbl_posts.suggested_sort`, grouped by `subreddit`.
+
+**What Sync shows of the sort is its own guess, and was wrong three ways.**
+`CommentsFragment.F(sort, suggested)` writes the toolbar: the suggestion as Reddit spelled it
+where the reader's sort defers, and *Top* where nothing is suggested. The sort sheet (`Lt9/u;`,
+found by `" (suggested) "`) is opened from `CommentsFragment$d.onMenuItemClick` with the same
+guess, and `A4` compares that one sort twice per entry, once for the words and once for whether
+it is selected — so *(suggested)* landed on the selected sort, and a post suggesting
+`confidence` matched nothing, the sheet calling it `best`. `commentSortLabelsPatch` answers the
+toolbar whole, passes `best` for the guess, spells what the sheet is opened with its way, and
+points the first of each pair of reads at the post's suggestion. It also writes Sync's
+` (suggested) ` as ` (Suggested)`, the name of the setting it stands for, beside sorts that are
+all capitalised, and takes it off again when the entry is tapped, since the sheet hands back the
+entry's words as the sort. A read is the words' where the
+entry's `StringBuilder.toString` comes before its constructor. The setting behind the reader's
+sort is `comment_sort_preference` in the app-wide settings file: 0 Top, 1 Best, 2 New, 3 Old,
+4 Controversial, 5 Q&A, 6 Suggested.
+
 **Sync asks for no `modself` or `modmail` scope.** The authorize URL names
 `identity,edit,flair,history,modcontributors,modconfig,modflair,modlog,modposts,modwiki,
 mysubreddits,privatemessages,read,report,save,submit,subscribe,vote,wikiedit,wikiread,account`.

@@ -680,6 +680,17 @@ service being asked.
   untouched, and turning off Sync's *Animate comment collapse* still removes the animation
   entirely.
 
+- <a name="name-the-comment-sort-a-thread-is-in"></a>**Name the comment sort a thread is in** — With your
+  comment sort on *Suggested*, a thread is read in the sort its post suggests, which Reddit sets
+  from the subreddit's own suggestion where the post has none of its own. Sync sorts it that way
+  and then says something else: the toolbar showed Reddit's raw value, `new` or `confidence`, and
+  *Top* where nothing was suggested, which is a sort Reddit never applies by default. The sort
+  sheet put *(suggested)* on whichever sort was selected rather than on the one suggested, so
+  picking Best on a post suggesting New read *Best (suggested)*, and a post suggesting Best had
+  nothing selected at all. The toolbar now names the sort the comments are actually in, always
+  capitalised, the sheet selects it, and *(Suggested)* sits on the sort the post suggests, written
+  as the setting it stands for is. Which sort is asked
+  for is not changed.
 - <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** — Signing in to an account Sync already has
   replaces it instead of adding a second copy.
 
