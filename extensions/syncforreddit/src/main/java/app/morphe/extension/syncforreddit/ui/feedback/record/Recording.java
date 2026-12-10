@@ -49,7 +49,10 @@ public final class Recording {
     private static final String NOTE = "sync_up_recording.properties";
 
     /** Long enough to make most problems happen, short enough that nobody forgets one. */
-    private static final long LONGEST_MS = 10 * 60 * 1000;
+    private static final long LONGEST_MS = 30 * 60 * 1000;
+
+    /** How long a recording goes on after the reader says the problem just happened. */
+    static final long AFTER_HAPPENED_MS = 10_000;
 
     /** The answer to asking Android to record the screen. Under 65536, so it reaches us. */
     static final int SCREEN_ANSWER = 0x5C09;
@@ -84,6 +87,26 @@ public final class Recording {
     @Nullable
     private static volatile String screenCut;
 
+    /** When the screen stopped being recorded, or 0 while it still is or never was. */
+    private static volatile long screenEndedAt;
+
+    /**
+     * Whether the video has begun dropping its oldest part, so that what is kept is the last
+     * minute or so rather than everything since the start. Said on the button and in the
+     * notification from then on, so nobody records for three minutes expecting three minutes.
+     */
+    private static volatile boolean rolling;
+
+    /** When the reader said the problem just happened, or 0. */
+    private static volatile long happenedAt;
+
+    private static final Runnable afterHappened = () -> {
+        Context context = app.morphe.extension.shared.Utils.getContext();
+        if (context != null) {
+            stop(context);
+        }
+    };
+
     @Nullable
     private static volatile Boolean debugBefore;
 
@@ -93,7 +116,7 @@ public final class Recording {
     private static final Handler main = new Handler(Looper.getMainLooper());
 
     private static final Runnable tooLong = () -> {
-        Logger.printInfo(() -> "record: ten minutes is as long as a recording runs");
+        Logger.printInfo(() -> "record: thirty minutes is as long as a recording runs");
         Context context = app.morphe.extension.shared.Utils.getContext();
         if (context != null) {
             stop(context);
@@ -153,6 +176,9 @@ public final class Recording {
             withSettings = settings;
             screenRecorded = false;
             screenCut = null;
+            screenEndedAt = 0;
+            happenedAt = 0;
+            rolling = false;
 
             debugBefore = BaseSettings.DEBUG.get();
             BaseSettings.DEBUG.save(true);
@@ -240,6 +266,7 @@ public final class Recording {
         }
         recording = false;
         main.removeCallbacks(tooLong);
+        main.removeCallbacks(afterHappened);
         main.post(StopButton::hideEverywhere);
         Log.i(TAG, "Recording stopped.");
         RecordingService.finish();
@@ -249,6 +276,10 @@ public final class Recording {
         File folder = session;
         boolean settings = withSettings;
         String cut = screenCut;
+        long happened = happenedAt;
+        long span = screenStartedAt == 0 ? -1
+                : (screenEndedAt == 0 ? System.currentTimeMillis() : screenEndedAt)
+                        - screenStartedAt;
         Boolean debug = debugBefore;
         debugBefore = null;
         letCrashesBe();
@@ -263,9 +294,62 @@ public final class Recording {
                 BaseSettings.DEBUG.save(debug);
             }
             if (folder != null) {
-                Finished.offer(context, folder, settings, false, cut);
+                Finished.offer(context, folder, settings, false, cut,
+                        moment(happened, screenEndedAt), span);
             }
         }, "sync-up-record-stop").start();
+    }
+
+    /**
+     * The reader saying the problem has just happened: the recording goes on for a few seconds
+     * more, so the video shows what came straight after, and then stops by itself.
+     */
+    public static void happened(@Nullable Context context) {
+        if (!recording || happenedAt != 0) {
+            return;
+        }
+        happenedAt = System.currentTimeMillis();
+        Log.i(TAG, "You tapped Done here. Recording goes on for "
+                + AFTER_HAPPENED_MS / 1000 + " seconds more.");
+        main.postDelayed(afterHappened, AFTER_HAPPENED_MS);
+        main.post(StopButton::screenStopped);
+        RecordingService.update();
+    }
+
+    /** Called as the first of the video's oldest pieces is let go of. */
+    static void videoRolling() {
+        if (!recording || rolling) {
+            return;
+        }
+        rolling = true;
+        Log.i(TAG, "The video is keeping the last minute or so from here on.");
+        main.post(StopButton::screenStopped);
+        RecordingService.update();
+    }
+
+    /** @return Whether only the last minute or so of the video is being kept now. */
+    static boolean rolling() {
+        return recording && rolling;
+    }
+
+    /** @return Whether the reader has said the problem happened and the end is coming. */
+    static boolean finishing() {
+        return recording && happenedAt != 0;
+    }
+
+    /**
+     * @return How far before the end of the video the reader said it happened, in
+     *         milliseconds, -1 where they did not, or -2 where it was after the video ended.
+     */
+    private static long moment(long happened, long videoEnded) {
+        if (happened == 0) {
+            return -1;
+        }
+        if (videoEnded == 0) {
+            // The video ended with the recording, which is now.
+            return Math.max(0, System.currentTimeMillis() - happened);
+        }
+        return happened > videoEnded ? -2 : videoEnded - happened;
     }
 
     /** Writes what the log holds now and offers it, without a recording having run. */
@@ -290,10 +374,10 @@ public final class Recording {
 
     // region The screen file.
 
+    /** @return The folder the screen's pieces are written into, or null. */
     @Nullable
-    static File screenFile() {
-        File folder = session;
-        return folder == null ? null : new File(folder, "screen.mp4");
+    static File screenFolder() {
+        return session;
     }
 
     static void screenStarted() {
@@ -303,10 +387,12 @@ public final class Recording {
         if (context != null) {
             OnScreen.startHiding(context);
         }
-        Log.i(TAG, "The screen is being recorded from here. Its first second is this moment.");
+        Log.i(TAG, "The screen is being recorded from here. The video keeps the last minute or "
+                + "so before the recording stops.");
     }
 
     static void screenEnded() {
+        screenEndedAt = System.currentTimeMillis();
         OnScreen.stopHiding();
         Log.i(TAG, "The screen recording ended here.");
     }

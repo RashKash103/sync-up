@@ -3280,6 +3280,24 @@ makes a problem happen, and the screen as well if they ask. Then it offers the f
   and got no video and no word of it. `Recording.screenCutShort` and `screenFailed` turn the
   pill grey with *Log only*, retitle the notification, and put the reason in the log's header
   and the report.
+- **The video is kept as a run of pieces, so a recording can wait for a problem.** From
+  Android 8 `MediaRecorder.setNextOutputFile` moves the recorder on to a new file with no
+  frame lost, so `ScreenPieces` keeps the newest five pieces of 2 MB and joins them with
+  `MediaMuxer` once the recording stops — however long it ran, the video is the last minute or
+  so and fits what GitHub takes. *Done* on the floating button and the notification marks
+  the moment, records ten seconds more, and the report says where in the video it fell. It is
+  the only button: a Stop beside it did the same thing without saying when the problem
+  happened, so once tapped the same button reads *Stop now* for anyone who will not wait. It was
+  briefly *Save it*, which read as though the files were saved by default. Keeping only the last
+  minute is said at every turn where someone could expect the whole: the Record a problem row
+  before starting, *Last minute kept* in small words above the clock once the first piece is let go of
+  (*Finishing up…* once *Done* is tapped),
+  the notification, and "the last 0:54 of 3:12 recorded" in the log and the report.
+  **Do not wait for `MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING`**, which the documentation
+  says to: on the emulator it never arrived, the recorder logged `No FileDescriptor for next
+  recording` and stopped five seconds in. The next piece is handed over as each one begins
+  instead, and the recorder holds it until it is needed. Each piece starts on a keyframe, and a
+  piece left half written by a crash is left out of the join rather than failing it.
 - **The log loses its own beginning unless it is told not to.** `logcat` without `-T` hands
   back everything the app has said since it opened, and Sync logs about 30 KB a second, so on a
   phone where the app had been open a while the 5 MB of rotating halves held nothing from
