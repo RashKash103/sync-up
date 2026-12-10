@@ -3274,6 +3274,18 @@ makes a problem happen, and the screen as well if they ask. Then it offers the f
   `Problems.choose` is how any list of ours is offered in Sync's own sheet.
 - **Its 10 MB cap is what GitHub takes for a video on a free account**, about a minute at 1.2
   Mbps and 1280 on the longer side. The reader is told before recording, not after.
+- **A video that stops while the log goes on has to say so everywhere the recording shows.**
+  The cap, Android ending the projection, and the screen never starting at all each left the
+  pill's red dot and both clocks running, so a reader on a Fold recorded for a minute and a half
+  and got no video and no word of it. `Recording.screenCutShort` and `screenFailed` turn the
+  pill grey with *Log only*, retitle the notification, and put the reason in the log's header
+  and the report.
+- **The log loses its own beginning unless it is told not to.** `logcat` without `-T` hands
+  back everything the app has said since it opened, and Sync logs about 30 KB a second, so on a
+  phone where the app had been open a while the 5 MB of rotating halves held nothing from
+  before the last minute — including every line saying whether the screen began to be
+  recorded. The log now starts five seconds before the recording and keeps its first 256 KB in
+  a file that is never dropped, with a line marking where the middle went.
 
 **While the screen is being recorded, nothing private is drawn.** `OnScreen` is built from the
 same `Secrets` the log is cleaned with. Every settings row passes through

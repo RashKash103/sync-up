@@ -117,6 +117,9 @@ public class RecordingService extends Service {
             foreground(false, null);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "record: the service could not do " + action + ": " + ex);
+            if (SCREEN.equals(action)) {
+                failed("Android would not let it start (" + ex.getClass().getSimpleName() + ")");
+            }
         }
         return START_NOT_STICKY;
     }
@@ -224,7 +227,8 @@ public class RecordingService extends Service {
 
         int icon = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, "sync_up_recording");
         built.setSmallIcon(icon != 0 ? icon : android.R.drawable.presence_video_online)
-                .setContentTitle("Recording what happens")
+                .setContentTitle(Recording.screenCut() != null
+                        ? "Recording the log only" : "Recording what happens")
                 .setContentText(said != null ? said
                         : "Make the problem happen, then tap Stop.")
                 .setOngoing(true)
@@ -246,16 +250,19 @@ public class RecordingService extends Service {
     private void begin(int code, @Nullable Intent data) {
         if (data == null) {
             Logger.printInfo(() -> "record: nothing came back to record the screen with");
+            failed("Android gave nothing to record it with");
             return;
         }
         MediaProjectionManager projections = (MediaProjectionManager)
                 getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         if (projections == null) {
+            failed("Android gave nothing to record it with");
             return;
         }
         projection = projections.getMediaProjection(code, data);
         if (projection == null) {
             Logger.printInfo(() -> "record: Android gave nothing to record the screen with");
+            failed("Android gave nothing to record it with");
             return;
         }
         // Registered before anything is drawn, which Android 14 requires, and called when the
@@ -263,13 +270,18 @@ public class RecordingService extends Service {
         projection.registerCallback(new MediaProjection.Callback() {
             @Override
             public void onStop() {
-                Logger.printInfo(() -> "record: the screen recording was stopped by Android");
-                endScreen();
+                // Also called when we stop it ourselves, by which time there is nothing left
+                // to end, so only a stop that ended something is the reader's to hear about.
+                if (endScreen()) {
+                    Logger.printInfo(() -> "record: the screen recording was stopped by Android");
+                    cutShort("when Android ended the screen recording");
+                }
             }
         }, new Handler(Looper.getMainLooper()));
 
         File into = Recording.screenFile();
         if (into == null) {
+            failed("there was nowhere to keep the video");
             return;
         }
         int[] size = size();
@@ -289,7 +301,7 @@ public class RecordingService extends Service {
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) {
                     Logger.printInfo(() -> "record: the screen recording reached 10 MB");
                     endScreen();
-                    say("The screen recording reached 10 MB and stopped. The log goes on.");
+                    cutShort("when it reached 10 MB");
                 }
             });
             recording.prepare();
@@ -304,6 +316,7 @@ public class RecordingService extends Service {
         } catch (Throwable ex) {
             Logger.printInfo(() -> "record: could not record the screen: " + ex);
             endScreen();
+            failed("the phone would not record it (" + ex.getClass().getSimpleName() + ")");
         }
     }
 
@@ -322,9 +335,29 @@ public class RecordingService extends Service {
         return new int[]{width, height};
     }
 
-    private synchronized void endScreen() {
+    /** Tells everything showing the recording that the screen never began to be recorded. */
+    private void failed(String why) {
+        Recording.screenFailed(why);
+    }
+
+    /** Tells everything showing the recording that the video has stopped and the log has not. */
+    private void cutShort(String why) {
+        Recording.screenCutShort(why);
+    }
+
+    /** Says in the notification that only the log is being recorded now, and why. */
+    static void logOnly(String said) {
+        RecordingService service = running;
+        if (service != null) {
+            service.say(said + " The log goes on until you tap Stop.");
+        }
+    }
+
+    /** @return Whether a video was being recorded, and so has been ended here. */
+    private synchronized boolean endScreen() {
         MediaRecorder recording = recorder;
         recorder = null;
+        boolean ended = recording != null;
         if (recording != null) {
             try {
                 recording.stop();
@@ -349,6 +382,7 @@ public class RecordingService extends Service {
                 // Already stopped, which is how it arrives from Android's own stop.
             }
         }
+        return ended;
     }
 
     // endregion

@@ -84,11 +84,17 @@ public final class Finished {
         final String errors;
         final boolean crashed;
 
-        Ready(File folder, List<File> files, String errors, boolean crashed) {
+        /** Where the video stopped before the recording did, or null. */
+        @Nullable
+        final String cut;
+
+        Ready(File folder, List<File> files, String errors, boolean crashed,
+              @Nullable String cut) {
             this.folder = folder;
             this.files = files;
             this.errors = errors;
             this.crashed = crashed;
+            this.cut = cut;
         }
     }
 
@@ -136,7 +142,8 @@ public final class Finished {
                     }
                 }
                 java.util.Collections.sort(files);
-                Ready found = new Ready(folder, files, log == null ? "" : errors(log), false);
+                Ready found = new Ready(folder, files, log == null ? "" : errors(log), false,
+                        null);
                 ready = found;
                 return found;
             }
@@ -155,8 +162,17 @@ public final class Finished {
 
     /** Cleans the files, then offers them. Called off the drawing thread. */
     static void offer(Context context, File folder, boolean settings, boolean crashed) {
+        offer(context, folder, settings, crashed, null);
+    }
+
+    /**
+     * @param cut Where the video stopped before the recording did, as the reader was told it,
+     *            or null.
+     */
+    static void offer(Context context, File folder, boolean settings, boolean crashed,
+                      @Nullable String cut) {
         try {
-            Ready prepared = prepare(context, folder, settings, crashed);
+            Ready prepared = prepare(context, folder, settings, crashed, cut);
             ready = prepared;
             main.post(() -> {
                 RecordScreen.refresh();
@@ -183,7 +199,7 @@ public final class Finished {
     // region Cleaning.
 
     private static Ready prepare(Context context, File folder, boolean settings,
-                                 boolean crashed) throws Exception {
+                                 boolean crashed, @Nullable String cut) throws Exception {
         Scrub scrub = Secrets.of(context);
         String stamp = folder.getName();
         List<File> files = new ArrayList<>();
@@ -196,6 +212,9 @@ public final class Finished {
                 .append(app.morphe.extension.syncforreddit.ui.feedback.Diagnostics.of(context))
                 .append("\n\nAccount names, keys, passwords, certificates, and the addresses of "
                         + "servers you run have been taken out.\n\n");
+        if (cut != null) {
+            header.append(cut).append(" The log goes on to the end.\n\n");
+        }
         if (crash.isFile()) {
             header.append("--- Sync closed because of this ---\n").append(read(crash))
                     .append('\n');
@@ -221,7 +240,7 @@ public final class Finished {
             files.add(named);
         }
 
-        return new Ready(folder, files, scrub.clean(errors(log)), crashed);
+        return new Ready(folder, files, scrub.clean(errors(log)), crashed, cut);
     }
 
     /** The settings as a report may carry them. See {@link ReportSettings}. */
@@ -351,6 +370,9 @@ public final class Finished {
         }
         for (File file : held.files) {
             field.append("- ").append(file.getName()).append('\n');
+        }
+        if (held.cut != null) {
+            field.append('\n').append(held.cut).append(" The log goes on to the end.\n");
         }
         if (!held.errors.isEmpty()) {
             field.append("\nThe last errors it logged:\n```\n").append(held.errors)

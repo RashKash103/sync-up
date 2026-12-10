@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -91,6 +92,19 @@ public final class StopButton {
         shown.clear();
     }
 
+    /**
+     * Draws the button again on every screen it is on, once the video has stopped and the log
+     * has not, so that it stops looking like a video is still being recorded. Where the reader
+     * left it is kept, since that is remembered apart from the button.
+     */
+    static void screenStopped() {
+        List<Activity> on = new ArrayList<>(shown.keySet());
+        hideEverywhere();
+        for (Activity activity : on) {
+            showOn(activity);
+        }
+    }
+
     /** Forgets a screen that has gone. */
     static void gone(Activity activity) {
         shown.remove(activity);
@@ -107,7 +121,8 @@ public final class StopButton {
         pill.setMinimumHeight(height);
         pill.setPadding(dp(context, 14), 0, dp(context, 18), 0);
         pill.setElevation(dp(context, 6));
-        pill.setContentDescription("Stop recording");
+        boolean logOnly = Recording.screenCut() != null;
+        pill.setContentDescription(logOnly ? "Stop recording the log" : "Stop recording");
 
         int background = colour(true);
         int words = colour(false);
@@ -119,12 +134,24 @@ public final class StopButton {
         View dot = new View(context);
         GradientDrawable red = new GradientDrawable();
         red.setShape(GradientDrawable.OVAL);
-        red.setColor(0xFFE53935);
+        // Red while the video runs, as a recording light is; grey once only the log is.
+        red.setColor(logOnly ? 0xFF9E9E9E : 0xFFE53935);
         dot.setBackground(red);
         LinearLayout.LayoutParams dotSize = new LinearLayout.LayoutParams(dp(context, 10),
                 dp(context, 10));
         dotSize.setMarginEnd(dp(context, 8));
         pill.addView(dot, dotSize);
+
+        if (logOnly) {
+            TextView only = new TextView(context);
+            only.setText("Log only");
+            only.setTextColor(words);
+            only.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            LinearLayout.LayoutParams after = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            after.setMarginEnd(dp(context, 8));
+            pill.addView(only, after);
+        }
 
         Chronometer clock = new Chronometer(context);
         clock.setTextColor(words);

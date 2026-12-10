@@ -73,6 +73,17 @@ public final class Recording {
 
     private static volatile boolean screenRecorded;
 
+    /** When the screen began to be recorded, so a video cut short can say how long it is. */
+    private static volatile long screenStartedAt;
+
+    /**
+     * What to tell the reader where the video stopped while the log went on, or null where it
+     * has not. Without it the Stop button and the notification went on counting as though the
+     * video were still running, and the video turned out shorter than the recording.
+     */
+    @Nullable
+    private static volatile String screenCut;
+
     @Nullable
     private static volatile Boolean debugBefore;
 
@@ -141,13 +152,14 @@ public final class Recording {
             startedAt = System.currentTimeMillis();
             withSettings = settings;
             screenRecorded = false;
+            screenCut = null;
 
             debugBefore = BaseSettings.DEBUG.get();
             BaseSettings.DEBUG.save(true);
             recording = true;
             note(activity);
 
-            LogTail following = new LogTail(new File(folder, "log.txt"));
+            LogTail following = new LogTail(new File(folder, "log.txt"), startedAt);
             tail = following;
             following.start();
             Log.i(TAG, "Recording started. " + app.morphe.extension.syncforreddit.ui.feedback.Diagnostics.of(activity).replace('\n', ' '));
@@ -206,7 +218,7 @@ public final class Recording {
                 }
             }, 300);
             if (resultCode != Activity.RESULT_OK || data == null) {
-                Log.i(TAG, "The screen was not recorded: Android was told no.");
+                screenFailed("Android was told no");
                 return;
             }
             context.startService(new Intent(context, RecordingService.class)
@@ -217,6 +229,7 @@ public final class Recording {
             // This runs inside the app's own onActivityResult, where a throw takes the screen
             // down with it.
             Logger.printInfo(() -> "record: could not start the screen recording: " + ex);
+            screenFailed("it could not be started");
         }
     }
 
@@ -235,6 +248,7 @@ public final class Recording {
         tail = null;
         File folder = session;
         boolean settings = withSettings;
+        String cut = screenCut;
         Boolean debug = debugBefore;
         debugBefore = null;
         letCrashesBe();
@@ -249,7 +263,7 @@ public final class Recording {
                 BaseSettings.DEBUG.save(debug);
             }
             if (folder != null) {
-                Finished.offer(context, folder, settings, false);
+                Finished.offer(context, folder, settings, false, cut);
             }
         }, "sync-up-record-stop").start();
     }
@@ -284,6 +298,7 @@ public final class Recording {
 
     static void screenStarted() {
         screenRecorded = true;
+        screenStartedAt = System.currentTimeMillis();
         Context context = app.morphe.extension.shared.Utils.getContext();
         if (context != null) {
             OnScreen.startHiding(context);
@@ -294,6 +309,54 @@ public final class Recording {
     static void screenEnded() {
         OnScreen.stopHiding();
         Log.i(TAG, "The screen recording ended here.");
+    }
+
+    /**
+     * Called where the video stopped while the recording goes on, so that everything showing
+     * the recording says the video has stopped.
+     *
+     * @param why How it stopped, finishing the sentence "The video stopped at 1:10, ...".
+     * @return What to tell the reader, or null where the recording itself has stopped.
+     */
+    @Nullable
+    static String screenCutShort(String why) {
+        if (!recording || !screenRecorded) {
+            return null;
+        }
+        long seconds = Math.max(0, System.currentTimeMillis() - screenStartedAt) / 1000;
+        String said = String.format(Locale.US, "The video stopped at %d:%02d, %s.",
+                seconds / 60, seconds % 60, why);
+        screenCut = said;
+        Log.i(TAG, said + " The log goes on.");
+        main.post(StopButton::screenStopped);
+        RecordingService.logOnly(said);
+        return said;
+    }
+
+    /**
+     * Called where the screen was asked for and is not being recorded at all, which looked
+     * exactly like a recording that was running until the files came out without a video.
+     *
+     * @param why Finishing the sentence "The screen is not being recorded: ...".
+     * @return What to tell the reader, or null where the recording itself has stopped.
+     */
+    @Nullable
+    static String screenFailed(String why) {
+        if (!recording) {
+            return null;
+        }
+        String said = "The screen is not being recorded: " + why + ".";
+        screenCut = said;
+        Log.i(TAG, said + " The log goes on.");
+        main.post(StopButton::screenStopped);
+        RecordingService.logOnly(said);
+        return said;
+    }
+
+    /** @return What the reader was told where the video stopped early, or null. */
+    @Nullable
+    static String screenCut() {
+        return screenCut;
     }
 
     // endregion
@@ -334,6 +397,8 @@ public final class Recording {
             return;
         }
         Logger.printInfo(() -> "record: Sync closed while recording; offering what was kept");
+        // The opening and both halves first, since what follows is appended to the file.
+        new LogTail(new File(folder, "log.txt")).joined();
         LogTail.asItStands(new File(folder, "log.txt"), true);
         Finished.offer(context, folder, Boolean.parseBoolean(noted.getProperty("settings")),
                 true);
