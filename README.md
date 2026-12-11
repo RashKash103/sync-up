@@ -298,7 +298,8 @@ service being asked.
   far one may grow. *Media size* can instead hold every picture to the same width or the
   same height, set by *Media width* and *Media height*. Whichever two do not apply to the
   size in use are faded, and they change as the size is chosen. Nothing is ever drawn wider
-  than the comment it sits in.
+  than the comment it sits in, including on a tablet, where Sync works out how wide a comment
+  is from the whole screen even when the comments have only one pane of it.
 - <a name="show-videos-posted-in-comments"></a>**Show videos posted in comments** — Reddit writes a video posted in a comment as a link
   to a player page on its own site, which opens in a browser and is answered with a banned
   notice. The link is pointed at the video itself, so it is drawn beside the comment like
