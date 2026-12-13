@@ -183,6 +183,9 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // Beside the Instagram mirror and for the same reason: a mirrored post is not
         // Reddit's and never reaches it, so nothing below has anything to say about one.
         interceptors.add(new app.morphe.extension.syncforreddit.http.x.XPatch());
+        // Answers a request Reddit no longer serves outright, so it goes before anything that
+        // would read Reddit's answer.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.random.RandomSubredditPatch());
         interceptors.add(new UndeleteRedditPatch());
         interceptors.add(new PlayCommentVideoPatch());
         interceptors.add(new TappableLinksPatch());

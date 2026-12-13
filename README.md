@@ -204,6 +204,14 @@ service being asked.
   tap said "Missing post information" instead. A spoiler is hidden by being painted in the
   color it sits on, so the one tapped is remembered and that painting is skipped. Nothing is
   fetched, stored, or rewritten, and a spoiler closes again if the text is built afresh.
+- <a name="fix-random-subreddit"></a>**Fix random subreddit** — Reddit retired `r/random` and
+  `r/randnsfw`, so Sync's *Random* button and action closed and put you back where you were. A
+  random subreddit is picked instead and handed to Sync in the shape it asked for, so it opens as
+  it always did, and *Random NSFW* still picks only from NSFW subreddits. By default the pick comes
+  from RedditRand, a free service that keeps a list of subreddits, with Reddit's own subreddit
+  search as the fallback when it does not answer. *Where a random subreddit comes from*, under
+  Settings > General, can be set to Reddit search alone, which asks only Reddit, at the cost of
+  leaning toward larger subreddits.
 - <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** — Turns on the parts of Sync's subscription that need nothing but the
   device they run on, and takes away what can no longer be had.
   - **Website previews** in a post or a comment — including the picture beside them. Sync asks

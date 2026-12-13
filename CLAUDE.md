@@ -3139,6 +3139,20 @@ characters came off the wire. Wait it out rather than looking for a patch to bla
 - `raw.githubusercontent.com/laurencedawson/reddit-sync-development`, `api.streamable.com`,
   `reddit.statuspage.io`, `syncapps.io`, `api.redgifs.com` itself — all answering.
 
+### Seven smaller patches, and what the device said
+
+**`r/random` and `r/randnsfw` are retired, and Sync never says so.** The random sheet (`Lt9/m1;`)
+asks for `r/random.json` or `r/randnsfw.json` through `Lr8/d;` and reads
+`data.children[0].data.subreddit` out of the answer; Reddit now refuses both, and Sync closes the
+sheet without a word. `RandomSubredditPatch` answers that request with a one-post listing naming
+a subreddit, so everything after it is Sync's own. The pick comes from RedditRand
+(`api.redditrand.com/reddit-runner/rand?nsfw=0|1`, answering `{"url":"/r/name/"}`), or from
+Reddit's own subreddit search with a random word, which leans toward larger subreddits. Measured
+on a device: three taps, three different subreddits, nothing sent to RedditRand with the setting
+on Reddit search. **Random NSFW is an action, not a link.** It appears in *More actions* only where
+`actions_random_nsfw` is on, and a link or search for `r/randnsfw` opens a subreddit of that name,
+which is Sync's own behavior and never reaches the sheet.
+
 ## Frameworks this bundle provides
 
 Reusable machinery that already exists here. Prefer adding to one of these over building a
