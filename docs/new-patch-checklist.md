@@ -79,6 +79,10 @@ address of anything the reader runs or typed in themselves.
 - [ ] **A row for one of Sync's own settings declares no `android:defaultValue`**, or upgrading
   changes behaviour.
 - [ ] **A key never changes type**, or old backups stop restoring.
+- [ ] **A row is on the screen the reader means, found by a string on it.** A screen's file is not
+  always named after its title: *Settings > Comments* is `cat_comment_view_customization.xml`.
+- [ ] **A setting of ours that looks like one of Sync's sheets is built from that sheet's own
+  layouts**, not drawn to resemble it. See `UsersPage`.
 - [ ] **Icons go through `drawableNamed`.** Most of the app's drawables are stubs that take a
   screen down.
 - [ ] **If it needs setting up, it has a help page** in `docs/help/`, opened with `Help.show`.

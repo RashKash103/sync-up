@@ -1338,6 +1338,40 @@ the token is not a developer's, it calls `clear()` on the paint map before retur
 colour the reader has chosen is thrown away. Anything else that is stored locally wants the same
 check — find who *reads* it, not only who writes it.
 
+**The lists of painted and tagged users are Sync's, and they were never cloud features.**
+`Lja/e;` (paints) and `Lka/e;` (tags) are `AbstractSearchSelectionDialogBottomSheet`s that list
+`Ld8/z;->n()` and `Ld8/m;->t()`, the maps already on the phone. They were written up here as
+cloud sheets, and they are not: listing, searching, tapping a name (the colour picker, or the
+`Lka/a;` tag box), and the row's *Edit*, *Remove*, and *Profile* all work on the phone, and so
+does *Add* (it asks Reddit for the user's `about.json`, as painting from a comment's menu does).
+Sync opened them from the *Paint users* and *Tag users* rows of `cat_ultra.xml`, which
+`ultraSettingsPatch` hides, and from a **long press** on a profile's paint or tag chip
+(`ProfileChipGroup.onPaintLongClicked`), which nothing points to. Their `w4` closes the sheet
+only where `t7.d0.d()` is on, which it is not. Only the list's own menu speaks to the servers:
+*Force refresh* (`UltraGrab*Job.m`), *Import local* (uploads an older version's list), and
+*Clear all*, which says `TODO` unless the copy is paid for and otherwise shows a confirmation
+(`Lja/b;`, `Lka/b;`) whose progress sheet (`Lja/h;`, `Lka/h;`) calls a Firebase function and clears
+nothing on the phone. `paintsAndTagsPatch` hides the first two by their words and answers the
+confirmation's button with `Ld8/z;->l` or `Ld8/m;->n` (clear the account's map, save it, and tell
+the list to redraw), Sync's own *User paints cleared!*, and a dismiss.
+
+**A full page drawn exactly like one of these sheets is built from the sheet's own parts.** The
+sheet cannot be hosted in a page: `s9.f.o2` reads its own views back out of `z3()`, the dialog.
+`UsersPage` is a settings screen (`pa.d`) that hides the preference list and inflates
+`abstract_search_selection_dialog_bottom_sheet` over it, then fills
+`abstract_selection_dialog_bottom_sheet_item` rows the way the sheet's holder does: `MaterialRow.p`
+with whether it is dark, `k` the title, `h` the line under it, `m` and `l(name)` for the avatar,
+`n` for the row's own more button (the `mMoreButton` field, which ButterKnife keeps named), and
+the indicator beside it gone. A paint's title is the name under `mb.f(colour)` with
+`SPAN_EXCLUSIVE_EXCLUSIVE` and then a space; an inclusive span swallows the space and the title is
+laid out at zero size. Menus are `gb.j.c(anchor, 5)`, Sync's own pop-up. `PreferencesActivity.L0`
+opens a screen by number as a row leading to one does, in the right-hand pane on a tablet.
+**Build the page a frame after `o2`**: switching dark and light with it open rebuilt it before
+Sync had settled the new theme, and it drew the title and the add button in the old one.
+
+**Settings > Comments is `cat_comment_view_customization.xml`, not `cat_comments.xml`.** The latter
+is the screen for moving through a thread. A row put on the wrong one is simply not there.
+
 **Two on the tag manager must never be answered.** `Ld8/m;->r()` and `->s()` look like gates and
 are not: they choose *which key* tags are stored under, `###USER_TAG_ULTRA###`/`user_tags_ultra`
 against `###USER_TAG###`/`user_tags`. Answering them moves the store and orphans every tag the
@@ -1345,8 +1379,8 @@ reader already has.
 
 **Correctly left gated** because they need servers that no longer answer: `UltraGrabPaintsJob.m`,
 `UltraGrabTagsJob.m`, the cloud halves of the tag and paint managers (`Ld8/m;->y`, `->G`, `->m`,
-and `Ld8/z;->u`, `->B`), `Lja/e;` and `Lka/e;`
-(the manage sheets), and `Lpa/q;` (cloud backup). What `Lt9/s;->A4` unlocks is the
+and `Ld8/z;->u`, `->B`), and `Lpa/q;` (cloud backup). Note that `->B` and `->G` remove the paint
+or tag on the phone **first** and only then ask the servers, so *Remove* works. What `Lt9/s;->A4` unlocks is the
 **`Paint user`** entry in a comment's menu, which `Ld8/z;` writes into the per-account settings
 under `user_paint_ultra` and so works on the device; `Tag user` beside it was never gated at
 all, being added unconditionally a few instructions earlier with only its wording turning on

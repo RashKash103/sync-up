@@ -289,6 +289,13 @@ val unlockUltraPatch = bytecodePatch(
             name = "isPatchIncluded",
         ).method.returnEarly(true)
 
+        // Paints are drawn once this patch has applied, so the list of them is worth offering.
+        // Without it, `Lists of painted and tagged users` offers only the tags.
+        Fingerprint(
+            definingClass = "Lapp/morphe/extension/syncforreddit/ultra/PaintsAndTags;",
+            name = "paintsAreDrawn",
+        ).method.returnEarly(true)
+
 
         // *Restore purchases* is shown by the main screen's own fragment whatever the XML says,
         // so hiding it there is undone a moment later. Every one of that fragment's five

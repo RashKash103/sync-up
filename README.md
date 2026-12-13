@@ -234,6 +234,8 @@ service being asked.
   - **Tagging a user works.** *Tag user* is in the same two places. Sync never kept tagging
     behind the subscription, so it needs nothing from this patch, and tags are kept on this phone
     too.
+  - **To see everyone you have painted or tagged**, use *Settings > Comments > Painted users* or
+    *Tagged users*, from *[Lists of painted and tagged users](#lists-of-painted-and-tagged-users)*.
   - **Restoring removed comments works, automatically, through a different patch.** Sync
     Ultra's own *Restore comment* button asked a service that now refuses it, so that button stays
     hidden. *[Automatically undelete Reddit content](#automatically-undelete-reddit-content)*,
@@ -840,6 +842,27 @@ service being asked.
     theme looks the way it did for whoever shared it.
   - *Reset* at the top of *Theme management* returns all of them to automatic, along with
     Sync's own.
+- <a name="lists-of-painted-and-tagged-users"></a>**Lists of painted and tagged users** — See
+  everyone you have painted or tagged, and change or remove any of them. Sync has always kept
+  these lists, but only offered them from its Ultra screen, which is hidden because the rest of
+  it needs Sync's servers, and from a long press on a profile's *Paint user* or *Tag user* chip,
+  which nothing tells you about.
+  - Two rows, **Painted users** and **Tagged users**, are at the end of *Settings > Comments*,
+    under *Painted and tagged users*. They are also on *Settings > Sync Up*, and settings search
+    finds them.
+  - Each opens a page that looks like Sync's own list: a search box at the top, and each user
+    with their avatar, then their name in their paint's color with the color code under it, or
+    their name with their tag under it. On a tablet it opens in the right-hand pane.
+  - Tap a user to change their paint or tag, in Sync's own color picker or tag box. The **⋮**
+    beside a user offers *Edit*, *Remove*, and *Profile*. The **+** adds someone by username.
+    The **⋮** in the search box offers *Clear all*, which asks first.
+  - Holding the *Paint user* or *Tag user* chip on a profile still opens the same list as a sheet.
+    Its menu now offers only *Clear all*, which clears the list on this phone. Sync's *Force
+    refresh* and *Import local* are gone from it, since both only ever asked Sync's servers.
+  - **The paints list needs *[Unlock Sync Ultra](#unlock-sync-ultra)*.** Without it, paints are
+    never drawn on names, so the *Painted users* row is not shown.
+  - Paints and tags are kept per account, so each account has its own lists, and both travel in
+    Sync's *Backup* and come back with *Restore from backup*.
 - <a name="open-links-from-search"></a>**Open links from search** — Paste a link into the search
   panel and it opens, the way it would if it had been tapped in a comment. The button above the
   results says **Open URL** while what is typed is a link, and the keyboard's search key does
