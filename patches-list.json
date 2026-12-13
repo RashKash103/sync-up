@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.18.2-dev.1",
+  "version": "1.19.0-dev.1",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -58,7 +58,7 @@
     },
     {
       "name": "Automatically undelete Reddit content",
-      "description": "Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift.",
+      "description": "Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift, automatically as a thread opens. This takes the place of Sync Ultra's Restore comment button.",
       "default": true,
       "category": "3. Archives",
       "compatiblePackages": [
@@ -897,6 +897,33 @@
       "options": []
     },
     {
+      "name": "Lists of painted and tagged users",
+      "description": "Adds pages to the Comments settings listing the users you have painted and tagged, where each can be searched for, changed, or removed.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Load threads whose text contains a dollar sign",
       "description": "Stops a thread failing to load when the text in it contains a dollar sign.",
       "default": true,
@@ -1034,6 +1061,33 @@
     {
       "name": "More actions on the floating button",
       "description": "Puts up to four of Sync's own actions beside the feed's floating button.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "More theme colours",
+      "description": "Adds link, background, card, chip, icon, bar, selected tab, rail, and pane divider colors to Theme management, set separately for dark and light mode, and lets its preview show two panes.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
@@ -1853,7 +1907,7 @@
     },
     {
       "name": "Unlock Sync Ultra",
-      "description": "Turns on the Sync Ultra features that work on the device alone, and removes the offers to buy it.",
+      "description": "Turns on the Sync Ultra features that work on the phone alone, including painting users and reading text out of images, and removes the offers to buy it. Tagging users works without it, and removed comments are restored by Automatically undelete Reddit content.",
       "default": true,
       "category": "1. Essentials",
       "compatiblePackages": [

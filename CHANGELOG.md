@@ -1,3 +1,10 @@
+## [1.19.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.18.2-dev.1...v1.19.0-dev.1) (2026-12-13)
+
+### ✨ New Features
+
+* Choose background, card, chip, bar, rail, and link colors for dark and light mode ([808221e](https://github.com/RashKash103/sync-up/commit/808221e56a9c012314e35f686c51d24eac4818b6)), closes [#75](https://github.com/RashKash103/sync-up/issues/75)
+* List painted and tagged users, with a page for each in the settings ([aa31c45](https://github.com/RashKash103/sync-up/commit/aa31c458bb35e56ae476614bbfb5459d66825558)), closes [#76](https://github.com/RashKash103/sync-up/issues/76)
+
 ## [1.18.2-dev.1](https://github.com/RashKash103/sync-up/compare/v1.18.1...v1.18.2-dev.1) (2026-12-13)
 
 ### 🐛 Bug Fixes
