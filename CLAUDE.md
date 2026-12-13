@@ -3253,6 +3253,20 @@ only the volume keys, so the test is whether the method asks about key 4. Note t
 `opcode.name` is the smali name (`const/4`), so compare the `Opcode` itself. Hold a gesture
 mid-way with `input motionevent DOWN`/`MOVE`, then take a screenshot, to see what it draws.
 
+**`collapsed` in `tbl_posts` means "left out", not "folded".** The thread's query selects
+`collapsed='0'` (`Lq8/c;->b`), so a comment written with `collapsed=1` is simply not there, and
+its replies stay, stranded under nothing. Sync's own user filter writes `comment_filtered='1'`,
+which draws the author with `[Filtered]` under it and keeps the replies in place, so that is the
+default here. That word is one `const-string` in `CommentHolder.S`, and this patch writes it as
+`[filtered]`, in lower case like Sync's `[deleted]` and `[score hidden]`. Leaving a comment out takes its replies with it, by remembering the left-out ids:
+a thread is parsed parent first.
+
+**A "load more" row passes through the comment filter.** It is stored like a comment, with
+`_id` `more_<id>`, kind `9`, no author, no body, and a score of nought, so a lower score limit
+marked every one of them and would have taken away the way to their replies. Anything filtering
+comments has to skip a row with no author. The rules live in the per-account settings file,
+travel in a backup, and are kept per account: measured by switching to *Anonymous* and back.
+
 ## Frameworks this bundle provides
 
 Reusable machinery that already exists here. Prefer adding to one of these over building a
@@ -3718,7 +3732,11 @@ base class — so a subclass overriding it is handed a sheet whose field exists,
 are bound and whose keyboard has been asked for. `H4(String)V` writes the field and leaves the
 cursor after it, reading the argument's length without checking it, so nothing may be passed.
 `z4()` is the *second* field's label, `w4()`/`x4()` are suggestion arrays for the two fields, and
-`y4()` is the cancel button's words (`Cancel`). The two fields are `mTextInputEditText` and
+`y4()` is the cancel button's words (`Cancel`). **Cancel closes the sheet without putting the keyboard away**: it
+calls `x3()`, the bottom sheet's dismiss, which is public and can be overridden. Measured on a
+sheet whose field takes numbers: the number pad stayed on the screen as the sheet slid off, and
+turned into the full keyboard for a frame before it went. `ScoreLimitInput` hides the keyboard
+in `x3()` before calling `super`. The two fields are `mTextInputEditText` and
 `mTextInputEditTextSecond`, both **public** and both ButterKnife-named, so they survive the
 minifier and can be reached directly — but `E4` plus `H4` is the app's own way and needs no field
 at all. A sheet that asks for something already set has to use it: *Your Kittygram* came up with

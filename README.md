@@ -667,6 +667,18 @@ service being asked.
   once it has finished sliding in, and is no longer made opaque just before it opens another
   screen or closes. Otherwise a post could arrive half-transparent over a feed sliding away, or
   the main feed could slide across a subreddit as a picture opened, every so often.
+- <a name="filter-comments"></a>**Filter comments** — Sync filters posts and can block a user,
+  but has nothing for comments short of blocking somebody. Settings > Filters gains *Comment
+  filters*: comment keyword filters and comment user filters, kept in lists of the same kind as
+  Sync's own, and a low and a high score limit, both off until set, each offering a few
+  numbers and *Another number…* for one of your own. A filtered comment is drawn as Sync
+  draws one its own user filter caught, the author with *[filtered]* under it, or can be left out
+  of the thread with its replies. Your own comments are never filtered.
+
+  A keyword, for comments and for Sync's own post keyword filter alike, may start with `regex:`
+  to be read as a regular expression, or with `r/name:` to apply in that subreddit alone. Both
+  ignore case, as Sync's keywords do, and the lists travel in a backup. *How comment filters
+  work*, at the top of the category, opens a help page with examples of each.
 
 #### Interface
 
