@@ -1,6 +1,7 @@
 package app.morphe.extension.syncforreddit.ui.swipe;
 
 import android.app.Activity;
+import android.view.View;
 import android.app.Application;
 import android.os.Build;
 import android.os.Bundle;
@@ -151,6 +152,36 @@ public final class SwipeBack {
     }
 
     // endregion
+
+    /** How dark the shade behind a dragged screen is at its darkest, as Sync draws it. */
+    private static final float SHADE = 0.6f;
+
+    /**
+     * Called as a drag starts, just before Sync puts its shade behind the screen.
+     *
+     * <p>The shade is black and opaque until the drag first scrolls, which is where Sync works
+     * its alpha out: {@code (1 - left / width) * 0.6}. Settled here the same way, so the first
+     * frame of a drag shows the screen beneath, shaded, and not a black band.
+     */
+    public static void scrimAtStart(android.widget.FrameLayout layout,
+                                    android.graphics.drawable.ColorDrawable shade) {
+        if (!isPatchIncluded() || layout == null || shade == null) {
+            return;
+        }
+        try {
+            float moved = 0f;
+            if (layout.getChildCount() > 0) {
+                View screen = layout.getChildAt(0);
+                int width = screen.getWidth();
+                if (width > 0) {
+                    moved = Math.max(0f, Math.min(1f, screen.getLeft() / (float) width));
+                }
+            }
+            shade.setAlpha((int) ((1f - moved) * SHADE * 255f));
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "swipe: could not settle the shade: " + ex);
+        }
+    }
 
     /** Which windows are see-through now, by what the system answered when asked. */
     private static final java.util.Map<Activity, Boolean> SEE_THROUGH = new java.util.WeakHashMap<>();

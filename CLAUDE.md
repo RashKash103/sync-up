@@ -3247,6 +3247,15 @@ place. Its translation is put back to nought whatever the gesture does, before c
 as on a cancel. A gesture begun while a screen is already being carried off is ignored, since
 cancelling that animation would drop the close it ends in.
 
+**Sync's drag shade starts as opaque black.** `ac/a` is the drag layout; `t()` ("Starting drag")
+puts `D`, a black `ColorDrawable`, behind the screen, and only `computeScroll` sets its alpha, to
+`(1 - left / width) * 0.6`. A frame drawn between the two shows the full black over a
+see-through window, which a reader saw as a black flash when dragging a post away slowly.
+`SwipeBack.scrimAtStart` sets the alpha before it goes behind. The emulator draws both in one
+frame, so it cannot show the flash: the left strip measured 246 at rest and 103 on the drag's
+first frame, before the fix and after alike. Note that `r()`, called from `onResume` through
+`kb/b.c`, is what makes the window background transparent, so the window is clear at rest.
+
 Screens that handle back in `onKeyUp`, `onKeyDown`, `dispatchKeyEvent`, or `onBackPressed` keep
 the old behavior, found from the bytecode as the patch runs. The thread's `dispatchKeyEvent` handles
 only the volume keys, so the test is whether the method asks about key 4. Note that
