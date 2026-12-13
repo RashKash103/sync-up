@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0-dev.1",
+  "version": "1.19.0-dev.2",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -84,8 +84,8 @@
       "options": []
     },
     {
-      "name": "Back a see-through picture with grey",
-      "description": "Draws a grey backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer.",
+      "name": "Back a see-through picture with gray",
+      "description": "Draws a gray backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer.",
       "default": true,
       "category": "2. Media",
       "compatiblePackages": [
@@ -1086,7 +1086,7 @@
       "options": []
     },
     {
-      "name": "More theme colours",
+      "name": "More theme colors",
       "description": "Adds link, background, card, chip, icon, bar, selected tab, rail, and pane divider colors to Theme management, set separately for dark and light mode, and lets its preview show two panes.",
       "default": true,
       "category": "5. Interface",

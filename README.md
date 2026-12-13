@@ -35,7 +35,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.19.0-dev.1](https://github.com/RashKash103/sync-up/releases/tag/v1.19.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;68 patches total
+> **[v1.19.0-dev.2](https://github.com/RashKash103/sync-up/releases/tag/v1.19.0-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;68 patches total
 <details open>
 <summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;67 patches</summary>
 <br>
@@ -50,7 +50,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Add archive links to menus](#add-archive-links-to-menus) | Adds Wayback Machine and archive.today options to the menus behind a post and behind a link. |  |
 | [Automatically undelete Imgur media](#automatically-undelete-imgur-media) | Loads Imgur images and videos that no longer exist from the Wayback Machine. |  |
 | [Automatically undelete Reddit content](#automatically-undelete-reddit-content) | Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift, automatically as a thread opens. This takes the place of Sync Ultra's Restore comment button. |  |
-| [Back a see-through picture with grey](#back-a-see-through-picture-with-grey) | Draws a grey backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer. |  |
+| [Back a see-through picture with gray](#back-a-see-through-picture-with-gray) | Draws a gray backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer. |  |
 | [Back up every setting](#back-up-every-setting) | Writes every setting into a backup, including the ones left at their default, so restoring it puts back exactly what was backed up. Older backups restore as they always have. |  |
 | [Back up settings automatically](#back-up-settings-automatically) | Writes Sync's own settings backup into the folder you chose under Settings, Backup, without being asked each time. Adds the rows to that screen. |  |
 | [Back up settings to S3](#back-up-settings-to-s3) | Sends your settings backup to a bucket in S3-compatible storage, such as Amazon S3, Cloudflare R2, Backblaze B2, or Garage, and restores from there. Set it up under Settings, Backup, or here while patching. Setup guide: https://github.com/RashKash103/sync-up/blob/main/docs/help/s3-backups.md | • S3 endpoint<br>• S3 region<br>• S3 bucket<br>• Folder in the bucket<br>• Path-style addressing<br>• S3 access key ID<br>• S3 secret access key<br>• Encryption passphrase<br>• Lock the S3 settings<br>• Restore only your own account's backups |
@@ -82,7 +82,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Make room for a superscript](#make-room-for-a-superscript) | Stops a comment written as superscript being drawn with its top cut off by the author's name above it. |  |
 | [Modify login WebView](#modify-login-webview) | Modify the WebView used for logging into reddit to prevent login issues |  |
 | [More actions on the floating button](#more-actions-on-the-floating-button) | Puts up to four of Sync's own actions beside the feed's floating button. |  |
-| [More theme colours](#more-theme-colours) | Adds link, background, card, chip, icon, bar, selected tab, rail, and pane divider colors to Theme management, set separately for dark and light mode, and lets its preview show two panes. |  |
+| [More theme colors](#more-theme-colors) | Adds link, background, card, chip, icon, bar, selected tab, rail, and pane divider colors to Theme management, set separately for dark and light mode, and lets its preview show two panes. |  |
 | [Name the comment sort a thread is in](#name-the-comment-sort-a-thread-is-in) | Names the sort a thread's comments are actually in, and marks the sort the post suggests, where Sync showed Top for a thread in Best and put (suggested) on whichever sort was picked. |  |
 | [Offer reasons when reporting](#offer-reasons-when-reporting) | Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed. |  |
 | [Open links from search](#open-links-from-search) | Opens a link pasted into the search panel, or the end of a Reddit address such as r/pics/comments/abc123, as if it had been tapped in a comment. |  |

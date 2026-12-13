@@ -1,3 +1,9 @@
+## [1.19.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.1...v1.19.0-dev.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Use US spelling in patch names and text ([ee26bdb](https://github.com/RashKash103/sync-up/commit/ee26bdb9318e1584111423d6d30e30ec1dbaac3c))
+
 ## [1.19.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.18.2-dev.1...v1.19.0-dev.1) (2026-12-13)
 
 ### ✨ New Features
