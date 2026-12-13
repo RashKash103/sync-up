@@ -3187,6 +3187,72 @@ unless it asks, which is why it is named for them.
 **The emulator offers one display mode, at 60 Hz**, so a request for a higher refresh rate cannot
 be seen there. Each window logs what it asked for, which is all the emulator can confirm.
 
+**Predictive back: Android draws the peek only over an opaque window, and Sync's are not.**
+Opting in (`android:enableOnBackInvokedCallback`) works: every screen still goes back, and
+Android 13 and later stop sending the back key to the screens that opt in. But the thread reports
+`occludesParent=false`, because Sync makes it see-through for its own swipe back, and the window
+manager's log (`wm logging enable-text WM_DEBUG_BACK_PREVIEW`) shows `backType=TYPE_CALLBACK`, so
+the system draws the arrow and nothing else. The system Settings app, opaque, animated in the same
+gesture. What is underneath is already being drawn, though, so `PredictiveBack` registers an
+`OnBackAnimationCallback` on the screens that only close on back and moves the window itself:
+shrunk, rounded, and shifted with the finger, then carried off and closed, or put back.
+`SwipeBack.isSeeThrough` says whether the window really is see-through, since one that is not
+would show black around it. Settings search has none because Sync never makes it see-through.
+
+**The peek dims what is beneath the way Sync's own drag does**, by moving the window's content
+rather than the window and drawing Sync's shade (black, `(1 - moved / width) × 0.6`) as the
+window's background behind it. Being in the top window, it dims a sheet left open beneath as
+well. **The shade's 60% has to be in the color, not only in its alpha**: a window decides whether
+its background is opaque as it is handed one, and an opaque black faded afterwards drew solid
+black behind the screen instead of the feed, measured. Every child of the decor view moves as one,
+pivoting on the decor's middle, and only the largest is given round corners.
+
+**Settings and a subreddit's own window are given the peek too.** On a phone every settings
+screen is a `PreferencesActivity` of its own (`M0` starts one with a `mode` extra), and on a
+tablet a screen replaces the right pane with no back stack, so back closes either way; reading it
+as "steps out of a screen first" was wrong. `CasualActivity` handled back in `onKeyUp` only to
+close its side panel or drawer first (`a()` asks, `O0()` closes, both public), so it is no
+longer excluded from the opt-in, and the peek asks `a()` itself and calls `O0()` instead of
+moving the window. A subreddit held in the search panel is a task of its own, so the screen
+beneath is looked for in another task where none is in the same one. **A slide always leaves to
+the right**, the way a screen comes in, whichever edge the gesture began at. **A screen beneath with a
+sheet up is left still**: a sheet is a window of its own, and moving the screen under it pulled
+the two apart. A subreddit held in the search panel on a Fold opens with the panel still up, which
+is how it was seen; on the emulator the panel closes as the subreddit opens. `hasSheetUp` finds a
+sheet by shape: the fragment manager's one public method answering a `List` (`u0`) is its
+fragments, and a sheet is a fragment holding a showing `Dialog`. The panel and drawer path
+could not be reached on the emulator: with drawer navigation on, a subreddit window uses
+`activity_casual_drawer`, but every drag from either edge is taken by Android's back gesture or
+by Sync's own swipe back, and in three-button navigation by the swipe back alone. **Dragging a
+post sideways in a feed hides it**, so test swipes in a feed leave hidden posts on the account;
+unhide them from the profile's *Hidden* section.
+
+**These screens do not close when asked to, which made the first version close twice.**
+`BaseMaterialDragActivity.finish` posts the closing to the next frame (`m9/b` → `J0`), and `J0`
+calls `finish` and sets Sync's slide with `overridePendingTransition` in the same breath. Asking
+for no animation a frame later is too late. And `onBackPressed` goes through Android's
+`finishAfterTransition`, later still, so checking `isFinishing` after it found a screen not yet
+closing and put the window back. Measured from a reader's recording and on the emulator: the
+post was carried off, came back at full size, and slid away again. Now the peek calls `finish`
+itself, and the drag base's `overridePendingTransition` calls go through `PredictiveBack.closing`,
+which asks for none only for the screen a peek has just carried off.
+
+**The patch is applied by default and the peek is a choice, Slide until changed**
+(`sync_up_predictive_back_style`: `off`, `shrink`, or `slide`, in a *Predictive back* category
+after *Gestures* on General). With it off the screens still opt in, so a gesture shows Android's
+arrow and closes the screen as before. **Slide** moves the screen beneath as well: it is one of
+the app's own windows in the same process, found as the newest screen opened before this one in
+the same task and not closing, and its decor view is moved from a quarter of its width aside into
+place. Its translation is put back to nought whatever the gesture does, before closing as well
+as on a cancel. A gesture begun while a screen is already being carried off is ignored, since
+cancelling that animation would drop the close it ends in.
+
+Screens that handle back in `onKeyUp`, `onKeyDown`, `dispatchKeyEvent`, or `onBackPressed` keep
+the old behavior, found from the bytecode as the patch runs. The thread's `dispatchKeyEvent` handles
+only the volume keys, so the test is whether the method asks about key 4. Note that
+`opcode.name` is the smali name (`const/4`), so compare the `Opcode` itself. Hold a gesture
+mid-way with `input motionevent DOWN`/`MOVE`, then take a screenshot, to see what it draws.
+
 ## Frameworks this bundle provides
 
 Reusable machinery that already exists here. Prefer adding to one of these over building a

@@ -937,6 +937,23 @@ service being asked.
   speed Sync up while it scrolls, and on those nothing changes: a Galaxy Fold on Android 17
   showed 120 Hz with and without it. The system still decides, and lowers it for battery saver
   or heat as it would for any app.
+- <a name="predictive-back-gesture"></a>**Predictive back gesture** — Adds *Swiping back from a
+  post* under Settings > General, set to **Slide** until you choose otherwise. On Android 14 and
+  later, swiping back from a post, a settings screen, a subreddit held open in a window of its
+  own, a conversation, or a moderator screen shows the screen beneath as you go:
+
+  - **Shrink** draws the screen at four fifths of its size, moving with your finger sideways and
+    a little up or down, with the feed beside it.
+  - **Slide** keeps the screen at full size and slides it away to the right with your finger,
+    the way it came in, over the screen beneath, which moves into place, as Samsung's own apps
+    do.
+
+  Either way the screen beneath is dimmed as Sync dims it when you swipe a post away, lightening
+  as the screen moves off. Letting go carries it off and closes it; changing your mind puts it
+  back. Android draws that itself only for an opaque window, and Sync's are see-through for its
+  own swipe back, so it is drawn here. Screens that do something of their own on back, such as
+  the feed closing its drawer or a web page stepping back through its history, keep doing it. A
+  subreddit in a window of its own closes its side panel or drawer first, as it always did.
 
 #### Text
 

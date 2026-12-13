@@ -152,6 +152,20 @@ public final class SwipeBack {
 
     // endregion
 
+    /** Which windows are see-through now, by what the system answered when asked. */
+    private static final java.util.Map<Activity, Boolean> SEE_THROUGH = new java.util.WeakHashMap<>();
+
+    /**
+     * @return Whether this window is see-through now, so that what is behind it is drawn. Asked
+     *         by anything that wants to show the screen underneath, such as predictive back.
+     */
+    public static boolean isSeeThrough(Activity activity) {
+        if (!isPatchIncluded() || activity == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(SEE_THROUGH.get(activity));
+    }
+
     private static boolean ask(Activity activity, boolean translucent) {
         try {
             if (!isPatchIncluded() || activity == null
@@ -204,6 +218,7 @@ public final class SwipeBack {
             }
 
             boolean answered = activity.setTranslucent(translucent);
+            SEE_THROUGH.put(activity, translucent && answered);
             Logger.printInfo(() -> "swipe: setTranslucent(" + translucent + ") answered "
                     + answered);
             // Claimed whatever it answered. Turning translucency off answers false by design,
