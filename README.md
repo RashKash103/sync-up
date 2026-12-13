@@ -212,6 +212,10 @@ service being asked.
   search as the fallback when it does not answer. *Where a random subreddit comes from*, under
   Settings > General, can be set to Reddit search alone, which asks only Reddit, at the cost of
   leaning toward larger subreddits.
+- <a name="fix-other-discussions"></a>**Fix other discussions** — *Other Discussions* in a thread's
+  menu lists the other posts of the same link. Sync asked a Reddit address that no longer
+  answers, so the list stayed empty. The same question is asked of Reddit's search, by the link's
+  address, and the results page as before.
 - <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** — Turns on the parts of Sync's subscription that need nothing but the
   device they run on, and takes away what can no longer be had.
   - **Website previews** in a post or a comment — including the picture beside them. Sync asks

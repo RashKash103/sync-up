@@ -3153,6 +3153,11 @@ on Reddit search. **Random NSFW is an action, not a link.** It appears in *More 
 `actions_random_nsfw` is on, and a link or search for `r/randnsfw` opens a subreddit of that name,
 which is Sync's own behavior and never reaches the sheet.
 
+**Other discussions asked a host that no longer answers.** `Ly8/k0;` builds
+`https://ssl.reddit.com/submit.json?url=<link>`, which is a 301 to nothing useful.
+`oauth.reddit.com/search.json?q=url:<link>` answers the same listing shape, and found 10 posts on
+one link where `duplicates` found 9. `api/info?url=` answers 403, so it is not an alternative.
+
 ## Frameworks this bundle provides
 
 Reusable machinery that already exists here. Prefer adding to one of these over building a
