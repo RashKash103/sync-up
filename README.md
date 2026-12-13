@@ -228,20 +228,32 @@ service being asked.
       reads as something broken. Here a failed picture is asked for twice more, a few seconds
       apart, so one that failed on a slow moment still arrives. Where it never does, the card
       keeps the plain link icon it shows while loading.
-  - **Reading text out of an image**, **tagging a user**,
-    **following a link past Google's copy of a page**, **opening the app logged out**, and the
-    joke-link bypass. Each still obeys its own setting; the patch only answers the questions
-    asked before that setting is reached.
+  - **Painting a user works.** *Paint user* in a comment's menu, and the paint chip on a
+    profile, both open the colour picker, and the colour is drawn on that user's name wherever
+    it appears. Paints are kept on this phone.
+  - **Tagging a user works.** *Tag user* is in the same two places. Sync never kept tagging
+    behind the subscription, so it needs nothing from this patch, and tags are kept on this phone
+    too.
+  - **Restoring removed comments works, automatically, through a different patch.** Sync
+    Ultra's own *Restore comment* button asked a service that now refuses it, so that button stays
+    hidden. *[Automatically undelete Reddit content](#automatically-undelete-reddit-content)*,
+    which is on by default, restores every removed post and comment it can as the thread opens,
+    with no button to press.
+  - **Reading text out of an image**, **following a link past Google's copy of a page**,
+    **opening the app logged out**, and the joke-link bypass. Each still obeys its own setting;
+    the patch only answers the questions asked before that setting is reached.
   - **Log out on exit** gets its switch back. Sync shipped the row hidden and never revealed it,
     so the setting behind it could not be reached by anyone, subscriber or not. It now appears
     under *Settings > Privacy > Extended privacy*.
   - Those questions were three: whether the copy is paid for, whether a flag was turned on from
     afar, and — for several of them — whether the account reading it is one of the developer's
     own. The last two mean some of these were finished and then never given to anyone.
-  - **What is left alone**: paints, tags, and settings kept on Sync's own servers, its cloud
-    backup, and its own restoring of removed comments. Those need services that no longer
-    answer, and a button that can only fail is worse than no button. Sync's own translating is
-    replaced rather than unlocked — see *Translation* above.
+  - **What stays off**: copying paints and tags to Sync's servers so they follow you to another
+    device, and Sync's cloud backup of your settings. Both need Sync's servers, which no longer
+    answer, and a button that can only fail is worse than no button. This does not affect painting
+    or tagging on the phone you are using. To keep settings off the phone, use *[Back up settings
+    automatically](#back-up-settings-automatically)* or *[Back up settings to S3](#back-up-settings-to-s3)*. Sync's own translating is replaced rather than
+    unlocked — see *Translation* above.
   - The **Sync Ultra screen is removed** from settings, along with the cloud backup section that
     needed it, the offer to buy it in the account switcher, and the *Get Sync Ultra* row in the
     navigation drawer.
@@ -493,6 +505,10 @@ service being asked.
   comments never wait long for the archive: if it hasn't answered within a moment, they're shown
   as Reddit sent them, and the restored text replaces each removed comment where it sits once the
   answer arrives. Comments loaded by scrolling further down never wait for it at all.
+  - This is what stands in for Sync Ultra's *Restore comment* button, which asked a service that
+    now refuses it and so stays hidden. Nothing has to be tapped: every removed post and comment
+    in a thread is restored as it opens, where the archive holds it. It is on by default and has
+    no switch in Sync's settings; leave the patch out to turn it off.
 - <a name="automatically-undelete-imgur-media"></a>**Automatically undelete Imgur media** — Imgur removed a large amount of older content.
   Images and videos that no longer exist are loaded from the Wayback Machine, including the
   still shown for a video in a feed. Only what the archive happens to hold is recoverable.

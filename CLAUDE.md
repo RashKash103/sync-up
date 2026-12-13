@@ -3737,9 +3737,11 @@ The patch logic is a faithful port. Where this repository intentionally differs:
   together the flag **arms** a tamper check rather than gating the feature, so the first is
   answered yes and the second **no** — see the note above, which cost two features four months
   of being invisible. Where only the first is asked
-  it is usually a small local thing. What is kept on Sync's own servers — paints, tags, cloud
-  backup, its own restoring of removed comments — is left gated, since those services answer
-  401 or nothing at all.
+  it is usually a small local thing. What needs Sync's own servers — copying paints and tags
+  to them, cloud backup, and Sync's own *Restore comment* button — is left gated, since those
+  services answer 401 or nothing at all. Painting and tagging on the phone both work, and removed
+  comments are restored by `Automatically undelete Reddit content`. Say it in those words: a
+  reader took "paints and tags are left alone" to mean neither worked (issue #76).
 - The Boost patches that were worth porting are reworked rather than copied, because Sync
   differs at every hook point: no JRAW, a different thread URL shape, raw markdown instead of
   the `_html` fields, Glide on its own client, and a layout driven menu. `org.json` is used
