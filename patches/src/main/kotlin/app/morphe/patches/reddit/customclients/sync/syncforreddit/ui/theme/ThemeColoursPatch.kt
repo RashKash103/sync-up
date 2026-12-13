@@ -41,7 +41,7 @@ internal val THEME_ROLES = listOf("Q", "g", "i", "y", "G", "N")
 
 @Suppress("unused")
 val themeColoursPatch = bytecodePatch(
-    name = "More theme colours",
+    name = "More theme colors",
     description = "Adds link, background, card, chip, icon, bar, selected tab, rail, and pane " +
             "divider colors to Theme management, set separately for dark and light mode, and " +
             "lets its preview show two panes.",
@@ -180,7 +180,7 @@ val themeColoursPatch = bytecodePatch(
                 .firstOrNull { it.opcode == Opcode.INVOKE_DIRECT }
                 ?.let { (it as ReferenceInstruction).reference as MethodReference }
                 ?.takeIf { it.returnType == "I" && it.parameterTypes.isEmpty() }
-                ?: throw PatchException("A text view's link colour is not asked of itself")
+                ?: throw PatchException("A text view's link color is not asked of itself")
             val colouring = mutableClassDefBy(asked.definingClass).methods.single {
                 it.name == asked.name && it.returnType == "I" && it.parameterTypes.isEmpty()
             }
@@ -278,10 +278,10 @@ val themeColoursPatch = bytecodePatch(
                 }
                 if (at < 0) return@forEach
                 if (AccessFlags.STATIC.isSet(method.accessFlags)) {
-                    throw PatchException("The rail asks its colour from a static method")
+                    throw PatchException("The rail asks its color from a static method")
                 }
                 val result = instructions[at + 1] as? OneRegisterInstruction
-                    ?: throw PatchException("The rail does not keep the colour it asks for")
+                    ?: throw PatchException("The rail does not keep the color it asks for")
                 method.addInstructions(
                     at + 2,
                     """
@@ -292,7 +292,7 @@ val themeColoursPatch = bytecodePatch(
                 )
                 answered++
             }
-            if (answered != 1) throw PatchException("The rail asks its colour $answered times")
+            if (answered != 1) throw PatchException("The rail asks its color $answered times")
         }
 
         // The preview's mock screens, redrawn in two panes where that is chosen, once Sync has

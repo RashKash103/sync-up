@@ -149,7 +149,7 @@ public final class ThemeColours {
             int chosen = colour(RAIL, t7.s.e());
             return chosen == 0 ? bars : chosen;
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "theme: could not colour the rail: " + ex);
+            Logger.printInfo(() -> "theme: could not color the rail: " + ex);
             return bars;
         }
     }
@@ -204,7 +204,7 @@ public final class ThemeColours {
                     }
                 }
             } catch (Throwable ex) {
-                Logger.printInfo(() -> "theme: could not colour the line between panes: " + ex);
+                Logger.printInfo(() -> "theme: could not color the line between panes: " + ex);
             }
         });
     }
@@ -277,7 +277,7 @@ public final class ThemeColours {
                 try {
                     theme.put(keyOf(role, dark), hex(colour));
                 } catch (Exception ex) {
-                    Logger.printInfo(() -> "theme: could not share a colour: " + ex);
+                    Logger.printInfo(() -> "theme: could not share a color: " + ex);
                 }
             }
         }
@@ -310,7 +310,7 @@ public final class ThemeColours {
         editing.apply();
         forget();
         int counted = taken;
-        Logger.printInfo(() -> "theme: took " + counted + " colours from a loaded theme");
+        Logger.printInfo(() -> "theme: took " + counted + " colors from a loaded theme");
     }
 
     private static final class Part {

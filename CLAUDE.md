@@ -3879,6 +3879,12 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   `patches/` rather than only the sentence being edited: `Open it there to like, comment or
   follow` shipped in the Instagram banner months after the rule was set, because the rule was
   applied to new text and never swept across what was already there.
+- **Text this bundle writes uses US spelling**: *color*, *behavior*, *favorite*, *center*,
+  *gray*, *canceled*, and *-ize*, in patch names, descriptions, settings rows, messages, help
+  pages, and the README. A patch shipped as *More theme colours* while every row it added said
+  *color*. Identifiers such as `ThemeColours` are not read by anyone choosing patches and stay as
+  they are. Renaming a patch costs readers their saved choice for it in the manager, so get the
+  name right before it ships.
 - **No toasts in a stable release.** `Logger.printException` raises one, and it is not
   conditional in practice: it is gated on `BaseSettings.DEBUG_TOAST_ON_ERROR`, which defaults to
   `true` and has no settings UI in this bundle to turn off. Use `printInfo`, which logs the same

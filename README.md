@@ -186,14 +186,14 @@ service being asked.
 - <a name="stop-the-toolbar-menus-closing-the-app"></a>**Stop the toolbar menus closing the app** — On some devices the app closed the moment the
   sort or overflow button in the toolbar was tapped. A menu opened from the toolbar is drawn
   hanging from under it rather than rising from the bottom, and to place it there Sync takes the
-  behaviour off the sheet's layout parameters. Material's own edge-to-edge handling then asks
-  that same sheet for its behaviour the first time the window hands it its insets, and where
+  behavior off the sheet's layout parameters. Material's own edge-to-edge handling then asks
+  that same sheet for its behavior the first time the window hands it its insets, and where
   there is none it throws, on the main thread. Whether the insets reach the sheet at all depends
   on the device, which is why only some copies did this; the sort chip under the subreddit title
   never enters that mode and was never affected. This answers the one question Material asks and
-  leaves its edge-to-edge work undone for a sheet that has no behaviour to find. Sync already
+  leaves its edge-to-edge work undone for a sheet that has no behavior to find. Sync already
   leaves the navigation bar alone for those menus, so there is nothing of it to miss, and every
-  other sheet still has its behaviour and is untouched.
+  other sheet still has its behavior and is untouched.
 - <a name="load-threads-whose-text-contains-a-dollar-sign"></a>**Load threads whose text contains a dollar sign** — Sync rewrites code blocks and links
   before drawing them and puts the matched text back as a replacement, where a dollar sign
   does not stand for itself. Text such as `${SYS_USER}` aborted the whole thread with
@@ -202,7 +202,7 @@ service being asked.
   taking the markers out of the body it stores for the post and writing that back, which only
   runs for one kind of post and reads a body the markers have already been taken out of, so a
   tap said "Missing post information" instead. A spoiler is hidden by being painted in the
-  colour it sits on, so the one tapped is remembered and that painting is skipped. Nothing is
+  color it sits on, so the one tapped is remembered and that painting is skipped. Nothing is
   fetched, stored, or rewritten, and a spoiler closes again if the text is built afresh.
 - <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** — Turns on the parts of Sync's subscription that need nothing but the
   device they run on, and takes away what can no longer be had.
@@ -231,7 +231,7 @@ service being asked.
       apart, so one that failed on a slow moment still arrives. Where it never does, the card
       keeps the plain link icon it shows while loading.
   - **Painting a user works.** *Paint user* in a comment's menu, and the paint chip on a
-    profile, both open the colour picker, and the colour is drawn on that user's name wherever
+    profile, both open the color picker, and the color is drawn on that user's name wherever
     it appears. Paints are kept on this phone.
   - **Tagging a user works.** *Tag user* is in the same two places. Sync never kept tagging
     behind the subscription, so it needs nothing from this patch, and tags are kept on this phone
@@ -382,22 +382,22 @@ service being asked.
   format with no alpha channel unless something says otherwise, so everything transparent
   arrived opaque, showing whatever the file was saved over — white, for most. The format to
   decode in is answered the library's own way, which every one of its decoders reads, and the
-  colour each tile is filled with before the picture is drawn over it is the background behind
+  color each tile is filled with before the picture is drawn over it is the background behind
   the viewer rather than opaque white. On, under *Images > Deepzoom*.
-- <a name="back-a-see-through-picture-with-grey"></a>**Back a see-through picture with grey** — A picture whose ink is dark and whose background is
+- <a name="back-a-see-through-picture-with-gray"></a>**Back a see-through picture with gray** — A picture whose ink is dark and whose background is
   transparent is composited onto the viewer's black backdrop and disappears — not faintly, but
   exactly, since black over black is black. A gallery was reported whose second and third pictures
   measure an ink luminance of 0.0 out of 255 with 98% of each fully clear: line drawings that open
-  as an empty screen. Such a picture is given a grey sheet to sit on, the size of the picture
+  as an empty screen. Such a picture is given a gray sheet to sit on, the size of the picture
   itself, so the rest of the screen stays black and it reads as a drawing on paper rather than as
-  the app changing colour; it pans and zooms with the picture. The grey is the one the album
+  the app changing color; it pans and zooms with the picture. The gray is the one the album
   overview already draws each picture on, so the viewer and the overview agree.
 
   Only where the picture cannot be seen as it is. What is asked is not what the picture is of —
   that is where this sort of guess goes wrong — but the one number that settles it: how bright the
   ink is. A picture with no transparency, which is every photograph, is never looked at; one that
   is merely soft-edged is left alone; and ink bright enough to read against black is left alone
-  too. The coloured drawing in that same gallery keeps its black backdrop.
+  too. The colored drawing in that same gallery keeps its black backdrop.
 
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
@@ -671,7 +671,7 @@ service being asked.
   screen, with nothing below them to meet, they collect towards the comment that was tapped.
 
   Which comment the fold has to meet is worked out from how far the comments below it are
-  travelling, rather than from where the list has put anything: a thread being folded away is
+  traveling, rather than from where the list has put anything: a thread being folded away is
   laid out wherever the list likes, and the comment that was tapped moves too when *Collapse
   parent comment* is on. Reading positions instead picked that comment, and the children were
   drawn off the top of the screen the instant it was touched. Each end of the fold is read from
@@ -690,7 +690,7 @@ service being asked.
   Unfolding with *Collapse parent comment* turned on, the comment's own body is let out at the
   pace the comments below are making room for it. Sync puts it back in a single frame, which for
   a body that is a picture or a gif meant it was drawn whole from the start with the comment
-  below drawn across the middle of it — the picture appearing to sit behind its neighbour for as
+  below drawn across the middle of it — the picture appearing to sit behind its neighbor for as
   long as the fold lasted.
 
   With *Collapse parent comment* turned on, the tapped comment's own body goes in a single
@@ -721,7 +721,7 @@ service being asked.
   quietly back on the old ones.
 
   That matters because signing in again is the **only** way to change what an account is
-  permitted to do: permissions are fixed when the account is authorised and never afterwards. So
+  permitted to do: permissions are fixed when the account is authorized and never afterwards. So
   this is also what makes *Add account*, used on an account you are already signed in to, a
   working way to re-authorize, without removing the account first.
 
@@ -802,7 +802,7 @@ service being asked.
     screen where a stray drag would be unwelcome.
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
-- <a name="more-theme-colours"></a>**More theme colours** — Sync's *Theme management* lets you
+- <a name="more-theme-colors"></a>**More theme colors** — Sync's *Theme management* lets you
   choose a highlight color, a primary text color, and a secondary text color. This adds nine
   more, each set separately for dark mode and for light mode. They are under *Settings > Theme
   management*, in *Dark tweaks* and *Light tweaks*, after Sync's own three. *Settings > Sync Up*
@@ -919,7 +919,7 @@ service being asked.
   did. A link in a post body in a feed becomes tappable, so tapping directly on one opens
   the link rather than the post.
 - <a name="make-an-address-in-a-post-tappable"></a>**Make an address in a post tappable** — Sync turns a bare address into a link only where
-  it recognises the host, which is Reddit, Imgur and a couple besides. Any address in a
+  it recognizes the host, which is Reddit, Imgur and a couple besides. Any address in a
   post body is written as a link instead. An address already written as a link is left
   alone.
 - <a name="fix-a-superscript-holding-brackets"></a>**Fix a superscript holding brackets** — Sync's markdown reads a backslash escape correctly

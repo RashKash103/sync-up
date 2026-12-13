@@ -50,7 +50,7 @@ private const val PREVIEW_BUTTON =
  * leads to the whole screen from the Sync Up screen.
  */
 internal val themeColoursSettingsPatch = resourcePatch(
-    description = "Adds the theme colour rows to Theme management.",
+    description = "Adds the theme color rows to Theme management.",
 ) {
     execute {
         // **The whole of Theme management, not a copy of its rows.** A page of copied rows had
