@@ -422,6 +422,17 @@ layout — which costs no file at all and is what the id is for.
   a surviving vector whose `fillColor` is a literal `#FF000000` or `#FFFFFFFF` disappears in one
   of the two themes, while the ones Sync uses on its own rows carry
   `android:tint="?attr/..."` and follow the theme.
+- **Another bundle may have wrapped the method first.** Patcheddit's *Fix broken markdown links*
+  wraps Sync's HTML parse (`Lnc/c;->a`): the body moves into a `private static`
+  `morpheOriginal_a_0`, and `a` becomes a call to the extension and then to it. When that ran
+  before `richContent`, our fingerprint (class, signature, `PUBLIC STATIC`) found the stub, and
+  every patch drawing into a body failed with `Could not find instruction index` (issue #74).
+  The manager and the CLI order patches differently, so the CLI never showed it. Anchor on a
+  string the body holds, and leave out `accessFlags`, since Morphe compares them exactly and the
+  moved body is private. To reproduce, patch with the other bundles alone, then apply ours to
+  that APK with `--exclusive -e`. Of what Patcheddit 2.6.1 and HK Morphe Patches 1.10.0 wrap,
+  only this one was found by shape. Their Spoof client wraps `Lw8/b;->c`/`->f` and the
+  user-agent getter, and ours follow the strings into the moved body.
 - **Two methods on a class can have the same signature.** `Loc/c;` has both `u()V` and `p()V`,
   so a predicate matching "no parameters, returns void, on `Loc/c;`" finds the wrong one. Anchor
   on what guards or surrounds the call instead.

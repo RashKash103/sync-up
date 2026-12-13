@@ -12,6 +12,11 @@ Tick an item off only once you have checked it, not when you believe it holds.
   [Patcheddit](https://github.com/wchill/patcheddit).
 - [ ] **Fingerprints are written against the real APK**, read with androguard, never guessed.
   Fingerprint strings equal a whole string of the method, not part of one.
+- [ ] **A fingerprint matches on something inside the method, not on its shape alone.** Other
+  bundles loaded beside this one wrap methods, moving the body into a private
+  `morpheOriginal_<name>_0` and leaving a three-line stub under the old name. A match on
+  signature and class alone finds the stub when that runs first. A string or instruction the
+  body holds follows it, and leave `accessFlags` out, since the moved body is `private`.
 - [ ] **It has a category**, one of the eight already in use, numbered as the others are.
 - [ ] **No text option's description says `folder`, `image`, `mipmap`, `drawable`, `file path`,
   or `separated by commas`, and no key says `icon`, `header`, or `color`**, unless that is the
