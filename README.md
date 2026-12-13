@@ -798,6 +798,48 @@ service being asked.
     screen where a stray drag would be unwelcome.
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
+- <a name="more-theme-colours"></a>**More theme colours** — Sync's *Theme management* lets you
+  choose a highlight color, a primary text color, and a secondary text color. This adds nine
+  more, each set separately for dark mode and for light mode. They are under *Settings > Theme
+  management*, in *Dark tweaks* and *Light tweaks*, after Sync's own three. *Settings > Sync Up*
+  leads to the same *Theme management* screen, with its preview and everything else on it.
+  - **Link color** is the color of links in posts and comments. Left on automatic, links keep
+    the highlight color, as they always have.
+  - **Background color** is the color behind everything: the screen around the posts, the gaps
+    between posts and between comments, and the area behind the status bar.
+  - **Card color** is the color of each post and each comment, and of the *Hot*,
+    *Change view*, and *Random* buttons under a feed's title.
+  - **Chip and text box color** is the color of the vote and comment buttons under a post, the
+    box a post's text sits in, code blocks, and the search box.
+  - **Chip and button icon color** is the color of the arrows, numbers, and icons on those
+    buttons, and of the save and menu buttons beside them.
+  - **Toolbar and bottom bar color** is the color of the bottom navigation bar, a thread's
+    toolbar once you have scrolled down and it comes back over the comments, the tabs at the
+    foot of a thread in tablet mode, and the status bar once a feed or a thread has scrolled. At the top
+    of a feed or a thread, the toolbar sits on the background or card color instead. The
+    toolbar in Sync's settings is not affected.
+  - **Selected tab color** is the color of the pill behind the selected item on the bottom bar
+    and the rail.
+  - **Navigation rail color** and **Pane divider color** are for tablet mode with two panes.
+    The rail is the bar down the left side; left on automatic, it takes the toolbar and bottom
+    bar color, as it always has. The pane divider is the line between the feed and the thread;
+    left on automatic, it is Sync's own faint shadow.
+  - **The preview shows one pane or two.** Under the preview and Sync's *Automatic* and *Manual
+    selection* buttons, *One pane* and *Two panes* switch it between a phone's layout and a
+    tablet's. With two panes, the light and dark previews are stacked rather than side by side,
+    each with a rail, the feed, the pane divider, and a thread. It starts on whichever layout the
+    app is using.
+  - Each row uses Sync's own color picker. *Auto* returns that part to Sync's own color, which
+    is what every part is until you choose one. A color you choose replaces Sync's even where
+    *AMOLED black* or *Extra colorful* is on.
+  - The app redraws as soon as a color is saved.
+  - The colors are stored per account, like Sync's own theme settings, so they travel in Sync's
+    *Backup* and come back with *Restore from backup*.
+  - *Share theme* includes them, and *Load theme* applies them. A loaded theme replaces all
+    nine in both modes: any color the theme does not include goes back to automatic, so the
+    theme looks the way it did for whoever shared it.
+  - *Reset* at the top of *Theme management* returns all of them to automatic, along with
+    Sync's own.
 - <a name="open-links-from-search"></a>**Open links from search** — Paste a link into the search
   panel and it opens, the way it would if it had been tapped in a comment. The button above the
   results says **Open URL** while what is typed is a link, and the keyboard's search key does

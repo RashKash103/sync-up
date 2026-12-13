@@ -4250,6 +4250,80 @@ was asked for and did not arrive; **no log line at all** naming the address mean
 no and nothing ever considered it. Grep the capture for the media id before reading anything
 into which message appeared.
 
+### The theme: one palette class, one summary, and Sync's own colour row
+
+**Every colour Sync draws comes out of `gb.i`, as a pair.** A no-argument method asks whether the
+app is dark (`t7.s.e()`) and calls a `(Z)I` method with the answer, so answering the `(Z)I` one at
+index 0 recolours that part everywhere it is drawn, in both modes. `themeColoursPatch`
+(`ui/theme/`) does that for six of them. Which part each is was **measured**, by painting one at a
+time magenta and reading the screen, because the names and callers do not say:
+
+| `(Z)I` | Paints |
+| --- | --- |
+| `Q` | the background behind everything, status bar area included |
+| `g` | post and comment cards, and the *Hot* / *Change view* / *Random* buttons |
+| `i` | vote and comment chips, a post's text box, code blocks, the search box |
+| `y` | icons and numbers on those chips, and the save and menu buttons |
+| `G` | bottom bar, rail, the status bar once scrolled, a thread's toolbar coming back over comments |
+| `N` | the selected pill on the bar and the rail |
+| `E` / `L` / `r` | primary text, secondary text, highlight: Sync's own overrides already cover these |
+
+`G` is **not** the settings toolbar, which stays on the background and turns grey on scroll; that
+grey comes from somewhere else. `A`, `n`, `c` and `w` drew nothing on any screen tried. Links are
+not a palette method: `BaseTextView.x()` sets `setLinkTextColor` from its private `o()`, which
+answers `gb.i.q()`, so the link colour is answered there and falls back to the highlight. The
+theme preview (`SingleThemePreferencePreview`) asks `gb.i.r` once for its link example, which is
+swapped for one call of the same shape.
+
+**A screen is redrawn only when `gb.i.s()` changes.** That is a hash of Sync's own theme settings,
+noted by every `BaseMaterialActivity` as it is built and compared on the theme broadcast and on
+every `onStart`. A colour of ours left out of it changed nothing on the screen until the screen
+was rebuilt, which reads as the setting not saving. Ours are folded in before its one return.
+
+**Sync's colour row is reusable, but three things about it assume Sync's six keys.**
+`MonetDarkColorOverridePreference` draws, picks, resets (*Auto*) and saves through
+`SettingsSingleton.C` (the `#RRGGBB` text, in the per-account file) and then
+`SettingsSingleton.v`/`.e`, which find a field of that name on `Settings` by reflection and throw
+for any other; `Q0` gives the automatic colour and throws `Unexpected color key` for any other.
+All three are answered for `sync_up_theme_*` keys first. Its title and icon are `app:title` and
+`app:icon`, not the `android:` names, and the `app:` ones win.
+
+**Read the colours through `t7.z.g`, the accessor Sync's row writes with**, so that whichever
+account is signed in the two agree. And force full opacity on what is read: a picked `#000000`
+is otherwise 0, which means automatic.
+
+*Share theme* exports only keys beginning `monet_`, read by reflection, and *Load theme* applies
+only those, so ours are added and read at each end. *Reset* on Theme management removes every key
+on the screen, ours included, then reloads, which needs nothing. Measured on a device: all six
+view types in both modes, tablet dual and single pane, the gathered page, search, a backup
+carrying all thirteen keys set and a restore putting changed ones back, share, load, reset, and
+the background winning over *AMOLED black*.
+
+**Two panes add only two things a colour can be set for, and neither is a palette method.** In
+dual pane every other part already takes one of the colours above: the rail takes `G`, its pill
+`N`, the feed `Q` and `g`, the thread pane `g`, and the tabs at its foot `G`. The rail asks for
+it in exactly one place, `SyncNavigationRailView`'s single `gb.i.F()` (the no-argument `G`), so
+that answer is handed to `ThemeColours.rail`, which keeps it where no rail colour is chosen. The
+line between the panes is a bare 2dp `View` in `activity_main_tablet.xml` with
+`@drawable/shadow_vertical` (a fixed `#22212121` gradient), used nowhere else; the patch gives it
+an id and colours it from the same hook, posted, putting the shadow back on *Auto*.
+
+**The preview is two mock screens and a pair of Sync's own buttons, and both can be added to.**
+`preference_theme_preview.xml` holds `ThemePreferencePreview`, a row of two
+`SingleThemePreferencePreview`s (light, then dark; `a` is the dark flag, and its views are
+ButterKnife-named: `toolbar`, `contentOne` to `contentThree`, `fab`, `bottomNav`), and Sync's
+*Automatic* and *Manual selection* `MonetContentBackgroundButton`s, which show which is chosen
+with `setSelected`. The patch copies that pair for *One pane* and *Two panes*, and `PanePreview`
+redraws each mock screen at the end of its colouring method `b()`, which runs whenever the
+preview is bound. Two panes stacks the pair, 210dp each, and adds a rail, a divider, and a
+thread to each. **Split only once a mock screen spans its row:** the second of the two found the
+row already stacked and was split at its old, half width, so one thread pane came out far
+narrower than the other.
+
+**The Sync Up screen leads to Theme management itself.** Its rows were copied onto a page of their
+own at first, which left out the preview, *Share theme*, *Load theme*, and *Reset*.
+`GatheredSettings.page` naming `MONET_ADVANCED` and the screen's file is the whole of it.
+
 ### A comment's width is worked out from the screen, which is wrong on every tablet layout
 
 **`CommentsHtmlTextView.J` sizes a comment's text as `t7.y0.b()` less the row's paddings, and

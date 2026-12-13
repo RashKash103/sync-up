@@ -27,6 +27,9 @@ Tick an item off only once you have checked it, not when you believe it holds.
 
 ## Writing it
 
+- [ ] **A setting that changes a colour of the theme is folded into `gb.i.s()`.** Sync redraws
+  a screen only when that summary of its theme changes, so a colour left out of it changes
+  nothing until the screen is rebuilt, which reads as the setting not saving.
 - [ ] **Every extension class the app calls into or builds is public**, with a public
   no-argument constructor where the system or Sync builds it. The patch checks this and fails
   rather than crashing on a device.
