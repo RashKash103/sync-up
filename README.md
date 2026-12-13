@@ -930,6 +930,13 @@ service being asked.
   filled in. Nothing leaves the phone until you choose one, and a recording interrupted by a
   crash is offered the next time Sync opens. It can also open Developer options at *Animator
   duration scale* and *Show taps*, for glitches too quick to see.
+- <a name="unlock-90-or-120-hz-where-sync-is-held-at-60"></a>**Unlock 90 or 120 Hz where Sync
+  is held at 60** — Some phones keep an app at 60 Hz unless the app asks for more, and Sync never
+  asks, so scrolling there is less smooth than elsewhere on the phone. Each window asks for the
+  highest refresh rate the screen offers at its current resolution. Most recent phones already
+  speed Sync up while it scrolls, and on those nothing changes: a Galaxy Fold on Android 17
+  showed 120 Hz with and without it. The system still decides, and lowers it for battery saver
+  or heat as it would for any app.
 
 #### Text
 

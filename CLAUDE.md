@@ -3179,6 +3179,14 @@ hands the words to the extension at once.
 room included, cut that much off the picture's sides. The 8dp gap under every picture had always
 done this, too little to notice; a caption made it obvious.
 
+**Most phones need no help here.** On a Galaxy Fold on Android 17, the refresh rate overlay
+read 120 Hz in Sync with and without the patch: Samsung marks a scrolling window
+`setFrameRateCategory category=high` by itself. The patch is for phones that keep an app at 60
+unless it asks, which is why it is named for them.
+
+**The emulator offers one display mode, at 60 Hz**, so a request for a higher refresh rate cannot
+be seen there. Each window logs what it asked for, which is all the emulator can confirm.
+
 ## Frameworks this bundle provides
 
 Reusable machinery that already exists here. Prefer adding to one of these over building a
