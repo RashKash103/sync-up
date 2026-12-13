@@ -332,6 +332,10 @@ service being asked.
   size in use are faded, and they change as the size is chosen. Nothing is ever drawn wider
   than the comment it sits in, including on a tablet, where Sync works out how wide a comment
   is from the whole screen even when the comments have only one pane of it.
+
+  A picture with a caption — written by Reddit as the link's words, such as `[3D map](…)` — has
+  the caption written under it in smaller type. That includes the pictures Sync already draws
+  in a post's text, where the caption was otherwise thrown away.
 - <a name="show-videos-posted-in-comments"></a>**Show videos posted in comments** — Reddit writes a video posted in a comment as a link
   to a player page on its own site, which opens in a browser and is answered with a banned
   notice. The link is pointed at the video itself, so it is drawn beside the comment like

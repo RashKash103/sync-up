@@ -3164,6 +3164,21 @@ rewritten at index 0 of `Ly7/b;->b`, where the mirrors also hook. Whatever is in
 runs first. Uploaded videos are rare in text: a week of several large subreddits held none, and
 a test address was built from an ordinary video post's id instead, which Reddit serves the same way.
 
+**Sync throws a preview picture's caption away.** A Reddit picture in text is written
+`[caption](https://preview.redd.it/…)`, and Sync's parser appends `&height=` to the address when
+the size is known. The `&height` branch of `Lnc/d;->e` then reads the link's words with
+`Loc/c;->r` and discards the result. `move-result-object` after that call is the only way to the
+words, and the register chosen has to be written before it is next read. `v5` looked free across
+the branch and held a float a few instructions later, which failed verification as
+`register v5 has type Reference: java.lang.String but expected Float` and took the app down on
+the first body with a picture. The patch now picks a register whose next touch is a write, and
+hands the words to the extension at once.
+
+**A picture span made taller for its caption must still be decoded at the picture's height.**
+`shapeFor` asks Glide for the span's size and center-crops, so asking for the whole span, caption
+room included, cut that much off the picture's sides. The 8dp gap under every picture had always
+done this, too little to notice; a caption made it obvious.
+
 ## Frameworks this bundle provides
 
 Reusable machinery that already exists here. Prefer adding to one of these over building a

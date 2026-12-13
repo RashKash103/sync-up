@@ -11,12 +11,12 @@ import java.util.Map;
  * than through a stub of every method the palette has. The patch has already checked each name
  * is there, with the shape this expects, before anything is drawn.
  */
-final class Palette {
+public final class Palette {
     private Palette() {}
 
     private static final Map<String, Method> found = new HashMap<>();
 
-    static synchronized int ask(String name, boolean dark) throws Exception {
+    public static synchronized int ask(String name, boolean dark) throws Exception {
         Method method = found.get(name);
         if (method == null) {
             method = Class.forName("gb.i").getMethod(name, boolean.class);
