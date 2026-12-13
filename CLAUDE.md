@@ -3158,6 +3158,12 @@ which is Sync's own behavior and never reaches the sheet.
 `oauth.reddit.com/search.json?q=url:<link>` answers the same listing shape, and found 10 posts on
 one link where `duplicates` found 9. `api/info?url=` answers 403, so it is not an alternative.
 
+**A video uploaded into text is a `reddit.com/link/<post>/video/<id>/player` address**, which Sync
+hands to a browser. `https://v.redd.it/<id>` plays in Sync's own viewer, so the address is
+rewritten at index 0 of `Ly7/b;->b`, where the mirrors also hook. Whatever is injected there last
+runs first. Uploaded videos are rare in text: a week of several large subreddits held none, and
+a test address was built from an ordinary video post's id instead, which Reddit serves the same way.
+
 ## Frameworks this bundle provides
 
 Reusable machinery that already exists here. Prefer adding to one of these over building a

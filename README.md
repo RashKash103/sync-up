@@ -309,6 +309,10 @@ service being asked.
   neither — posts whose media has been pulled — and one served the manifest and refused the
   playlist. None did the reverse. Sync's own player already builds a DASH source for an address
   ending `.mpd`, so nothing new is asked of it.
+- <a name="play-reddit-video-links-in-sync"></a>**Play Reddit video links in Sync** — A video
+  uploaded into a post's text or a comment is written as a `reddit.com/link/…/video/…` address,
+  which Sync opened in a browser. It is played in Sync's own player instead, as any other Reddit
+  video is.
 - <a name="show-media-in-a-comment-where-it-sits"></a>**Show media in a comment where it sits** — Sync draws a link in a comment inline only
   where the address ends in one of five extensions or names one of a handful of services;
   everything else becomes a chip naming where it goes. This widens that to everything Sync
