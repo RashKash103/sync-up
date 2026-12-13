@@ -1,3 +1,9 @@
+## [1.18.2-dev.1](https://github.com/RashKash103/sync-up/compare/v1.18.1...v1.18.2-dev.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Apply Show polls alongside Patcheddit's Fix broken markdown links ([0a820fa](https://github.com/RashKash103/sync-up/commit/0a820fafeda01cef8babd1fd0f36569bf2691715)), closes [#74](https://github.com/RashKash103/sync-up/issues/74)
+
 ## [1.18.1](https://github.com/RashKash103/sync-up/compare/v1.18.0...v1.18.1) (2026-12-12)
 
 ### 🐛 Bug Fixes
