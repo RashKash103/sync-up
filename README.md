@@ -973,6 +973,11 @@ service being asked.
   the feed closing its drawer or a web page stepping back through its history, keep doing it. A
   subreddit in a window of its own closes its side panel or drawer first, as it always did.
 
+- <a name="let-android-say-what-was-copied"></a>**Let Android say what was copied** — From
+  Android 13, Android shows its own preview whenever an app puts something on the clipboard, so
+  Sync's *Text copied to clipboard* or *URL copied to clipboard* message said the same thing a
+  second time, over the top of it. Those are left out on Android 13 and later and kept on older
+  versions. Messages that something could not be copied are always shown.
 #### Text
 
 - <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in
