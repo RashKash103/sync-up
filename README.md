@@ -547,6 +547,14 @@ service being asked.
   controls, as it always did. Still pictures only; a GIF or a video cannot be dragged. The app
   you drop into decides what it accepts: a message being written takes a picture, while the
   Files app takes only files from storage.
+- <a name="picture-in-picture-for-videos"></a>**Picture-in-picture for videos** — Adds **Keep
+  videos playing in a small window** under Settings > Media, in a category of its own, **off**
+  until you turn it on. With it on, leaving the viewer while a video plays, by going home or
+  switching apps, keeps the video playing in a small window over everything else, shaped to the
+  video. The window has Android's own controls: a play and pause button, a button to bring the
+  viewer back full screen, and one to close it, which closes the viewer too. Android 8 and later.
+  The viewer now handles turning the screen and opening a foldable itself, which it has to for the
+  window to work, so a zoomed picture is fitted to the screen again afterwards, as before.
 
 #### Archives
 

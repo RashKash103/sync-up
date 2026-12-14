@@ -85,6 +85,7 @@ public final class Problems {
                 "A RedGifs or Gfycat link does not work",
                 "A YouTube video will not play",
                 "Downloading the video failed",
+                "The small window does not appear or misbehaves",
         }),
         POSTS("Posts", new String[]{
                 "The post's text is drawn wrongly",

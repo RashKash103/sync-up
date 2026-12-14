@@ -3288,6 +3288,74 @@ only the volume keys, so the test is whether the method asks about key 4. Note t
 `opcode.name` is the smali name (`const/4`), so compare the `Opcode` itself. Hold a gesture
 mid-way with `input motionevent DOWN`/`MOVE`, then take a screenshot, to see what it draws.
 
+**Sync says "copied" through `gb.p`, in three shapes.** `c(Context, String)`, `d(String)` and
+`e(String, Context)` are its passing messages; `Ld7/f;` `a`/`b`/`c`, `Lt9/y2;->r0`, the post
+holders' select-text dialogs, `ShareReceiver` and Volley's error dialog each say a copy through
+one of them. `copiedMessagesPatch` finds every method holding *copied to clipboard* or *Text
+copied* and stands in for the call, so Android 13's own clipboard preview is not said twice.
+Measured: an unpatched copy shows *Text copied to clipboard* on top of Android's preview.
+
+**All of Sync's text shares end in `Intent.createChooser` on `Ld7/f;`** (`s`, `t` and `u`), so
+one stand-in reaches every share. Android 14's `EXTRA_CHOOSER_CUSTOM_ACTIONS` takes
+`ChooserAction`s; the sheet tints their icons itself, in both themes. The sheet already copies
+the shared text, so only actions it cannot do are worth adding. A copy action needs a receiver
+of ours declared in the manifest (`exported=false` works, since the `PendingIntent` is sent as
+the app).
+
+**A download's progress is `AbstractDownloadMediaJob.C(words, max, progress)`**, posting with
+`NotificationManager.notify(int, Notification)`; `B(words, progress)` calls it with 100. A video
+always passes -1, so its bar is indeterminate; an album counts pictures. Every ending cancels the
+id first (`z` success, `A` failure, `onStopped`), so a promoted notification cannot outlive the
+download. **Android 16 promotes it only with `POST_PROMOTED_NOTIFICATIONS`, an ongoing flag and
+the extra `android.requestPromotedOngoing`** — `setRequestPromotedOngoing` is not in the API 36
+SDK this builds against. Sync cancels a download by the notification's delete intent, which an
+ongoing one cannot fire, so it is offered as a button. **The emulator saves a 100 MB video in a
+couple of seconds**, and `adb emu network speed` does nothing on Wi-Fi; a slow CONNECT proxy set
+with `settings put global http_proxy 10.0.2.2:<port>` is what holds a download open, and a video
+already played is copied out of ExoPlayer's cache in a second whatever the network does.
+
+**Sync asks for a picture with `GET_CONTENT` in two places**: `UploadImageDialogFragment
+.onGalleryButtonClicked` (`image/*`) and the submit screen's `ma/n$f.onClick` (`*/*` with
+`EXTRA_MIME_TYPES` png/jpg/jpeg). **Android 14 and later already route an `image/*`
+`GET_CONTENT` to the photo picker**, so the patch matters most for the submit screen and older
+versions. `ACTION_PICK_IMAGES` honors `EXTRA_MIME_TYPES` (measured: GIF, WebP and HEIC left out)
+and wants *Done* tapped even for one picture. **Reddit's `api/media/asset.json` answers 403 with
+a web page now and then**, to an unpatched copy as readily as a patched one; do not blame the
+picker for it.
+
+**A long press on a picture in the viewer is Sync's**: `SubsamplingViewVerticalDragLayout.f(Lbc/d;)`
+sets it, and `ImageViewerFragment$p` shows or hides the controls. The zooming view's address is
+its one `Uri` field, a `file://` into Sync's own cache. **The Files app refuses a dropped file
+that is not from a storage provider** (`Reporting drop result: false`), so test a drop with a
+message being written in Google Messages; `wm shell splitscreen moveToSideStage <task> 1` puts
+an app beside Sync on the phone emulator.
+
+**Picture-in-picture: the viewer stops the player only in its `onStop` (`ImageViewerFragment.n2`)**,
+and a window in picture-in-picture is paused, not stopped, so playback carries on. Sync's
+`isVideoPlaying()` answers whether there is a player, so ask ExoPlayer's own `isPlaying()` through
+the view's `mPlayer`; ExoPlayer keeps its member names (`getVideoSize`). The viewers declared
+`configChanges=uiMode` only, so they would be built again on the way into the small window; they
+now handle size and orientation too, and **a zooming picture keeps the zoom of the old shape
+unless `resetScaleAndCenter` is called** after a rotation or a fold. **Closing the small window
+stops the viewer before it says it has left picture-in-picture**, so the viewer is finished when
+it is stopped while still in it with the screen on; a screen switched off stops it too and must
+not close it.
+
+**The home gesture never calls for picture-in-picture in time; only auto-enter works there.**
+From Android 12, swiping home takes the app off the screen before `onUserLeaveHint` can enter
+anything, so the window has to have said beforehand, with `setAutoEnterEnabled(true)`. The
+viewer says so every half second while it is resumed, and only while the video is playing. The
+Home key, `input keyevent HOME`, and opening another app from a notification all still go
+through `onUserLeaveHint`, which is why the first test passed: **test with a real swipe**, a
+fast `input swipe` from the bottom edge (`624 1960 624 700 200` at 1248x1972). A slow one made
+of `input motionevent` steps is read as Recents.
+
+**Sync's download Delete button (`DeleteReceiver`) deletes nothing.** It calls
+`DocumentFile.fromSingleUri(uri).delete()` on an address that is not a document, which fails
+with `Unsupported call: android:deleteDocument`, ignores the answer, and says *Deleted!*.
+`deleteDownloadPatch` stands in for the whole `onReceive`. Sync always asks for a folder before
+it saves, so there is always a write grant for the folder the file is in.
+
 **`collapsed` in `tbl_posts` means "left out", not "folded".** The thread's query selects
 `collapsed='0'` (`Lq8/c;->b`), so a comment written with `collapsed=1` is simply not there, and
 its replies stay, stranded under nothing. Sync's own user filter writes `comment_filtered='1'`,
