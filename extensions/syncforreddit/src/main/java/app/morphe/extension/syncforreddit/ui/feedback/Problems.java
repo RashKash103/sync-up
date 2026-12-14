@@ -111,6 +111,7 @@ public final class Problems {
                 "A random subreddit will not open",
                 "Swiping a post away shows the wrong thing",
                 "A link typed into search did not open",
+                "The navigation pill skips, misses, or covers something",
         }),
         APP("The app itself", new String[]{
                 "The app crashes",

@@ -427,17 +427,31 @@ public final class PredictiveBack {
             shade.setAlpha((int) (Math.max(0f, Math.min(1f, 1f - at)) * 255f));
         }
 
+        /**
+         * Where each pane was, and how opaque, before the peek moved it. Most sit at nought, but
+         * a view of this bundle's own may be placed by its translation, as the navigation pill
+         * is: the peek is added to that rather than written over it, or the pill was thrown to
+         * the corner during the gesture and left at nought after it.
+         */
+        private final java.util.Map<View, float[]> before = new java.util.WeakHashMap<>();
+
         /** Moves every pane as one, about the middle of the window. */
         private void placePanes(float scale, float x, float y, float alpha) {
             View window = window();
             for (View pane : panes()) {
-                pane.setPivotX(window.getWidth() / 2f - pane.getLeft());
-                pane.setPivotY(window.getHeight() / 2f - pane.getTop());
+                float[] was = before.get(pane);
+                if (was == null) {
+                    was = new float[] {pane.getTranslationX(), pane.getTranslationY(),
+                            pane.getAlpha()};
+                    before.put(pane, was);
+                }
+                pane.setPivotX(window.getWidth() / 2f - pane.getLeft() - was[0]);
+                pane.setPivotY(window.getHeight() / 2f - pane.getTop() - was[1]);
                 pane.setScaleX(scale);
                 pane.setScaleY(scale);
-                pane.setTranslationX(x);
-                pane.setTranslationY(y);
-                pane.setAlpha(alpha);
+                pane.setTranslationX(was[0] + x);
+                pane.setTranslationY(was[1] + y);
+                pane.setAlpha(was[2] * alpha);
             }
         }
 
@@ -669,6 +683,7 @@ public final class PredictiveBack {
             progress = 0f;
             putBackWhatIsBeneath();
             placePanes(1f, 0f, 0f, 1f);
+            before.clear();
             View content = dressedContent;
             if (dressed && content != null) {
                 content.setClipToOutline(clipped);

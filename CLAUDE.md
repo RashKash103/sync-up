@@ -3356,6 +3356,143 @@ with `Unsupported call: android:deleteDocument`, ignores the answer, and says *D
 `deleteDownloadPatch` stands in for the whole `onReceive`. Sync always asks for a folder before
 it saves, so there is always a write grant for the folder the file is in.
 
+**Sync's own comment navigation is four public members of `CommentsFragment`.**
+`onNextClicked()`/`onPreviousClicked()` (which call `P3`/`Q3`) follow the reader's navigation
+mode, as the volume keys do, and `nextLongPressed()`/`previousLongPressed()` jump to the end and
+the top. ButterKnife binds them, so they keep their names. `navigationPillPatch` reaches them
+through a stub, and checks at patch time that all four are still public.
+
+**An album's pager has one page more than it has pictures.** `MultiImageActivity$j.c()` answers
+the count plus one wherever there is more than one, and the last page is the grid of every
+picture. A "last picture" that goes to `count - 1` opens the grid. The pager is
+`HackyViewPager`, which only the album uses. On `ViewPager`, `t()` is getCurrentItem, `q()`
+getAdapter, and `S(int, boolean)` setCurrentItem; on its adapter `a`, `c()` is getCount.
+
+**A feed is stepped a post at a time with framework calls alone, and collapses the header as a
+finger does.** The next post is the laid-out row starting nearest below the top. The previous one
+is not laid out while the current row sits exactly at the top, so a `scrollBy` of one pixel
+brings it in first. Each frame is reported through `startNestedScroll`,
+`dispatchNestedPreScroll`, and `dispatchNestedScroll`, which RecyclerView keeps under the
+framework's names: the header takes what it wants of each step and the list moves the rest, so
+the header and the bottom bar collapse and come back exactly as under a finger. A plain
+`scrollBy` leaves them where they were.
+
+Two things about where "the top" is. The list runs under the status bar once the header has
+collapsed, so the line is below the window's top inset, measured with `getLocationInWindow`.
+And a subreddit's banner pads the list without clipping to it, so that padding scrolls away and
+only counts where `getClipToPadding()` is true. Because the header moves the list while it
+scrolls, the step is worked out again on every frame from where the row really is, rather than
+as a distance fixed at the start.
+
+**At the very top, the header has to be put away before the first post can be "at the top".**
+The first post already sits at the top of the list there, so measuring in the list's own terms
+finds nothing to move to and takes a press or two to get going. The next post is chosen on the
+screen instead, by its distance from the status bar, so one press collapses the header and leaves
+the first post at the top. Anything the list cannot take at the top is a pull to refresh:
+`SwipeRefreshLayout` is the list's own nested-scroll parent, so `openHeader` (Top and Refresh)
+sends the header's share from the refresh layout itself to the screen around it, past the
+spinner, with one pixel reported as taken because Material's hide-on-scroll bar reads only
+`dyConsumed`.
+
+**Going up moves the list alone.** It used to scroll with the header as a finger does, which
+brought back Sync's slim toolbar on the way and the whole large header at the top, and the
+reader asked for neither. A plain `scrollBy` with no nested scroll started leaves the header and
+the bottom bar where they are. Up stops at the first post rather than scrolling into the room a
+subreddit's banner leaves above it, and dims there: `FIRST_AT` keeps the scroll offset at which
+each list has its first post at the top.
+
+**Whether the pill has faded is the app's, not the screen's.** Each screen has its own pill, and
+each used to start bright and keep its own clock: a covered screen's fade went on counting, a new
+page undid a fade, going back from a post that had faded showed the feed's pill bright, and a
+pill that closed itself after fading came back as a bright button that then faded again. A
+static `faded` is set by the fade and cleared only by a touch on the pill, every pill takes it
+on from its first frame, and `resume` runs the clocks on the screen in front alone.
+
+**A move timed by the clock jumps whenever a frame is slow, and Slides makes slow frames.** Its
+posts are taller than the screen and frames of 150 to 350 ms come while they are laid out. The
+first frame after such a stall carried the whole step, measured by logging the post's position
+on every pre-draw: 487 px in one frame. A move now advances by at most 20 ms of its curve per
+drawn frame, so a stall delays it rather than skipping part of it. Measured in all six view
+types after the change: 14 to 22 frames per step, no frame carrying more than about a quarter of
+a step, and nothing going backwards. `screenrecord` cannot settle this: the emulator recorded
+35 frames in 3.3 seconds. **And a row can be rebound in the middle of a move**: Cards did it
+once, and a move aimed at the old view stopped a third of the way. What was left is now carried
+on from the list's scroll offset and the header's movement.
+
+**`ui_mode_new` is an `int`**, not a string like Sync's list settings. Writing it as text takes
+the app down at startup with `ClassCastException` in `RedditApplication.onCreate`.
+
+**A bundle's setting keys are claimed by prefix on the gathered screen.** The bottom bar's group
+claims `sync_up_nav_`, so a pill whose keys began `sync_up_nav_pill` was put on the bar's page.
+Pick a prefix no other group starts with.
+
+**Each screen is a window, and a view lives in one window.** A new screen slides in as a window
+of its own, covering the old screen's pill at once (a pill on the right edge is the first thing
+the incoming window covers). Nothing in the app can keep one pill still through the change
+without a window over other apps. What the pill does instead is get onto the new screen before
+its first frame, from a one-shot pre-draw listener in `onActivityStarted` that cancels that
+frame, borrowing the last screen's shape until its own target has loaded. Measured: the old
+screen's last frame and the new screen's first both have a pill, where there were six frames
+without one before.
+
+**The pill is placed by the end it keeps still, not by its corner.** A stacked pill stores its
+bottom edge and one side by side the edge on its side of the screen (`sync_up_pill_across` below
+500 is the left), both as fractions of the room the window leaves. Storing the top-left corner
+as a fraction of where that corner may go moved every button whenever the number of buttons
+changed. The one-button style grows and shrinks by animating the layout's length with its
+gravity at the kept end: a `LinearLayout` shorter than its children lays them out past its far
+edge and clips them, and its rounded background follows the length, so nothing has to be
+clipped by hand. Measured: the closed button, the close button on the feed, and the close button
+in the viewer all centered at y=1022.
+
+**A screen still loading borrows the last pill, so only screens that can have one may.** It is
+how a post arrives with its pill, and it put the feed's pill over Settings and every page of it
+for the 2.5 s a screen is allowed to load. `mayHavePill` names the four that can carry one
+(`MainActivity`, `CasualActivity`, `CommentsActivity`, and the two viewers).
+
+**A post taller than the screen hides the next one from Down.** Only rows on the screen are
+laid out, so there was no next post to aim at, and Down fell back to a page at a time and left
+a tall picture half shown. It is aimed at the tall row's bottom and the space between posts
+(read off two rows laid out side by side) instead, and `lineUpNext` corrects the landing once
+the next row exists. Measured in Slides at the Fold's size on r/OldSchoolCool, whose first post
+is taller than the screen.
+
+**Predictive back moves every view in the window by its translation, and the pill is placed by
+its own.** The peek wrote over the pill's translation, so the pill flew to the corner during
+the gesture and sat at nought after a cancel. `placePanes` now adds the peek to whatever each
+view had and gives that back on reset, so the pill rides along with its page.
+
+**A move can run into the end of what the feed has loaded.** On a cold start Cards had three
+posts in the adapter: `canScrollVertically(1)` answered false with the scroll range at
+1977 px, the step stopped 23 px into 659, and the next posts arrived about a second later with
+the range at 5272. It reads exactly like the header or the nested scroll eating the move, and
+two rounds of logging went into that before the range said otherwise. `finishWhenLoaded` waits
+for them and chases the rest. Each post stops `GAP_DP` below the top line, which `line()` and
+the status line used by `down()` both carry.
+
+**The close button's X is the closed button's two arrows, met.** `PillIcon.arrowsToX` draws
+both: the up arrow moves down until its point is at the middle and becomes the X's lower half,
+the down arrow the upper half. CLOSE is drawn by the same method, so the two ends of the morph
+are the same drawing, and `resize` turns it over the same curve as the length.
+
+**An elevation shadow is clipped to the parent's box**, so a pill in a row that clips its
+children draws a square end under a round one. The settings preview turns `clipChildren` off.
+
+**The picture viewer is handed its post as `comments_url`.** `AbstractImageActivity` reads it
+from the intent, so the viewer can open the post's comments with Sync's own link handler,
+`y7.b.b(Context, String)`, with no patch of its own.
+
+**A feed row opens through the feed's own callbacks.** Every post row's holder extends `tb/a`,
+which holds the post (`j()`) and the feed's callback (`k()`, protected, so it is read by
+reflection by its return type). On that callback, `ya/a.k(Pair[], post)` opens the viewer, and
+passing no views is what Sync's small cards do. `ya/a.v(post)` opens the comments. The holder is
+reached through the row's `RecyclerView.LayoutParams`, by the field whose type is the
+ViewHolder. `xa/d.Y0()` is the kind Sync wrote as `sync_type` (`Lc8/e;->h`): 1 is a picture, 2
+text, 3 and 9 links, 4 a video or GIF, 6 an Imgur album, and 10 a Reddit gallery. **Comment rows
+share that base** (`CommentHolder` and `PostCommentHolder` keep their names), and **a thread's
+header row is `pb/a`, whose `j()` answers nothing**. A thread's post is `CommentsFragment.A3()`,
+the thread, then `ya/c.e0()`, and `y7/b.d(Context, Pair[], post)` opens it in the viewer.
+
 **`collapsed` in `tbl_posts` means "left out", not "folded".** The thread's query selects
 `collapsed='0'` (`Lq8/c;->b`), so a comment written with `collapsed=1` is simply not there, and
 its replies stay, stranded under nothing. Sync's own user filter writes `comment_filtered='1'`,

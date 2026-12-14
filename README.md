@@ -1018,6 +1018,60 @@ service being asked.
   **Open in browser**, **Copy title**, and **Copy as Markdown**, which copies
   `[the title](the link)`. Each appears only where it has something to work on: a comment has no
   title, so it gets only *Open in browser*. Android's own *Copy* for the link is still there.
+- <a name="navigation-pill"></a>**Navigation pill** — Adds a *Navigation pill* category under
+  Settings > General, and a page of its own on the Sync Up screen, off until you turn on *Show
+  the navigation pill*. A preview at the top shows the pill as it is set up on each kind of
+  screen: the main feed, a subreddit, a post, an album, and a picture or video. It puts a floating
+  pill on the screen that is enough to use Sync without touching anything else:
+
+  - **On a feed**, the arrows move a post at a time. Going down collapses the header and the
+    bottom bar as scrolling does, and from the very top one press puts the header away and
+    leaves the first post at the top. Going up moves only the posts and stops at the first one,
+    so neither bar comes back; Top and Refresh bring the header back. Each post stops a little
+    below the top rather than against it. A post taller than the screen is passed in one
+    press, straight to the next post. A press that reaches the end of the posts loaded so far
+    waits for the next ones and then finishes the move. **Open**
+    opens the post at the top: a picture, video, or album goes straight into the viewer, and
+    anything else opens its comments.
+  - **In a post**, the arrows move a comment at a time with Sync's own comment navigation, so
+    they follow whichever navigation mode you chose, as the volume keys do. **Open** shows the
+    post's picture, video, or album, and is dimmed where it has none.
+  - **In an album**, the arrows move a picture at a time, and the bar shows which picture you
+    are on.
+  - **In the viewer**, **Comments** opens the post's comments, or goes back to them where the
+    viewer was opened from them.
+  - **Back** closes a post, a subreddit, or the viewer, as the back gesture does. It is left off
+    the main feed, where it would close the app.
+
+  Every button can be turned on and off under *Navigation pill buttons*: Refresh, Top,
+  Previous, the picture count, Open, Next, End, Comments, and Back. Each one's description says
+  where it appears, since some appear only in some places. Refresh, Top, and End start off.
+  Holding an arrow goes to the top, or to the end of a post or an album, so they can stay off.
+  Refresh is at the far end, out of the way, since it gives up your place. A screen where every
+  button that would appear is turned off has no pill.
+
+  The pill is either always open, or one button that opens into it when tapped. That button
+  opens out of the spot where it sits, so the close button takes its place and a second tap there
+  closes it again. As it opens, its two arrows slide through each other and become the X, and
+  they come apart again as it closes. Once open it stays open as you go into a post, and closes after a few seconds
+  of not being touched, unless that is turned off. Opening and closing are animated. The pill comes in three sizes,
+  vertical or horizontal, and shrinks its buttons where it would not fit on the screen.
+
+  A vertical pill keeps its bottom still, so the bottom button does not move from one screen to
+  the next however many buttons are above it. A horizontal one keeps the end nearer its side of
+  the screen, and the one-button style puts its close button at that end. Drag the pill anywhere:
+  it settles against the nearer side when let go, and every screen puts it where you last left
+  it. It only moves from there where the screen has no room for it. It fades a few seconds after
+  you last touched it, and stays faded from screen to screen, going back included, until you
+  touch it again. How opaque it is while in use can be set from 50% to 100%, and it fades to the
+  same share of that. Each of those can be turned off, and so can the pill on feeds, in posts,
+  or in albums. On a tablet with a feed and a post side by side, it moves whichever one it is
+  over.
+
+  Each screen of Sync is a window of its own, so a new screen arrives with its own pill, in the
+  same place, and slides in with it. Settings and any other screen without a pill have none
+  from the moment they open. Keeping one pill still over both would take permission to
+  draw over other apps.
 
 #### Text
 
