@@ -3207,6 +3207,12 @@ its background is opaque as it is handed one, and an opaque black faded afterwar
 black behind the screen instead of the feed, measured. Every child of the decor view moves as one,
 pivoting on the decor's middle, and only the largest is given round corners.
 
+**The *Copy...* sheet is `Lt9/y;`**, built in `A4`: *Copy title* and *Copy permalink*, then
+*Copy selftext* where `xa.d.Y0()` is 2 (a text post) or *Copy link* otherwise, then *Copy
+username*. Its tap handler copies `xa.d.N0()` whatever the post is, so `copyPostTextPatch` only
+adds the text entry after the link where `N0()` is not empty. It is inserted where the jump from
+the text-post branch lands, so a text post steps over it and keeps one entry.
+
 **Settings and a subreddit's own window are given the peek too.** On a phone every settings
 screen is a `PreferencesActivity` of its own (`M0` starts one with a `mode` extra), and on a
 tablet a screen replaces the right pane with no back stack, so back closes either way; reading it

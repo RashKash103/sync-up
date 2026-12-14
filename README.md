@@ -979,6 +979,10 @@ service being asked.
   emphasis, and links appear. Images are still discarded, so a feed loads no more than it
   did. A link in a post body in a feed becomes tappable, so tapping directly on one opens
   the link rather than the post.
+- <a name="copy-the-text-of-any-post"></a>**Copy the text of any post** — A picture or link post
+  can have text written under it, and Sync's *Copy...* menu offered *Copy selftext* only on a
+  text post, so that text could not be copied at all. It is offered on any post that has text,
+  beside *Copy link*.
 - <a name="make-an-address-in-a-post-tappable"></a>**Make an address in a post tappable** — Sync turns a bare address into a link only where
   it recognizes the host, which is Reddit, Imgur and a couple besides. Any address in a
   post body is written as a link instead. An address already written as a link is left
