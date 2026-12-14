@@ -525,7 +525,6 @@ service being asked.
   looks in its own store before it asks for anything and would otherwise go on showing the
   refusal it kept the first time — which is why a feed could show blocked thumbnails while
   opening the same post worked.
-
 - <a name="choose-pictures-with-the-photo-picker"></a>**Choose pictures with the photo picker** —
   Choosing a picture for a picture post, or to upload into a post or comment, opens Android's
   photo picker instead of the file browser: recent photos and albums, cloud photos included, with
@@ -533,6 +532,15 @@ service being asked.
   through a system update, and is offered on older phones by Google Play services. Where there
   is none, the file browser opens as before. A picture post is still limited to PNG and JPEG, as
   Sync limited it.
+- <a name="show-downloads-as-a-live-update"></a>**Show downloads as a Live Update** — On Android
+  16 and later, saving a picture, a video, or an album shows its progress as a Live Update: at
+  the top of the notifications, on the lock screen, and as a chip in the status bar. An album
+  fills its bar picture by picture; a video's progress is not known to Sync, so its bar moves
+  without filling. A Live Update cannot be swiped away, which is how Sync cancelled a download,
+  so it carries a **Cancel** button instead. It goes away when the download finishes, fails, or
+  is cancelled. Android can turn Live Updates off per app, in which case the notification is
+  shown as before.
+
 #### Archives
 
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and
@@ -990,6 +998,7 @@ service being asked.
   **Open in browser**, **Copy title**, and **Copy as Markdown**, which copies
   `[the title](the link)`. Each appears only where it has something to work on: a comment has no
   title, so it gets only *Open in browser*. Android's own *Copy* for the link is still there.
+
 #### Text
 
 - <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in
