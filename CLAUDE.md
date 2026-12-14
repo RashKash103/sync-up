@@ -3262,6 +3262,15 @@ frame, so it cannot show the flash: the left strip measured 246 at rest and 103 
 first frame, before the fix and after alike. Note that `r()`, called from `onResume` through
 `kb/b.c`, is what makes the window background transparent, so the window is clear at rest.
 
+**A window kept opaque is still dragged with that clear background, which smears.** A subreddit
+held open from the search panel is kept opaque once the app has been off the screen, since
+nothing of ours is behind it, and Sync's swipe back then dragged it across a strip nothing ever
+drew over: a reader's recording showed every frame of the screen left behind it. At the start
+of a drag over a window that is not see-through, `SwipeBack` gives it a black background, as
+dark as Sync's own shade at its darkest, and hands the old one back before the window is next
+made see-through. Reproduced by holding a subreddit in the search panel, going home, coming
+back through Recents, and dragging: the log says `dragged over black` and nothing smears.
+
 **A screen beneath a see-through one is laid out around a keyboard that has gone.** Only the
 screen in front is told the keyboard has gone, and the system goes on handing a covered screen
 the keyboard's space: on a Fold the feed was told `ime:null` and then `ime:[0,0,0,870]` again

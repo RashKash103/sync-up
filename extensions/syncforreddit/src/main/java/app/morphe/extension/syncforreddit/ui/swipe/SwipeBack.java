@@ -178,9 +178,56 @@ public final class SwipeBack {
                 }
             }
             shade.setAlpha((int) ((1f - moved) * SHADE * 255f));
+            Activity activity = activityOf(layout.getContext());
+            if (activity != null && !isSeeThrough(activity)) {
+                blackenBehind(activity);
+            }
         } catch (Throwable ex) {
             Logger.printInfo(() -> "swipe: could not settle the shade: " + ex);
         }
+    }
+
+    /** The backgrounds windows had before a drag over nothing was given black to slide over. */
+    private static final java.util.Map<Activity, android.graphics.drawable.Drawable> BLACKENED =
+            new java.util.WeakHashMap<>();
+
+    /**
+     * Gives a window that is not see-through something to be dragged over. Sync clears the
+     * window's background for its swipe back, which is right where the screen beneath shows
+     * through; where it cannot -- a subreddit held open from the search panel, once the app has
+     * been off the screen, is kept opaque since nothing of ours is behind it -- the strip the
+     * drag uncovers was never drawn over, and every frame of the screen was left smeared across
+     * it. Black, as Sync's own shade is at its darkest. Given back before the window is next
+     * made see-through.
+     */
+    private static void blackenBehind(Activity activity) {
+        if (BLACKENED.containsKey(activity)) {
+            return;
+        }
+        View decor = activity.getWindow().getDecorView();
+        BLACKENED.put(activity, decor.getBackground());
+        decor.setBackgroundColor(android.graphics.Color.BLACK);
+        Logger.printInfo(() -> "swipe: " + activity.getClass().getSimpleName()
+                + " is dragged with nothing see-through behind it, so it is dragged over black");
+    }
+
+    private static void unblacken(Activity activity) {
+        if (!BLACKENED.containsKey(activity)) {
+            return;
+        }
+        android.graphics.drawable.Drawable was = BLACKENED.remove(activity);
+        activity.getWindow().getDecorView().setBackground(was);
+    }
+
+    @androidx.annotation.Nullable
+    private static Activity activityOf(@androidx.annotation.Nullable android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof Activity) {
+                return (Activity) context;
+            }
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
     }
 
     /** Which windows are see-through now, by what the system answered when asked. */
@@ -248,6 +295,9 @@ public final class SwipeBack {
                 return false;
             }
 
+            if (translucent) {
+                unblacken(activity);
+            }
             boolean answered = activity.setTranslucent(translucent);
             SEE_THROUGH.put(activity, translucent && answered);
             Logger.printInfo(() -> "swipe: setTranslucent(" + translucent + ") answered "
