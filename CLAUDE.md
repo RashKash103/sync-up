@@ -2928,6 +2928,12 @@ empty row. What works is moving the icon as the row is drawn, measured against t
 with `getLocationInWindow` and taking any move already made back out, so a recycled row cannot
 drift. `SettingsRows.drawEnabled` is already called on every bind and is where this goes.
 
+**The words are out of line too, and by an amount that depends on the pane.** The library's
+layout starts the title further right than Sync's, measured at 14 px on a Fold's two-pane
+settings at 360 dpi, and draws it a size smaller. `SettingsRows.lineTheWordsUp` reads where
+most of the neighbouring rows start their title, and the sizes of their title and summary, and
+moves and resizes ours to match, so it holds at any width or density.
+
 **A fragment is rebuilt from its class name**, so a settings screen has to be its own class.
 One class told which screen it is — through arguments or a field — comes back from a rotation
 not knowing, and loads the wrong screen. That is why the redirect screens are five subclasses of
