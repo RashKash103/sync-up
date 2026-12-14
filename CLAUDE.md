@@ -3256,6 +3256,26 @@ frame, so it cannot show the flash: the left strip measured 246 at rest and 103 
 first frame, before the fix and after alike. Note that `r()`, called from `onResume` through
 `kb/b.c`, is what makes the window background transparent, so the window is clear at rest.
 
+**A screen beneath a see-through one is laid out around a keyboard that has gone.** Only the
+screen in front is told the keyboard has gone, and the system goes on handing a covered screen
+the keyboard's space: on a Fold the feed was told `ime:null` and then `ime:[0,0,0,870]` again
+50ms later, under a subreddit held open from the search panel, with nothing in the app asking.
+Behind an opaque screen nobody sees that; behind a see-through one the feed's bottom bar floated
+where the keyboard had been and snapped down on the way back. Withdrawing the feed's own request
+for the keyboard (`WindowInsetsController.hide`) took on the emulator and changed nothing on the
+Fold, since the space came from the system. What works is `SwipeBack.cover`: from the moment a
+screen of ours opens over another until that one resumes, its decor view's insets listener
+leaves the keyboard out of what it is told. Measured on an Android 17 emulator at the Fold's
+size: 208ms after the subreddit opened, the covered feed was handed 756 pixels of keyboard and
+the listener left them out.
+
+**It took a long round to reproduce, so note what was needed.** Android 16 never handed the
+space back; an Android 17 image did, and only at `sw558dp` with the search opened from a bar
+button. The image is `system-images;android-37.0;google_apis;x86_64`, whose metadata the old
+`avdmanager` cannot read, so the AVD was made by copying `medium_phone.avd/config.ini`. Nor was
+it a fresh install, a setting, a patch selection, or debugging: all were ruled out by builds
+before the Android version was.
+
 Screens that handle back in `onKeyUp`, `onKeyDown`, `dispatchKeyEvent`, or `onBackPressed` keep
 the old behavior, found from the bytecode as the patch runs. The thread's `dispatchKeyEvent` handles
 only the volume keys, so the test is whether the method asks about key 4. Note that

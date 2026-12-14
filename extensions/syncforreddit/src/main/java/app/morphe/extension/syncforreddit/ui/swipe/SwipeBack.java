@@ -307,6 +307,74 @@ public final class SwipeBack {
      * opened from a link in another app, one rebuilt after the process was killed, and one whose
      * opener was finishing as it opened -- `HomeActivity` handing over to the feed is that.
      */
+    /** Screens of ours with another opening over them, until they are back in front. */
+    private static final Set<Activity> COVERED =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** Screens whose window has been given the listener below, so it is given once. */
+    private static final Set<View> LISTENING =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /**
+     * Lays a screen out without the keyboard while another of ours is over it.
+     *
+     * <p>A screen that had the keyboard up goes on being laid out around it while it is
+     * covered, since it is only told the keyboard has gone once it is back in front, and on a
+     * Samsung phone the system hands it the keyboard's space again after saying it has gone.
+     * Behind an opaque screen nobody sees that; behind a see-through one the screen beneath is
+     * drawn as it was, its bottom bar floating where the keyboard used to be, snapping down
+     * only once it is back in front. Measured on a Fold: the feed was handed an 870 pixel
+     * keyboard space 50ms after being told the keyboard had gone, under a subreddit opened from
+     * the search panel. Withdrawing the feed's own request for the keyboard did not help, since
+     * the space came from the system. So while it is covered, the keyboard is left out of what
+     * the screen is told, whoever says otherwise.
+     */
+    private static void cover(Activity below) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return;
+        }
+        try {
+            android.view.Window window = below.getWindow();
+            View decor = window == null ? null : window.getDecorView();
+            if (decor == null) {
+                return;
+            }
+            COVERED.add(below);
+            if (LISTENING.add(decor)) {
+                decor.setOnApplyWindowInsetsListener((view, insets) -> {
+                    if (!COVERED.contains(below)
+                            || !insets.isVisible(android.view.WindowInsets.Type.ime())) {
+                        return view.onApplyWindowInsets(insets);
+                    }
+                    android.view.WindowInsets without = new android.view.WindowInsets.Builder(insets)
+                            .setInsets(android.view.WindowInsets.Type.ime(),
+                                    android.graphics.Insets.NONE)
+                            .setVisible(android.view.WindowInsets.Type.ime(), false)
+                            .build();
+                    Logger.printInfo(() -> "swipe: left a keyboard of "
+                            + insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+                            + "px out of " + below.getClass().getSimpleName() + " beneath");
+                    return view.onApplyWindowInsets(without);
+                });
+            }
+            decor.requestApplyInsets();
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "swipe: could not lay the screen beneath out: " + ex);
+        }
+    }
+
+    /** The screen is in front again, so it is told about the keyboard as it always was. */
+    private static void uncover(Activity front) {
+        if (!COVERED.remove(front)) {
+            return;
+        }
+        try {
+            front.getWindow().getDecorView().requestApplyInsets();
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "swipe: could not lay the screen out again: " + ex);
+        }
+    }
+
     private static final class Watcher implements Application.ActivityLifecycleCallbacks {
         private int started;
 
@@ -321,6 +389,7 @@ public final class SwipeBack {
                 if (saved != null || started == 0 || opener == null || opener.isFinishing()) {
                     return;
                 }
+                cover(opener);
 
                 int task = activity.getTaskId();
                 if (task != opener.getTaskId()) {
@@ -342,6 +411,7 @@ public final class SwipeBack {
 
         @Override
         public void onActivityResumed(@NonNull Activity activity) {
+            uncover(activity);
             inFront = new WeakReference<>(activity);
             // Every resume is an entry: opening, and coming back as what covered it closes.
             ENTERING.add(activity);
