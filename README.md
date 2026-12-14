@@ -540,6 +540,13 @@ service being asked.
   so it carries a **Cancel** button instead. It goes away when the download finishes, fails, or
   is cancelled. Android can turn Live Updates off per app, in which case the notification is
   shown as before.
+- <a name="drag-pictures-into-other-apps"></a>**Drag pictures into other apps** — In the picture
+  viewer, long-press a picture and then move your finger to pick it up and drop it into another
+  app, such as a message being written in an app open beside Sync in split screen or on the
+  other half of a foldable. A long press without moving still shows or hides the viewer's
+  controls, as it always did. Still pictures only; a GIF or a video cannot be dragged. The app
+  you drop into decides what it accepts: a message being written takes a picture, while the
+  Files app takes only files from storage.
 
 #### Archives
 

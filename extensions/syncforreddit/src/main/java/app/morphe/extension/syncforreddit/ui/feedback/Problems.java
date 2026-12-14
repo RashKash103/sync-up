@@ -75,6 +75,7 @@ public final class Problems {
                 "It loads but looks wrong",
                 "An Imgur link does not work",
                 "Saving the picture failed",
+                "Dragging the picture into another app does not work",
         }),
         VIDEO("Video", new String[]{
                 "The video will not play",
