@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0-dev.3",
+  "version": "1.19.0-dev.4",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -374,6 +374,33 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Copy the text of any post",
+      "description": "Adds Copy selftext to the Copy menu of a picture or link post that has text, as Sync offers on a text post.",
+      "default": true,
+      "category": "6. Text",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Disable Sync for Lemmy bottom sheet",

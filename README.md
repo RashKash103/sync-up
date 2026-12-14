@@ -35,9 +35,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.19.0-dev.3](https://github.com/RashKash103/sync-up/releases/tag/v1.19.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;73 patches total
+> **[v1.19.0-dev.4](https://github.com/RashKash103/sync-up/releases/tag/v1.19.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;74 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;72 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;73 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -56,6 +56,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Back up settings to S3](#back-up-settings-to-s3) | Sends your settings backup to a bucket in S3-compatible storage, such as Amazon S3, Cloudflare R2, Backblaze B2, or Garage, and restores from there. Set it up under Settings, Backup, or here while patching. Setup guide: https://github.com/RashKash103/sync-up/blob/main/docs/help/s3-backups.md | • S3 endpoint<br>• S3 region<br>• S3 bucket<br>• Folder in the bucket<br>• Path-style addressing<br>• S3 access key ID<br>• S3 secret access key<br>• Encryption passphrase<br>• Lock the S3 settings<br>• Restore only your own account's backups |
 | [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well. |  |
 | [Clone Sync app](#clone-sync-app) | Changes the app package name so that the app can be installed more than once, with ".morphe" appended to it unless another name is given. Each cloned install needs a package name of its own. Use this rather than the universal "Clone app" patch, which leaves the app unable to read or write anything once its providers are renamed, and select only one of the two. | • Package name<br>• Update permissions<br>• Update providers<br>• App name |
+| [Copy the text of any post](#copy-the-text-of-any-post) | Adds Copy selftext to the Copy menu of a picture or link post that has text, as Sync offers on a text post. |  |
 | [Disable Sync for Lemmy bottom sheet](#disable-sync-for-lemmy-bottom-sheet) | Disables the bottom sheet at the startup that asks you to signup to "Sync for Lemmy". |  |
 | [Disable ads](#disable-ads) | Removes the ads shown between posts. |  |
 | [Filter comments](#filter-comments) | Filters comments by words, by who wrote them, or by score, on Sync's own Filters screen, and lets post keyword filters take a regular expression or apply to one subreddit. |  |

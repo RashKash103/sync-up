@@ -1,3 +1,9 @@
+## [1.19.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.3...v1.19.0-dev.4) (2026-12-14)
+
+### ✨ New Features
+
+* Copy the text of a picture or link post ([29192c5](https://github.com/RashKash103/sync-up/commit/29192c5a40e7187df1df3ad0f25c12179d4aae5d))
+
 ## [1.19.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.2...v1.19.0-dev.3) (2026-12-14)
 
 ### 🐛 Bug Fixes

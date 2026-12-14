@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T02:18:38",
-  "description": "## [1.19.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.2...v1.19.0-dev.3) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* Keep the feed's bottom bar in place under a subreddit opened from search ([b6dcb84](https://github.com/RashKash103/sync-up/commit/b6dcb841eb5e2020af309a957208b854fb942930))\n* List other discussions of a link again ([5f422fe](https://github.com/RashKash103/sync-up/commit/5f422fe0a1bcc09a0b82e1589d70b0b84b4f5770))\n* Open a random subreddit again ([101c3fe](https://github.com/RashKash103/sync-up/commit/101c3fe80782e1b3de87dd60943331f0084a4d60))\n* Stop a black flash as a post is dragged away ([d9d769a](https://github.com/RashKash103/sync-up/commit/d9d769ab19828e51b666eb2f1b8d1fe94375efc5))\n\n### ✨ New Features\n\n* Filter comments by words, author, and score ([b38f6f4](https://github.com/RashKash103/sync-up/commit/b38f6f4119329c1dec926dfea9c814c6a2630f01))\n* Play Reddit video links in Sync's own player ([a7fee6e](https://github.com/RashKash103/sync-up/commit/a7fee6eef34abadba9e3399aafc8ace982439f14))\n* Predictive back gesture ([d747e15](https://github.com/RashKash103/sync-up/commit/d747e15f231cb3af856697051c94b72c1d8d53e2))\n* Unlock 90 or 120 Hz where Sync is held at 60 ([838cc69](https://github.com/RashKash103/sync-up/commit/838cc6942aa38bb4f7a9f54c98beebc20aa06992))\n* Write a picture's caption under it ([b1d0452](https://github.com/RashKash103/sync-up/commit/b1d0452154048fa0b0290f3e490e2f01cd97ebc7))",
-  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.19.0-dev.3/patches-1.19.0-dev.3.mpp",
+  "created_at": "2026-12-14T02:57:11",
+  "description": "## [1.19.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.3...v1.19.0-dev.4) (2026-12-14)\n\n### ✨ New Features\n\n* Copy the text of a picture or link post ([29192c5](https://github.com/RashKash103/sync-up/commit/29192c5a40e7187df1df3ad0f25c12179d4aae5d))",
+  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.19.0-dev.4/patches-1.19.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.19.0-dev.3"
+  "version": "1.19.0-dev.4"
 }
