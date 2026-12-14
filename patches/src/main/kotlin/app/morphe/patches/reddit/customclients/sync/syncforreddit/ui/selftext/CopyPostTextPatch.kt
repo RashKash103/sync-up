@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -35,6 +36,9 @@ val copyPostTextPatch = bytecodePatch(
     default = true,
 ) {
     category("6. Text")
+
+    // Brings the Sync Up credits with it, as every patch does.
+    dependsOn(sharedExtensionPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

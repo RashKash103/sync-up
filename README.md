@@ -145,6 +145,12 @@ Patches that reach out to an archive only do so when the app has already come up
 and never speculatively. Nothing is prefetched, and nothing is sent anywhere except the
 service being asked.
 
+Whichever patches you choose, Settings > Everything else gains three rows under *Credits*:
+this project, its repository, and the version of the patches the app was built with. The
+version opens that release's notes, and a prerelease says so beside a warning icon. That is
+the only place in the app that says it has been patched at all; everywhere else reads as
+Sync's own. Only *Enable Android debugging*, which works on any app, does not add them.
+
 #### Essentials
 
 - <a name="spoof-client"></a>**Spoof client** — Replaces Sync's revoked OAuth credentials with your own client ID,
@@ -164,11 +170,8 @@ service being asked.
   wins. None of the four, and no PIN, is written into Sync's Backup file — those are kept where a
   backup cannot reach them.
 
-  The same screen gains two rows under *Credits*, naming this project and linking the
-  repository. That is the only place in the app that says it has been patched at all; everywhere
-  else reads as Sync's own. A row's icon, a credit line or the subtitle on the way in is left out
-  rather than insisted on where the app is not laid out the way this expects, so nothing
-  cosmetic can stop the app signing in.
+  A row's icon or the subtitle on the way in is left out rather than insisted on where the app
+  is not laid out the way this expects, so nothing cosmetic can stop the app signing in.
 - <a name="modify-login-webview"></a>**Modify login WebView** — Routes the login page through the extension so that signing in
   completes.
 - <a name="fix-s-links"></a>**Fix /s/ links** — Reddit's shortened `/s/` share links resolve to a real thread rather

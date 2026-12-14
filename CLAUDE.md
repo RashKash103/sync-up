@@ -3475,6 +3475,13 @@ both: the up arrow moves down until its point is at the middle and becomes the X
 the down arrow the upper half. CLOSE is drawn by the same method, so the two ends of the morph
 are the same drawing, and `resize` turns it over the same curve as the length.
 
+**The credits come with the shared extension.** `sharedExtensionPatch` wraps the library's
+builder and brings `creditRowsPatch`, which writes the three rows on *Everything else*, and
+wires them as each settings screen loads. Eight patches that needed no extension depend on it
+for that alone. *Enable Android debugging* does not, since it is universal and would fail on
+any app without Sync's settings screens. Measured: a build with only *Fix post thumbnails*
+carries the rows and the `Credits` class.
+
 **An elevation shadow is clipped to the parent's box**, so a pill in a row that clips its
 children draws a square end under a round one. The settings preview turns `clipChildren` off.
 
