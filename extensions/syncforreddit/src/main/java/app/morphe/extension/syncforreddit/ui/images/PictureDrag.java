@@ -119,6 +119,11 @@ public final class PictureDrag {
                     new ClipData.Item(address));
             boolean started = view.startDragAndDrop(clip, new Shadow(view, original, bounds),
                     null, View.DRAG_FLAG_GLOBAL | View.DRAG_FLAG_GLOBAL_URI_READ);
+            if (started) {
+                app.morphe.extension.syncforreddit.ui.haptics.Haptics.perform(view,
+                        app.morphe.extension.syncforreddit.ui.haptics.Haptics.DRAG_START,
+                        app.morphe.extension.syncforreddit.ui.haptics.Haptics.DRAG_OUT);
+            }
             Logger.printInfo(() -> "drag: picked up " + kind + ": " + started);
             return started;
         } catch (Throwable ex) {

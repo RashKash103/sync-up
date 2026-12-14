@@ -3445,6 +3445,21 @@ a step, and nothing going backwards. `screenrecord` cannot settle this: the emul
 once, and a move aimed at the old view stopped a third of the way. What was left is now carried
 on from the list's scroll offset and the header's movement.
 
+**Sync's only vibration is a 10 ms one-shot buzz, and there is a log that proves a tap.**
+`Lwc/o;->c(Z)V` (found by its `"vibrator"` string) asks `haptic_feedback_enabled`, then calls
+`VibrationEffect.createOneShot(10, -1)`; its swipe actions (`gb/m.u`, `gb/k.u`) call it at each
+step crossed, both ways, and the image peek calls it through `b()`. `hapticsPatch` answers both. **Every haptic has a switch of its own**: a key in `Haptics`, passed to
+`felt`/`perform`/`allows` wherever it is played, and a row in the patch's `TRIGGERS`, which
+writes the *Advanced haptics* page. A new one without both cannot be turned off.
+**`dumpsys vibrator_manager` lists every recent vibration** with the app, the usage, and what was
+played (`Prebaked=TICK`, `[Primitive=QUICK_RISE(scale=0.30),Primitive=CLICK(...)]`), so a tap
+can be measured on the emulator although nothing can be felt there. Its vibrator supports every
+primitive, so a shaped tap is checked there and the fallback has to be reasoned about. Two things
+of androidx keep their class names and are worth knowing: `SwipeRefreshLayout`'s drag is the
+private `(F)V` reading the float field its release compares against, and
+`TwoStatePreference.T()` is a switch row's click, calling the setter only where the change is
+accepted. `MultiImageActivity$i.c(I)` is the album's page-selected.
+
 **`ui_mode_new` is an `int`**, not a string like Sync's list settings. Writing it as text takes
 the app down at startup with `ClassCastException` in `RedditApplication.onCreate`.
 

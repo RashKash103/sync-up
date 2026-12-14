@@ -39,6 +39,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.haptics.Haptics;
 
 /**
  * A floating pill that is enough to use Sync without touching anything else: arrows that move a
@@ -800,6 +801,35 @@ public final class NavigationPill {
         return () -> controls != null && controls.step(step);
     }
 
+    /** What a button feels like, by what it does. */
+    static int feltAs(PillIcon.Shape shape) {
+        switch (shape) {
+            case UP:
+            case LEFT:
+                return Haptics.TICK_UP;
+            case DOWN:
+            case RIGHT:
+                return Haptics.TICK_DOWN;
+            case TOP:
+            case FIRST:
+                return Haptics.RISE;
+            case END:
+            case LAST:
+                return Haptics.FALL;
+            case OPEN:
+            case ENTER:
+            case COMMENTS:
+                return Haptics.OPENING;
+            case CLOSE:
+            case BACK:
+                return Haptics.CLOSING;
+            case REFRESH:
+                return Haptics.SPIN;
+            default:
+                return Haptics.TICK;
+        }
+    }
+
     private interface Action {
         boolean run();
     }
@@ -837,14 +867,18 @@ public final class NavigationPill {
                 view.setOnClickListener(v -> {
                     controls.touched();
                     boolean moved = tap.run();
-                    v.performHapticFeedback(moved ? HapticFeedbackConstants.VIRTUAL_KEY
-                            : HapticFeedbackConstants.LONG_PRESS);
+                    // Each button is felt as what it does: a step up rises and a step down falls,
+                    // opening rises and closing falls. Nowhere further to go is a refusal.
+                    Haptics.performOr(v, moved ? feltAs(icon) : Haptics.REJECT,
+                            moved ? HapticFeedbackConstants.VIRTUAL_KEY
+                                    : HapticFeedbackConstants.LONG_PRESS, Haptics.PILL);
                 });
                 if (hold != null) {
                     view.setOnLongClickListener(v -> {
                         controls.touched();
                         hold.run();
-                        v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        Haptics.performOr(v, Haptics.LONG_PRESS,
+                                HapticFeedbackConstants.LONG_PRESS, Haptics.PILL);
                         return true;
                     });
                 }
@@ -1188,7 +1222,9 @@ public final class NavigationPill {
             boolean left = x + width / 2f < (room.left + room.right) / 2f;
             if (SyncUpSettings.flag(SNAP, true)) {
                 x = left ? room.left : room.right - width;
-                shell.animate().x(x).setDuration(180).start();
+                shell.animate().x(x).setDuration(180)
+                        .withEndAction(() -> Haptics.perform(shell, Haptics.SETTLED,
+                                Haptics.PILL)).start();
             }
             // Kept by its bottom, and by the edge on the side it is nearer.
             float side = left ? x : x + width;
@@ -1295,6 +1331,7 @@ public final class NavigationPill {
                 case MotionEvent.ACTION_MOVE:
                     if (Math.hypot(event.getRawX() - downX, event.getRawY() - downY) > slop) {
                         dragging = true;
+                        Haptics.perform(this, Haptics.DRAG_START, Haptics.PILL);
                         animate().cancel();
                         return true;
                     }
@@ -1321,6 +1358,7 @@ public final class NavigationPill {
                     float dy = event.getRawY() - downY;
                     if (!dragging && Math.hypot(dx, dy) > slop) {
                         dragging = true;
+                        Haptics.perform(this, Haptics.DRAG_START, Haptics.PILL);
                     }
                     if (dragging) {
                         pill.moveTo(startX + dx, startY + dy);

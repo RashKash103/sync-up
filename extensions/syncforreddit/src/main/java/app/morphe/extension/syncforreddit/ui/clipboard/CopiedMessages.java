@@ -25,6 +25,12 @@ public final class CopiedMessages {
 
     /** @return Whether Android has already said this, so Sync need not. */
     static boolean saidByAndroid(@Nullable String said) {
+        if (said != null && said.toLowerCase(java.util.Locale.ENGLISH).contains("copied")) {
+            // Felt whoever says it, as Android's own copy is.
+            app.morphe.extension.syncforreddit.ui.haptics.Haptics.felt(
+                    app.morphe.extension.syncforreddit.ui.haptics.Haptics.CONFIRM,
+                    app.morphe.extension.syncforreddit.ui.haptics.Haptics.COPYING);
+        }
         if (!isPatchIncluded() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
                 || said == null) {
             return false;

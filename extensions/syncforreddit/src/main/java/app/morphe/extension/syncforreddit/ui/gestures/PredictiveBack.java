@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.haptics.Motion;
 import app.morphe.extension.syncforreddit.ui.swipe.SwipeBack;
 
 /**
@@ -457,6 +458,7 @@ public final class PredictiveBack {
 
         @Override
         public void onBackStarted(@NonNull BackEvent event) {
+            Motion.stretchStarted();
             ignoring = leaving;
             if (ignoring) {
                 return;
@@ -513,6 +515,10 @@ public final class PredictiveBack {
 
         @Override
         public void onBackProgressed(@NonNull BackEvent event) {
+            // Felt however the gesture is drawn, or where it is not drawn at all.
+            if (!ignoring && !inside && activity.getWindow() != null) {
+                Motion.stretched(activity.getWindow().getDecorView(), event.getProgress());
+            }
             if (ignoring || !peeking) {
                 return;
             }
@@ -529,6 +535,7 @@ public final class PredictiveBack {
 
         @Override
         public void onBackCancelled() {
+            Motion.stretchCancelled();
             if (ignoring || !peeking) {
                 return;
             }
@@ -540,6 +547,7 @@ public final class PredictiveBack {
             if (ignoring) {
                 return;
             }
+            Motion.stretchReleased();
             if (inside) {
                 closeInside(activity);
                 return;

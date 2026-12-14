@@ -1000,6 +1000,43 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   filled in. Nothing leaves the phone until you choose one, and a recording interrupted by a
   crash is offered the next time Sync opens. It can also open Developer options at *Animator
   duration scale* and *Show taps*, for glitches too quick to see.
+- <a name="haptic-feedback-experimental"></a>**Haptic feedback (Experimental)** — Light taps
+  for the things a finger does in Sync, following Google's haptics guidance. The patch is
+  applied by default, and the haptics are off until turned on under Settings > General >
+  Haptic feedback (Experimental). *Advanced haptics* beside it has a switch for each thing in
+  the table below, all on until turned off. With the main switch off, Sync's own swipe buzz and
+  the navigation pill's plain tap are left as they were. Android's own Touch feedback setting is
+  followed either way. From Android 11, each one
+  is shaped like what it goes with, out of Android's haptic primitives: turning something on,
+  voting it up, and opening it rise, and their opposites fall and land. A phone with the rising
+  and falling primitives plays them; one with only clicks and ticks, which is nearly every phone,
+  plays the same shape as a run of taps growing or fading. Before Android 11, each is Android's
+  own tap for the action. A drag to close a screen is felt as one smooth glide from Android 16, on
+  a phone whose motor can play envelopes. The app logs which primitives the phone can play, and
+  whether it can play envelopes, as it starts.
+
+  | What | Felt as |
+  | --- | --- |
+  | Voting up, voting down, removing a vote | A rise, a fall, an off tap |
+  | Saving, unsaving, joining, leaving a subreddit | An on tap, an off tap |
+  | Sending a comment, an edit, a post, or a message | A lift and a landing, or two knocks if Reddit refused it |
+  | Pulling to refresh | A snap as it passes the point of refreshing, a fall if pulled back, and a spin as it starts |
+  | Swiping a post or a comment to its action | Sync's own 10 ms buzz, replaced by the same snap |
+  | Folding and unfolding a thread | A zip drawn shut, a zip drawn open |
+  | Opening a post, alone or beside the feed | A page lifted into view |
+  | Opening a picture, an album, or a video | One short pop |
+  | A menu, the search panel, or any of Sync's sheets coming up | A soft swell |
+  | Dragging a post or a picture away to close it | One smooth glide that follows the finger, firmer the faster and further it goes, falling in sharpness as a falling Shepard tone does. A phone that cannot play smooth haptics, as Samsung's cannot, feels detents instead: a flick is a quick run of clicks, a slow drag spreads out heavier thuds |
+  | The back gesture | The same glide, then a snap if it closes and slack if it is let back. Without it, a stretch: ticks closer and stronger the further it is pulled |
+  | Scrolling a feed or a thread | A soft low tick for each post or comment passed, a firmer high one going back up, with a switch of its own |
+  | Seeking a video, by its position bar or by dragging sideways across it | A notch every fortieth of the video, or every second, a firmer low one forward and a lighter high one back |
+  | Changing the volume by double-tapping and dragging up or down | A firm click at each step the volume takes |
+  | A video's play, pause, volume, and speed buttons | A start, a stop, an on or an off tap, and a step up or down |
+  | Flipping a switch in the settings | An on or an off tap |
+  | Turning a page in an album, tapping the bottom bar | Two taps, light then firm going back, firm then light going on |
+  | The navigation pill | Each button as what it does, a refusal where there is nowhere further to go, a lift as it is picked up, and a landing as it settles |
+  | Copying, dragging a picture out | A double tap, a lift |
+
 - <a name="unlock-90-or-120-hz-where-sync-is-held-at-60"></a>**Unlock 90 or 120 Hz where Sync
   is held at 60** — Some phones keep an app at 60 Hz unless the app asks for more, and Sync never
   asks, so scrolling there is less smooth than elsewhere on the phone. Each window asks for the

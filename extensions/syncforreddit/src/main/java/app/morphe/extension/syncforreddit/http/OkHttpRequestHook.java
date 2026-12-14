@@ -195,6 +195,8 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         interceptors.add(new SuperscriptBracketsPatch());
         // Fills in what a crosspost of a gallery leaves out; touches nothing the others rewrite.
         interceptors.add(new app.morphe.extension.syncforreddit.http.posts.CrosspostGalleriesPatch());
+        // Felt as a vote, a save, or something sent leaves; it changes nothing it passes on.
+        interceptors.add(new app.morphe.extension.syncforreddit.ui.haptics.HapticsInterceptor());
         interceptors.add(new ArchivedProfilePatch());
         // Ahead of the undelete: both of these answer by reissuing the request against an
         // ordinary Imgur address, and a request reissued from here carries on down the chain
