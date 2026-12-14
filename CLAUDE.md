@@ -1842,6 +1842,17 @@ the JSON's `id`, so it is there to key on by the time any body is stored — whi
 poll recorded at the top of the method findable at the bottom, and survives the method calling
 *itself* for a crosspost.
 
+**A crossposted gallery was drawn with no picture, because Sync asks the original first.**
+Reddit puts `gallery_data` and `media_metadata` only on the copy of the original under
+`crosspost_parent_list`; the crosspost itself has none, a `thumbnail` of `default`, and a `url`
+of `reddit.com/gallery/<original>`. `PostParserHelper` (`Lc9/c;`) reads that copy's `is_gallery`
+first and, where it is true, writes `sync_type` 6 with the original's thread `?is_gallery=true`
+and no `preview_url`, skipping its ordinary gallery path, which reads the post's *own*
+`is_gallery` and stores the first picture as type 10. `crosspostGalleriesPatch` copies the
+gallery onto the crosspost and answers the copy's `is_gallery` false, so the ordinary path runs.
+Rows already cached stay type 6 until the feed is fetched again, which reads as the fix not
+working. `tbl_posts.sync_type` beside `post_cross_link` says which path a row took.
+
 **A call written against `pN` is refused where one against `vN` is not.** `addInstructions(0,
 "invoke-static { p2 }, ...")` on that method died as `NoSuchElementException: Collection is empty`
 from `InlineSmaliCompiler.compile`, the same failure the array note below describes, in a method

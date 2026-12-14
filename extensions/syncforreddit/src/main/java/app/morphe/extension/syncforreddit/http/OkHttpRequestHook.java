@@ -193,6 +193,8 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // this one takes a backslash off a bracket rather than adding any, so neither can make
         // work for the other whichever order they run in.
         interceptors.add(new SuperscriptBracketsPatch());
+        // Fills in what a crosspost of a gallery leaves out; touches nothing the others rewrite.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.posts.CrosspostGalleriesPatch());
         interceptors.add(new ArchivedProfilePatch());
         // Ahead of the undelete: both of these answer by reissuing the request against an
         // ordinary Imgur address, and a request reissued from here carries on down the chain

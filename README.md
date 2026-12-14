@@ -297,6 +297,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   from its own page; one that has gone is looked for in the archive, where only albums
   captured while Imgur still rendered the list into the page can be recovered.
 - <a name="fix-post-thumbnails"></a>**Fix post thumbnails** — Corrects the thumbnail URLs Sync builds.
+- <a name="show-crossposted-galleries"></a>**Show crossposted galleries** — Reddit gives a crosspost
+  of a gallery none of the pictures: they are only on the original, and Sync draws the crosspost
+  as an album with no picture. This copies the original's gallery onto the crosspost, so it is
+  drawn and opened like the original, with "xpost from" still shown. A crossposted picture or
+  video already worked, since Reddit gives those a preview of their own.
 - <a name="fix-video-downloads"></a>**Fix video downloads** — Corrects Sync's MPD parser, which saved only the audio track.
 - <a name="fix-the-video-position-bar-falling-behind"></a>**Fix the video position bar falling behind** — The bar under a video stops where it is
   while the video plays on and the clock beside it keeps counting, then jumps to catch up
