@@ -525,7 +525,6 @@ service being asked.
   looks in its own store before it asks for anything and would otherwise go on showing the
   refusal it kept the first time — which is why a feed could show blocked thumbnails while
   opening the same post worked.
-
 #### Archives
 
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and
@@ -978,6 +977,11 @@ service being asked.
   Sync's *Text copied to clipboard* or *URL copied to clipboard* message said the same thing a
   second time, over the top of it. Those are left out on Android 13 and later and kept on older
   versions. Messages that something could not be copied are always shown.
+- <a name="syncs-actions-in-the-share-sheet"></a>**Sync's actions in the share sheet** — On
+  Android 14 and later, sharing from Sync puts three actions at the top of Android's share sheet:
+  **Open in browser**, **Copy title**, and **Copy as Markdown**, which copies
+  `[the title](the link)`. Each appears only where it has something to work on: a comment has no
+  title, so it gets only *Open in browser*. Android's own *Copy* for the link is still there.
 #### Text
 
 - <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in
