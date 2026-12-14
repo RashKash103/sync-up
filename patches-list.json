@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0-dev.4",
+  "version": "1.19.0-dev.5",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -283,6 +283,33 @@
       ]
     },
     {
+      "name": "Choose pictures with the photo picker",
+      "description": "Opens Android's photo picker instead of the file browser when choosing a picture to upload.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Choose what the bottom bar shows",
       "description": "Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well.",
       "default": true,
@@ -457,6 +484,33 @@
       "options": []
     },
     {
+      "name": "Drag pictures into other apps",
+      "description": "Long-press a picture in the viewer and move your finger to drag it into another app, such as one open beside Sync in split screen.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable Android debugging",
       "description": "Enables Android developer debugging capabilities. Including this patch can slow down the app.",
       "default": false,
@@ -577,6 +631,33 @@
       "description": "Draws a superscript holding brackets, such as a Wikipedia citation marker, as the marker rather than as broken characters.",
       "default": true,
       "category": "6. Text",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix deleting a download",
+      "description": "Makes the Delete button on a finished download delete the saved file, and say so only when it did.",
+      "default": true,
+      "category": "2. Media",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -1005,6 +1086,33 @@
       "options": []
     },
     {
+      "name": "Let Android say what was copied",
+      "description": "Drops Sync's own message after copying something on Android 13 and later, which show their own.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Lists of painted and tagged users",
       "description": "Adds pages to the Comments settings listing the users you have painted and tagged, where each can be searched for, changed, or removed.",
       "default": true,
@@ -1248,6 +1356,33 @@
       "options": []
     },
     {
+      "name": "Navigation pill",
+      "description": "Adds a setting under Settings > General for a floating pill that moves through posts, comments, and pictures, opens posts, and goes back, so Sync can be used from the pill alone. Off until turned on.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Offer reasons when reporting",
       "description": "Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed.",
       "default": true,
@@ -1279,6 +1414,33 @@
       "description": "Opens a link pasted into the search panel, or the end of a Reddit address such as r/pics/comments/abc123, as if it had been tapped in a comment.",
       "default": true,
       "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Picture-in-picture for videos",
+      "description": "Adds a setting under Settings > Media that keeps a video playing in a small window when you leave the viewer. Off until turned on.",
+      "default": true,
+      "category": "2. Media",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -1653,6 +1815,60 @@
       "options": []
     },
     {
+      "name": "Show crossposted galleries",
+      "description": "Draws a crosspost of a gallery with its pictures, as the original is drawn, rather than as a link with none.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show downloads as a Live Update",
+      "description": "Shows a download's progress at the top of the notifications, on the lock screen, and in the status bar, on Android 16 and later.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show media in a comment where it sits",
       "description": "Draws a link in a comment as the picture or video it points at rather than as a chip naming where it goes.",
       "default": true,
@@ -1937,6 +2153,33 @@
       "description": "Keeps Sync open when the sort or overflow button in the toolbar is tapped, which closes it on some devices.",
       "default": true,
       "category": "1. Essentials",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sync's actions in the share sheet",
+      "description": "Adds Open in browser, Copy title, and Copy as Markdown to the top of Android's share sheet when sharing from Sync, on Android 14 and later.",
+      "default": true,
+      "category": "5. Interface",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",

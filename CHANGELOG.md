@@ -1,3 +1,23 @@
+## [1.19.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.4...v1.19.0-dev.5) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* Line up the words of our rows on the main settings screen ([c0831da](https://github.com/RashKash103/sync-up/commit/c0831dad343138fc134d779462b4be5c6c95029c))
+* Swiping back a subreddit opened in its own window no longer smears ([cf343af](https://github.com/RashKash103/sync-up/commit/cf343af869ae5a2076ad965b56b2ae03395f5786))
+
+### ✨ New Features
+
+* Choose pictures with the photo picker ([c1da7df](https://github.com/RashKash103/sync-up/commit/c1da7df985780181e6c5cc4c3d24f60d6ab30d07))
+* Drag pictures into other apps ([504ae80](https://github.com/RashKash103/sync-up/commit/504ae8032a48131f7788e1d5240ae435a1d931c9))
+* Fix deleting a download ([861d3d4](https://github.com/RashKash103/sync-up/commit/861d3d4fd7b36a0b2f33d8f3ef8c13ebacdfb87b))
+* Let Android say what was copied ([d88cd3b](https://github.com/RashKash103/sync-up/commit/d88cd3b2ba5bc0881d6b4695ee29754c51ac6d06))
+* Navigation pill ([7f34928](https://github.com/RashKash103/sync-up/commit/7f34928bcecc718f60a965e7e2a6aa8b22f162f3))
+* Picture-in-picture for videos ([eda523e](https://github.com/RashKash103/sync-up/commit/eda523e78c8de8dd3861a12b3c9d7bd95d5a73cc))
+* Show crossposted galleries ([46b093b](https://github.com/RashKash103/sync-up/commit/46b093b0c9eabc1aa29ca13a2fc53d7c6a8e3431))
+* Show downloads as a Live Update ([02a40d8](https://github.com/RashKash103/sync-up/commit/02a40d87d70d34e6f5da74af760e88b1fc2d146e))
+* Show the Sync Up credits and version with any patch ([c425778](https://github.com/RashKash103/sync-up/commit/c425778a6c3abd872bf4771da723b26cec1eaa73))
+* Sync's actions in the share sheet ([6804fbe](https://github.com/RashKash103/sync-up/commit/6804fbeba53eb13809be59aa26bf44558c32ed52))
+
 ## [1.19.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.3...v1.19.0-dev.4) (2026-12-14)
 
 ### ✨ New Features
