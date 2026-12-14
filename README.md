@@ -525,6 +525,14 @@ service being asked.
   looks in its own store before it asks for anything and would otherwise go on showing the
   refusal it kept the first time — which is why a feed could show blocked thumbnails while
   opening the same post worked.
+
+- <a name="choose-pictures-with-the-photo-picker"></a>**Choose pictures with the photo picker** —
+  Choosing a picture for a picture post, or to upload into a post or comment, opens Android's
+  photo picker instead of the file browser: recent photos and albums, cloud photos included, with
+  no access to storage asked for. It is Android's own from Android 13, reaches back to Android 11
+  through a system update, and is offered on older phones by Google Play services. Where there
+  is none, the file browser opens as before. A picture post is still limited to PNG and JPEG, as
+  Sync limited it.
 #### Archives
 
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and
