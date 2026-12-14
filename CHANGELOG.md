@@ -1,3 +1,20 @@
+## [1.19.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.2...v1.19.0-dev.3) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* Keep the feed's bottom bar in place under a subreddit opened from search ([b6dcb84](https://github.com/RashKash103/sync-up/commit/b6dcb841eb5e2020af309a957208b854fb942930))
+* List other discussions of a link again ([5f422fe](https://github.com/RashKash103/sync-up/commit/5f422fe0a1bcc09a0b82e1589d70b0b84b4f5770))
+* Open a random subreddit again ([101c3fe](https://github.com/RashKash103/sync-up/commit/101c3fe80782e1b3de87dd60943331f0084a4d60))
+* Stop a black flash as a post is dragged away ([d9d769a](https://github.com/RashKash103/sync-up/commit/d9d769ab19828e51b666eb2f1b8d1fe94375efc5))
+
+### ✨ New Features
+
+* Filter comments by words, author, and score ([b38f6f4](https://github.com/RashKash103/sync-up/commit/b38f6f4119329c1dec926dfea9c814c6a2630f01))
+* Play Reddit video links in Sync's own player ([a7fee6e](https://github.com/RashKash103/sync-up/commit/a7fee6eef34abadba9e3399aafc8ace982439f14))
+* Predictive back gesture ([d747e15](https://github.com/RashKash103/sync-up/commit/d747e15f231cb3af856697051c94b72c1d8d53e2))
+* Unlock 90 or 120 Hz where Sync is held at 60 ([838cc69](https://github.com/RashKash103/sync-up/commit/838cc6942aa38bb4f7a9f54c98beebc20aa06992))
+* Write a picture's caption under it ([b1d0452](https://github.com/RashKash103/sync-up/commit/b1d0452154048fa0b0290f3e490e2f01cd97ebc7))
+
 ## [1.19.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.1...v1.19.0-dev.2) (2026-12-13)
 
 ### 🐛 Bug Fixes
