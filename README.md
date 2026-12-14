@@ -540,6 +540,11 @@ service being asked.
   so it carries a **Cancel** button instead. It goes away when the download finishes, fails, or
   is cancelled. Android can turn Live Updates off per app, in which case the notification is
   shown as before.
+- <a name="fix-deleting-a-download"></a>**Fix deleting a download** — The **Delete** button on a
+  finished download said *Deleted!* and left the file where it was, because Sync asked to delete
+  it in a way the address it had did not allow, and never checked the answer. It now deletes the
+  file from the folder it was saved to, and says *Could not delete the file* when that fails,
+  leaving the notification in place.
 - <a name="drag-pictures-into-other-apps"></a>**Drag pictures into other apps** — In the picture
   viewer, long-press a picture and then move your finger to pick it up and drop it into another
   app, such as a message being written in an app open beside Sync in split screen or on the
