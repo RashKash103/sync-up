@@ -80,7 +80,7 @@ public final class PhotoPicker {
      * which shows more of a phone's photos, most of which are tall. Each is something the picker
      * may ignore, so neither can stop it opening.
      */
-    static void dress(Intent picker) {
+    public static void dress(Intent picker) {
         if (Build.VERSION.SDK_INT >= 35) {
             try {
                 // Opaque, since the picker reads a color as a long and wants no transparency.
@@ -107,7 +107,7 @@ public final class PhotoPicker {
     /** @return Which photo picker there is, or {@code null} where there is none. */
     @Nullable
     @SuppressLint("NewApi")
-    static String pickerAction(Context context) {
+    public static String pickerAction(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                 && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2)) {

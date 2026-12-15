@@ -1002,6 +1002,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   filled in. Nothing leaves the phone until you choose one, and a recording interrupted by a
   crash is offered the next time Sync opens. It can also open Developer options at *Animator
   duration scale* and *Show taps*, for glitches too quick to see.
+- <a name="pick-colors-from-the-screen"></a>**Pick colors from the screen** — On Android 17 and
+  later, Sync's color picker, which every theme color opens, has an eyedropper beside the color's
+  hex value. Tap it, pick any pixel on the screen with Android's own eyedropper, and the color is
+  written into the picker, sliders and all, ready to be kept with *Select*.
 - <a name="haptic-feedback-experimental"></a>**Haptic feedback (Experimental)** — Light taps
   for the things a finger does in Sync, following Google's haptics guidance. The patch is
   applied by default, and the haptics are off until turned on under Settings > General >
