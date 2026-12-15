@@ -1006,6 +1006,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   later, Sync's color picker, which every theme color opens, has an eyedropper beside the color's
   hex value. Tap it, pick any pixel on the screen with Android's own eyedropper, and the color is
   written into the picker, sliders and all, ready to be kept with *Select*.
+- <a name="continue-on-another-device"></a>**Continue on another device** — On Android 17 and
+  later, the post, subreddit, or picture open in Sync is offered to your other nearby devices
+  with Android's Handoff, which shows Sync's icon in their launcher or taskbar. Picking it there
+  opens the same thing in Sync, at the same address, or in a browser where Sync is not installed.
+  A subreddit is known by name where *Show the subreddit's banner* is applied; otherwise the
+  feed itself is offered.
 - <a name="haptic-feedback-experimental"></a>**Haptic feedback (Experimental)** — Light taps
   for the things a finger does in Sync, following Google's haptics guidance. The patch is
   applied by default, and the haptics are off until turned on under Settings > General >

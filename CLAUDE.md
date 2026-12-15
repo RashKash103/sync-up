@@ -3460,6 +3460,24 @@ private `(F)V` reading the float field its release compares against, and
 `TwoStatePreference.T()` is a switch row's click, calling the setter only where the change is
 accepted. `MultiImageActivity$i.c(I)` is the album's page-selected.
 
+**Reddit does not serve Ultra HDR, so an HDR viewer would never switch on.** Of 150 recent
+`i.redd.it` JPEGs from photo subreddits, none carried a gain map (`hdrgm` or ISO 21496-1), and of
+40, none carried EXIF or XMP at all: Reddit re-encodes and strips the metadata a gain map lives
+in. One carried an MPF block, which was a camera's own and held no gain map. Measured against
+the archive's addresses with `curl -r`, so the next look starts there rather than in the viewer.
+
+**Android 17's new pieces, as they are reached here.** None is in the SDK this is built against,
+so each is found by name and its presence is the test. `platform-37.2_r02.zip` from
+`dl.google.com/android/repository/` is the jar to `javap` for signatures, and the 37.2 emulator
+image exists only as `google_apis_ps16k`, which shows a 16 KB page-size notice for Sync's native
+libraries that is not ours. The eyedropper is `android.intent.action.OPEN_EYE_DROPPER`, answering
+`android.intent.extra.COLOR`, and is there from 37.0 (`com.android.eyedropper`). Sync's color
+dialog (`r9/c`, found by its three `SeekBar` fields) redraws everything from its hex field, so
+writing the hex is the whole of using a picked color. Handoff asks a screen through
+`onHandoffActivityDataRequested`, which `BaseActivity` is given, and asks again whenever a screen
+stops, so going home is how to see the answer in the log. `View.setBackdropRenderEffect` is
+37.2, which `SDK_INT` cannot say, so the method being there is the test.
+
 **`ui_mode_new` is an `int`**, not a string like Sync's list settings. Writing it as text takes
 the app down at startup with `ClassCastException` in `RedditApplication.onCreate`.
 
