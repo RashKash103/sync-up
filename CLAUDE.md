@@ -4082,6 +4082,13 @@ and so is its frame in a transition, and from API 33 `setRecentsScreenshotEnable
 pictures being taken. Both are undone when the recording stops. Checked frame by frame across both
 recordings: the planted name is in no frame.
 
+**Only a screen that has left the screen is covered, never one still in sight.** Covering every
+screen not in front covered the feed beneath a subreddit held open from the search panel, which
+is see-through, so the secure feed was on the screen beneath it. Samsung then refused a
+screenshot of the whole screen with *This app doesn't allow screenshots*, and the recording drew
+that part black. A screen is covered as it stops and uncovered as it starts, which a screen
+beneath a see-through one does before it is ever in front.
+
 **What is being typed cannot be hidden.** The search field and the keyboard's own suggestion strip
 show the name as it is typed — the field on purpose, since changing it would change what is
 searched, and the strip because it is another app's window. The help page says to avoid typing

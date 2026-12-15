@@ -159,10 +159,12 @@ public final class OnScreen {
      * screen</b>, and a task that left before the recording began still holds one with the
      * reader's name in it. Opening Recents in the middle of a recording then put that picture in
      * the video — measured: a profile left in the background showed its name in the Recents card
-     * while everything drawn live read [you]. So every screen of the app that is not in front is
-     * marked secure, which Android draws in Recents as a blank card, and on Android 13 and later
-     * is told to take no picture at all. A screen coming back to the front is uncovered before
-     * it draws, so the recording shows it as it is.
+     * while everything drawn live read [you]. So every screen of the app that has left the screen
+     * is marked secure, which Android draws in Recents as a blank card, and on Android 13 and
+     * later every screen is told to take no picture at all. A screen coming back into sight is
+     * uncovered before it draws, so the recording shows it as it is. One still in sight beneath
+     * a see-through screen is never covered, or Android refuses a screenshot of the whole
+     * screen.
      */
     private static void coverWhatIsBehind() {
         android.app.Activity front = Recording.inFront();
@@ -175,12 +177,49 @@ public final class OnScreen {
                 if (android.os.Build.VERSION.SDK_INT >= 33) {
                     each.setRecentsScreenshotEnabled(false);
                 }
-                if (each != front) {
-                    each.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-                    covered.put(each, Boolean.TRUE);
+                // Only a screen that has left the screen, never one still in sight: a subreddit
+                // held open from the search panel is see-through over the feed, and the feed
+                // covered beneath it had Android refuse the reader a screenshot of the whole
+                // screen ("This app doesn't allow screenshots") and recorded that part black.
+                if (each != front && each.getWindow().getDecorView().getWindowVisibility()
+                        != View.VISIBLE) {
+                    cover(each);
                 }
             } catch (Throwable ex) {
                 Logger.printDebug(() -> "record: could not cover a screen behind: " + ex);
+            }
+        }
+    }
+
+    private static void cover(android.app.Activity activity) {
+        activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        covered.put(activity, Boolean.TRUE);
+    }
+
+    /** Called as a screen leaves the screen during a recording: it is covered then. */
+    static void stopped(android.app.Activity activity) {
+        if (scrub == null) {
+            return;
+        }
+        try {
+            cover(activity);
+        } catch (Throwable ex) {
+            Logger.printDebug(() -> "record: could not cover a screen: " + ex);
+        }
+    }
+
+    /**
+     * Called as a screen comes back into sight, which is before it is in front where a
+     * see-through screen is opened over it: it is uncovered then, so it is never hidden while it
+     * can be seen.
+     */
+    static void started(android.app.Activity activity) {
+        if (covered.remove(activity) != null) {
+            try {
+                activity.getWindow().clearFlags(
+                        android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            } catch (Throwable ex) {
+                Logger.printDebug(() -> "record: could not uncover a screen: " + ex);
             }
         }
     }
