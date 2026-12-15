@@ -811,6 +811,11 @@ public final class ExtraFabActions {
         }
         for (int at = 0; at < parent.getChildCount(); at++) {
             View child = parent.getChildAt(at);
+            // A bar drawn floating has the button beside it, level with it, rather than
+            // above it, so it is not a band to keep the surface clear of.
+            if (child != null && app.morphe.extension.syncforreddit.ui.nav.FloatingBar.floats(child)) {
+                continue;
+            }
             if (child == null || child == fab || child == surface
                     || child.getVisibility() != View.VISIBLE
                     || child.getHeight() <= 0
