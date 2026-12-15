@@ -163,6 +163,19 @@ public final class SyncUpSettings {
         }
     }
 
+    /**
+     * @return Whether Sync can say whose settings are in use yet. It cannot as the app starts, and
+     *         anything read then is read from the settings shared by every account instead.
+     */
+    public static boolean ready() {
+        try {
+            t7.z.i();
+            return true;
+        } catch (Throwable notYet) {
+            return false;
+        }
+    }
+
     /** @return Where Sync keeps the settings in use, which is a file per account. */
     public static SharedPreferences store() {
         Context context = Utils.getContext();

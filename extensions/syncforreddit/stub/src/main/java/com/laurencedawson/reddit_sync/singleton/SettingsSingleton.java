@@ -11,6 +11,24 @@ public class SettingsSingleton {
         return null;
     }
 
+    /** The one instance, through which a setting is read by its key. */
+    public static SettingsSingleton d() {
+        return null;
+    }
+
+    /** A setting kept as a number, read by its key. */
+    public int e(String key) {
+        return 0;
+    }
+
+    /** Keeps a setting as text, by its key, as Sync's own lists do. */
+    public void C(String key, String value) {
+    }
+
+    /** Reads every setting in again, after one has been kept. */
+    public static void s() {
+    }
+
     public static class Settings {
         /** {@code Show FAB}. */
         public boolean mainFab;
