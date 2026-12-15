@@ -548,7 +548,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   no access to storage asked for. It is Android's own from Android 13, reaches back to Android 11
   through a system update, and is offered on older phones by Google Play services. Where there
   is none, the file browser opens as before. A picture post is still limited to PNG and JPEG, as
-  Sync limited it.
+  Sync limited it. From Android 15 the picker is drawn in Sync's accent color, and from Android
+  17 its grid is of tall pictures, which shows more of a phone's photos, since most are tall.
 - <a name="show-downloads-as-a-live-update"></a>**Show downloads as a Live Update** — On Android
   16 and later, saving a picture, a video, or an album shows its progress as a Live Update: at
   the top of the notifications, on the lock screen, and as a chip in the status bar. An album

@@ -55,11 +55,52 @@ public final class PhotoPicker {
             if (kinds != null && kinds.length > 0) {
                 picker.putExtra(Intent.EXTRA_MIME_TYPES, kinds);
             }
+            if (MediaStore.ACTION_PICK_IMAGES.equals(action)) {
+                dress(picker);
+            }
             Logger.printInfo(() -> "photo picker: asking " + action);
             return picker;
         } catch (Throwable ex) {
             Logger.printInfo(() -> "photo picker: using Sync's own: " + ex);
             return asked;
+        }
+    }
+
+    /** MediaStore.EXTRA_PICK_IMAGES_ACCENT_COLOR, Android 15. */
+    private static final String ACCENT = "android.provider.extra.PICK_IMAGES_ACCENT_COLOR";
+
+    /** MediaStore.EXTRA_PICK_IMAGES_UI_CUSTOMIZATION_PARAMS, Android 17. */
+    private static final String LOOK = "android.provider.extra.PICK_IMAGES_UI_CUSTOMIZATION_PARAMS";
+
+    /** PhotoPickerUiCustomizationParams.ASPECT_RATIO_PORTRAIT_9_16. */
+    private static final int PORTRAIT = 1;
+
+    /**
+     * Android's own picker in Sync's colors, and from Android 17 with a grid of tall pictures,
+     * which shows more of a phone's photos, most of which are tall. Each is something the picker
+     * may ignore, so neither can stop it opening.
+     */
+    static void dress(Intent picker) {
+        if (Build.VERSION.SDK_INT >= 35) {
+            try {
+                // Opaque, since the picker reads a color as a long and wants no transparency.
+                picker.putExtra(ACCENT, (long) (gb.i.q() | 0xFF000000));
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "photo picker: no accent: " + ex);
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 37) {
+            try {
+                // Not in the SDK this is built against, so made by name.
+                Class<?> builder = Class.forName(
+                        "android.widget.photopicker.PhotoPickerUiCustomizationParams$Builder");
+                Object building = builder.getConstructor().newInstance();
+                builder.getMethod("setAspectRatio", int.class).invoke(building, PORTRAIT);
+                Object look = builder.getMethod("build").invoke(building);
+                picker.putExtra(LOOK, (android.os.Parcelable) look);
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "photo picker: no tall grid: " + ex);
+            }
         }
     }
 
