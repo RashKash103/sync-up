@@ -445,6 +445,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   is merely soft-edged is left alone; and ink bright enough to read against black is left alone
   too. The colored drawing in that same gallery keeps its black backdrop.
 
+- <a name="colorful-viewer-backgrounds-everywhere"></a>**Colorful viewer backgrounds
+  everywhere** — Sync's *Use colorful backgrounds* (Settings, Images) draws the viewer behind a
+  picture in a color from it, but Sync only knew the color when the picture was opened from its
+  post: opened from the feed, the same picture was drawn on black. Where Sync has no color, the
+  picture on the screen is sampled instead, so both ways agree. With the setting off, the viewer
+  stays black either way.
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
   request is made to Imgur anyway, so a failure here leaves the app no worse off than without
@@ -911,18 +917,22 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     is a chevron that turns into an X as the details open, play and pause fold into each other,
     and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*
     turns this off.
-  - **Sync's *Use colorful backgrounds*** (Settings, Images) is followed the same way however the
-    viewer is opened. Sync was only handed the picture's color from inside a post, and drew the
-    same picture opened from the feed on black; where no color is handed over, the picture on the
-    screen is sampled instead.
+  - **Dialogs and pop-ups**, Sync's own and every one these patches add (the icon set, a
+    certificate, a PIN), are panes of glass over the dimmed screen. One that fills the screen,
+    like the PIN asked for as the app opens, is drawn on the wash instead, so nothing behind it
+    shows through.
   - **Motion**: posts rise and grow into place as they arrive, a few at a time as a feed opens,
     and cards, chips, and buttons sink a little as they are pressed and spring back. Voting on or
     saving a post or a comment sends a ripple across it from the button, in the button's new
-    color, which comes back faintly off the card's edges.
+    color, which comes back faintly off the card's edges. In place of Sync's flash, which was cut
+    off at the edges of the row of buttons, a vote grows as a soft disc of its color and carries on
+    across the whole card. A vote is shown the moment it is tapped, with its ripple and its haptic,
+    rather than once Sync's flash has played; where it fails, Sync puts the arrow back.
 
   The page turns each of those parts on or off, and offers the corners (from nearly square to
   round), how see-through the glass is in light mode and in dark mode separately, the spacing
-  between panes, the light edge, the wash's strength and color, how posts arrive, how fast, how
+  between panes, the light edge, the wash's strength (from 0 to 100%, with presets from *Off* to
+  *Vivid*) and color, how posts arrive, how fast, how
   far a press sinks, and the ripples. The wash's color is one of Sync's own color rows, with the
   eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
   and later. Every choice takes effect as it is made. Dark mode and the colors chosen in Theme
