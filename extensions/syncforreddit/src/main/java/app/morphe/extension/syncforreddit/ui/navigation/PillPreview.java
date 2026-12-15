@@ -227,4 +227,34 @@ public class PillPreview extends Preference {
             canvas.restore();
         }
     }
+
+    /**
+     * A small still pill, stood upright with Up, Open post, Down, and Back, for Theme management's
+     * preview to show the pill's colors on its mock screens.
+     *
+     * @return The pill, or null where the pill is not in this build.
+     */
+    @androidx.annotation.Nullable
+    public static View mock(Context context, int background, int icons, int button) {
+        if (!NavigationPill.isPatchIncluded()) return null;
+        LinearLayout shell = new LinearLayout(context);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = Math.max(1, button / 6);
+        shell.setPadding(pad, pad, pad, pad);
+        shell.setElevation(button / 5f);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius((button + 2 * pad) / 2f);
+        shape.setColor(background);
+        shell.setBackground(shape);
+        float stroke = Math.max(1.5f, button / 12f);
+        for (PillIcon.Shape each : new PillIcon.Shape[]{
+                PillIcon.Shape.UP, PillIcon.Shape.ENTER, PillIcon.Shape.DOWN,
+                PillIcon.Shape.BACK}) {
+            android.widget.ImageView icon = new android.widget.ImageView(context);
+            icon.setImageDrawable(new PillIcon(each, icons, stroke));
+            shell.addView(icon, new LinearLayout.LayoutParams(button, button));
+        }
+        return shell;
+    }
 }

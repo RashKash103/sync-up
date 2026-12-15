@@ -154,8 +154,10 @@ abstract class PillTarget {
         if (albums) {
             for (View pager : pagers) {
                 Album album = new Album((ViewPager) pager);
-                // Not on the grid of every picture, which is a page of the same pager.
-                if (album.count() > 1 && album.pager.t() < album.count()) {
+                // On the grid of every picture as well, which is a page of the same pager after
+                // the last picture: leaving it out left the pill with nothing to move through
+                // from the grid, and so no way back into the pictures.
+                if (album.count() > 1) {
                     found.add(album);
                 }
             }
@@ -397,12 +399,55 @@ abstract class PillTarget {
 
         @Override
         boolean forward() {
-            return step(true);
+            return thenOpenBeside(step(true));
         }
 
         @Override
         boolean back() {
-            return step(false);
+            return thenOpenBeside(step(false));
+        }
+
+        /**
+         * With the feed and a post side by side, a step through the feed is a step through the
+         * posts: once the move has landed, the post it landed on is opened in the pane beside,
+         * as tapping it would. A picture post opens its comments there rather than the viewer,
+         * since what is being read through is the posts.
+         */
+        private boolean thenOpenBeside(boolean moved) {
+            if (!moved || !besideAPost()) return moved;
+            ValueAnimator running = moving.get(list);
+            Runnable open = () -> {
+                View row = currentRow();
+                tb.a holder = row == null ? null : holderOf(row);
+                if (holder != null) openPost(holder, false, true);
+            };
+            if (running != null && running.isRunning()) {
+                running.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator animation) {
+                        // Another press settles this move by taking it off the list before
+                        // ending it; that press opens where it lands, so this one does not.
+                        if (moving.get(list) == animation) open.run();
+                    }
+                });
+            } else {
+                list.post(open);
+            }
+            return true;
+        }
+
+        /** Whether a post's pane is showing beside this feed, as in tablet mode's two panes. */
+        private boolean besideAPost() {
+            try {
+                android.content.Context context = list.getContext();
+                int id = context.getResources().getIdentifier("second_pane", "id",
+                        context.getPackageName());
+                if (id == 0) return false;
+                View pane = list.getRootView().findViewById(id);
+                return pane != null && pane.isShown() && pane.getWidth() > 0;
+            } catch (Throwable ex) {
+                return false;
+            }
         }
 
         @Override
@@ -1195,7 +1240,10 @@ abstract class PillTarget {
         @Override
         String position() {
             int count = count();
-            return count > 0 ? (pager.t() + 1) + " / " + count : null;
+            if (count <= 0) return null;
+            // The grid, where every picture is.
+            if (pager.t() >= count) return "All";
+            return (pager.t() + 1) + " / " + count;
         }
     }
 

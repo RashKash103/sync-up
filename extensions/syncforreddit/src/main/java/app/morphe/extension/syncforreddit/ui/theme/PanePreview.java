@@ -38,7 +38,10 @@ import app.morphe.extension.shared.Logger;
  * <p>Everything added is drawn from what the mock screen has already been coloured with, after
  * Sync has coloured it, so it follows every colour Sync's and this bundle's alike. What is
  * changed is undone before it is done again, and undone entirely for one pane, so Sync's own
- * mock screen is what one pane shows.
+ * mock screen is what one pane shows, with only the navigation pill put on it.
+ *
+ * <p>Where the pill is in the build, each mock screen in either layout carries it upright
+ * against its right-hand edge, in that mode's pill colors, so a color set for it can be seen.
  *
  * @noinspection unused
  */
@@ -90,7 +93,14 @@ public final class PanePreview {
             undo(screen);
             boolean two = twoPanes(screen);
             boolean moved = arrange(screen, two);
-            if (!two || !(screen instanceof RelativeLayout)) {
+            if (!(screen instanceof RelativeLayout)) {
+                return;
+            }
+            if (!two) {
+                // Sync's own mock screen, with only the pill put on it.
+                Undo undo = new Undo();
+                done.put(screen, undo);
+                pill((RelativeLayout) screen, undo, dark);
                 return;
             }
             // Whichever of the two is dressed second finds the row already stacked and itself
@@ -370,6 +380,27 @@ public final class PanePreview {
         lineSpot.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
         lineSpot.rightMargin = paneWidth;
         add(screen, undo, line, lineSpot);
+
+        pill(screen, undo, dark);
+    }
+
+    /**
+     * The navigation pill, upright against the right-hand edge halfway down, in the colors the
+     * pill is drawn in for this mode: those chosen in Theme management, or Sync's callout's.
+     */
+    private static void pill(RelativeLayout screen, Undo undo, boolean dark) {
+        View pill = app.morphe.extension.syncforreddit.ui.navigation.PillPreview.mock(
+                screen.getContext(), ThemeColours.pillFor(true, dark),
+                ThemeColours.pillFor(false, dark), dp(screen, 13));
+        if (pill == null) {
+            return;
+        }
+        RelativeLayout.LayoutParams spot = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        spot.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+        spot.addRule(RelativeLayout.CENTER_VERTICAL);
+        spot.rightMargin = dp(screen, 6);
+        add(screen, undo, pill, spot);
     }
 
     private static void add(RelativeLayout screen, Undo undo, View view,

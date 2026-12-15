@@ -117,6 +117,8 @@ private val navigationPillSettingsPatch = resourcePatch(
             Triple("${KEY}_close", "Close when not in use" to
                 "With the one-button style, closes a few seconds after it was last touched",
                 "true"),
+            Triple("${KEY}_frost", "Frosted glass" to
+                "Blurs what is behind the pill. Android 17 QPR2 and later", "true"),
             Triple("${KEY}_snap", "Settle against the side" to
                 "Moves to the nearer side of the screen when let go", "true"),
         )

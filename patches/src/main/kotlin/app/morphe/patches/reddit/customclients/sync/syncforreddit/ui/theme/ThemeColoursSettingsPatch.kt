@@ -32,6 +32,9 @@ private val ROWS = listOf(
     // Two panes only. Each is the bar colour, or Sync's own shadow, until one is chosen.
     Triple("rail", "Navigation rail color", "outline_menu_open_24"),
     Triple("divider", "Pane divider color", "outline_tablet_24"),
+    // Sync's callout colors until one is chosen, since that is what the pill draws in.
+    Triple("pill", "Navigation pill color", "outline_explore_24"),
+    Triple("pill_icons", "Navigation pill icon color", "outline_more_vert_24"),
 )
 
 /** Theme management's own file, which the preview and its buttons are in. */
@@ -58,7 +61,7 @@ internal val themeColoursSettingsPatch = resourcePatch(
         // Sync's own screen instead. Naming its file keeps its rows from being copied as well.
         GatheredSettings.page(
             "Theme management",
-            "Background, card, bar, text, and link colors for dark and light mode",
+            "Background, card, bar, pill, text, and link colors for dark and light mode",
             "outline_color_lens_24",
             reference = "MONET_ADVANCED",
             files = listOf(THEME_MANAGEMENT),

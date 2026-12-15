@@ -71,6 +71,8 @@ public final class NavigationPill {
     static final String SNAP = "sync_up_pill_snap";
     /** Whether the one-button style closes itself a few seconds after it was last touched. */
     static final String AUTO_CLOSE = "sync_up_pill_close";
+    /** Whether the pill blurs what is behind it, where Android can (17 QPR2 and later). */
+    static final String FROST = "sync_up_pill_frost";
     /** How opaque the pill is while in use, as a percentage. Faded is a share of this. */
     static final String OPACITY = "sync_up_pill_opacity";
     /** Where it was left, in thousandths of the room: Sync's restore drops a float. */
@@ -762,6 +764,7 @@ public final class NavigationPill {
         shape.setCornerRadius((button + 2 * pad) / 2f);
         shape.setColor(color(true));
         shell.setBackground(shape);
+        Frost.over(shell, shape, color(true));
 
         Adder add = new Adder(context, shell, button, color(false), stroke, controls);
 
@@ -1377,8 +1380,15 @@ public final class NavigationPill {
         }
     }
 
-    /** Sync's own callout colors, which follow its theme and Monet; plain ones otherwise. */
+    /**
+     * The colors chosen for the pill in Theme management, or else Sync's own callout colors,
+     * which follow its theme and Monet; plain ones otherwise.
+     */
     static int color(boolean background) {
+        int chosen = app.morphe.extension.syncforreddit.ui.theme.ThemeColours.pill(background);
+        if (chosen != 0) {
+            return chosen;
+        }
         try {
             return background ? gb.i.m() : gb.i.z();
         } catch (Throwable ex) {

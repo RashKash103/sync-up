@@ -3450,7 +3450,9 @@ on from the list's scroll offset and the header's movement.
 `VibrationEffect.createOneShot(10, -1)`; its swipe actions (`gb/m.u`, `gb/k.u`) call it at each
 step crossed, both ways, and the image peek calls it through `b()`. `hapticsPatch` answers both. **Every haptic has a switch of its own**: a key in `Haptics`, passed to
 `felt`/`perform`/`allows` wherever it is played, and a row in the patch's `TRIGGERS`, which
-writes the *Advanced haptics* page. A new one without both cannot be turned off.
+writes the *Haptic feedback* page. A new one without both cannot be turned off. Nearly every message Sync pops up goes
+through `gb.p`'s `c`, `d` and `e`, so a message saying something went wrong is felt from there
+by its words; *Error loading album* is `MultiImageActivity.z1` calling `e`.
 **`dumpsys vibrator_manager` lists every recent vibration** with the app, the usage, and what was
 played (`Prebaked=TICK`, `[Primitive=QUICK_RISE(scale=0.30),Primitive=CLICK(...)]`), so a tap
 can be measured on the emulator although nothing can be felt there. Its vibrator supports every
@@ -3459,6 +3461,24 @@ of androidx keep their class names and are worth knowing: `SwipeRefreshLayout`'s
 private `(F)V` reading the float field its release compares against, and
 `TwoStatePreference.T()` is a switch row's click, calling the setter only where the change is
 accepted. `MultiImageActivity$i.c(I)` is the album's page-selected.
+
+**The two drag-to-close layouts are `ac/a` and `bc/a`, and what they drag is their first child.**
+`ac/a` is the post's swipe back (the class its `"Starting drag"` log is in), moving its child
+sideways; `bc/a` is the base of the viewer's `SubsamplingViewVerticalDragLayout` and
+`CustomPhotoViewVerticalDragLayout`, moving it up or down. `Motion` registers each from its
+constructors and reads the child's offset on every pre-draw, which sees a drag as it happens:
+`computeScroll` is not a reliable place, since a hardware-drawn child moves without its parent
+redrawing. A fling can finish within a frame or two on the emulator, which is why the first
+frame of any drag plays a detent of its own. **Sync's video player has no gestures**: no double
+tap and no volume swipe, and nothing in its code sets the volume. Its controls are buttons that
+ButterKnife binds by name on `ImageViewerFragment` (`onGifButtonClicked`, `onVolumeButtonClicked`,
+`onSpeedPlusClicked`, `onSpeedMinusClicked`, `onGifBackButtonClicked`), and the player's own
+`pause`, `resume`, `mute` and `unmute` on `CustomExoPlayerView` are also called by the viewer
+itself, so a change is only felt straight after a press. **On Android 17.0,
+`View.setBackdropRenderEffect` is a blocked hidden API**, logged as `hiddenapi: ... denied`; it
+is public from 37.2, and `getMethod` failing on 17.0 is what keeps the frosting off there.
+**Two panes are told apart by `id/second_pane`** being shown, which is where Sync opens a post
+beside the feed; `ya/a.v(post)` opens it there, and adds one of Sync's tabs for each.
 
 **Reddit does not serve Ultra HDR, so an HDR viewer would never switch on.** Of 150 recent
 `i.redd.it` JPEGs from photo subreddits, none carried a gain map (`hdrgm` or ISO 21496-1), and of

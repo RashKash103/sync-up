@@ -42,9 +42,9 @@ internal val THEME_ROLES = listOf("Q", "g", "i", "y", "G", "N")
 @Suppress("unused")
 val themeColoursPatch = bytecodePatch(
     name = "More theme colors",
-    description = "Adds link, background, card, chip, icon, bar, selected tab, rail, and pane " +
-            "divider colors to Theme management, set separately for dark and light mode, and " +
-            "lets its preview show two panes.",
+    description = "Adds link, background, card, chip, icon, bar, selected tab, rail, pane " +
+            "divider, and navigation pill colors to Theme management, set separately for dark " +
+            "and light mode, and lets its preview show two panes and the navigation pill.",
     default = true,
 ) {
     category("5. Interface")
@@ -67,6 +67,7 @@ val themeColoursPatch = bytecodePatch(
             "$THEME_COLOURS->share(Lorg/json/JSONObject;)V",
             "$THEME_COLOURS->loaded(Lorg/json/JSONObject;)V",
             "$THEME_COLOURS->rail(I)I",
+            "$THEME_COLOURS->pill(Z)I",
             "$THEME_COLOURS->panes(Landroid/view/View;)V",
             "$PANE_PREVIEW->dress(Landroid/view/View;Z)V",
             "$PANE_PREVIEW->bind(Landroid/view/View;)V",
@@ -95,6 +96,17 @@ val themeColoursPatch = bytecodePatch(
                 """,
                 ExternalLabel("as_sync", method.getInstruction(0)),
             )
+        }
+
+        // The parts asked of the palette by name rather than hooked in it: the pill's two, which
+        // are what its callout card is drawn in. A row showing "automatic" for either asks the
+        // palette by reflection, so a palette without them is a patch failure, not a dead row.
+        listOf("n", "A").forEach { name ->
+            palette.methods.singleOrNull { method ->
+                method.name == name && method.returnType == "I" &&
+                        method.parameterTypes.map { it.toString() } == listOf("Z") &&
+                        AccessFlags.STATIC.isSet(method.accessFlags)
+            } ?: throw PatchException("The palette has no part of the theme called $name")
         }
 
         // Sync's summary of its theme, which decides whether a screen is redrawn when the theme

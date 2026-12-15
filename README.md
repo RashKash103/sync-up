@@ -895,7 +895,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
 - <a name="more-theme-colors"></a>**More theme colors** — Sync's *Theme management* lets you
-  choose a highlight color, a primary text color, and a secondary text color. This adds nine
+  choose a highlight color, a primary text color, and a secondary text color. This adds eleven
   more, each set separately for dark mode and for light mode. They are under *Settings > Theme
   management*, in *Dark tweaks* and *Light tweaks*, after Sync's own three. *Settings > Sync Up*
   leads to the same *Theme management* screen, with its preview and everything else on it.
@@ -920,11 +920,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     The rail is the bar down the left side; left on automatic, it takes the toolbar and bottom
     bar color, as it always has. The pane divider is the line between the feed and the thread;
     left on automatic, it is Sync's own faint shadow.
+  - **Navigation pill color** and **Navigation pill icon color** are for the
+    [navigation pill](#navigation-pill). Left on automatic, the pill keeps the colors of Sync's
+    own callout cards, a shade of the theme's accent with matching icons. The pill's opacity and
+    frosted glass still apply on top.
   - **The preview shows one pane or two.** Under the preview and Sync's *Automatic* and *Manual
     selection* buttons, *One pane* and *Two panes* switch it between a phone's layout and a
     tablet's. With two panes, the light and dark previews are stacked rather than side by side,
     each with a rail, the feed, the pane divider, and a thread. It starts on whichever layout the
-    app is using.
+    app is using. Where the navigation pill is in the build, both layouts show it upright against
+    the right-hand edge of each preview, in that mode's pill colors.
   - Each row uses Sync's own color picker. *Auto* returns that part to Sync's own color, which
     is what every part is until you choose one. A color you choose replaces Sync's even where
     *AMOLED black* or *Extra colorful* is on.
@@ -1002,10 +1007,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   filled in. Nothing leaves the phone until you choose one, and a recording interrupted by a
   crash is offered the next time Sync opens. It can also open Developer options at *Animator
   duration scale* and *Show taps*, for glitches too quick to see.
-- <a name="pick-colors-from-the-screen"></a>**Pick colors from the screen** — On Android 17 and
-  later, Sync's color picker, which every theme color opens, has an eyedropper beside the color's
-  hex value. Tap it, pick any pixel on the screen with Android's own eyedropper, and the color is
-  written into the picker, sliders and all, ready to be kept with *Select*.
+- <a name="pick-colors-from-the-screen-or-a-picture"></a>**Pick colors from the screen or a
+  picture** — Sync's color picker, which every theme color opens, has a picture button beside the
+  color's hex value. Choose a picture with Android's photo picker, such as a screenshot of another
+  app, drag the magnifier to the pixel you want, and tap *Use*. On Android 17 and later, an
+  eyedropper beside it picks any pixel on the screen with Android's own eyedropper, which only
+  reaches what is showing while Sync is open, which is what the picture is for. Either way the
+  color is written into the picker, sliders and all, ready to be kept with *Select*.
 - <a name="continue-on-another-device"></a>**Continue on another device** — On Android 17 and
   later, the post, subreddit, or picture open in Sync is offered to your other nearby devices
   with Android's Handoff, which shows Sync's icon in their launcher or taskbar. Picking it there
@@ -1037,17 +1045,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   | Folding and unfolding a thread | A zip drawn shut, a zip drawn open |
   | Opening a post, alone or beside the feed | A page lifted into view |
   | Opening a picture, an album, or a video | One short pop |
-  | A menu, the search panel, or any of Sync's sheets coming up | A soft swell |
+  | A menu, the search panel, or any of Sync's sheets coming up | A low start, a rise, and a catch as it comes to rest |
   | Dragging a post or a picture away to close it | One smooth glide that follows the finger, firmer the faster and further it goes, falling in sharpness as a falling Shepard tone does. A phone that cannot play smooth haptics, as Samsung's cannot, feels detents instead: a flick is a quick run of clicks, a slow drag spreads out heavier thuds |
   | The back gesture | The same glide, then a snap if it closes and slack if it is let back. Without it, a stretch: ticks closer and stronger the further it is pulled |
   | Scrolling a feed or a thread | A soft low tick for each post or comment passed, a firmer high one going back up, with a switch of its own |
-  | Seeking a video, by its position bar or by dragging sideways across it | A notch every fortieth of the video, or every second, a firmer low one forward and a lighter high one back |
+  | Seeking a video, by its position bar or by dragging sideways across it | A notch every fortieth of the video, or every second, a firmer low one forward and a lighter high one back. Dragging sideways, the notches follow the precision chosen by moving up or down: heavy clicks when coarse, fainter ticks when finer, and a click of its own when the precision changes |
   | Changing the volume by double-tapping and dragging up or down | A firm click at each step the volume takes |
   | A video's play, pause, volume, and speed buttons | A start, a stop, an on or an off tap, and a step up or down |
   | Flipping a switch in the settings | An on or an off tap |
   | Turning a page in an album, tapping the bottom bar | Two taps, light then firm going back, firm then light going on |
   | The navigation pill | Each button as what it does, a refusal where there is nowhere further to go, a lift as it is picked up, and a landing as it settles |
   | Copying, dragging a picture out | A double tap, a lift |
+  | A message saying something went wrong, such as *Error loading album* | Two knocks |
 
 - <a name="unlock-90-or-120-hz-where-sync-is-held-at-60"></a>**Unlock 90 or 120 Hz where Sync
   is held at 60** — Some phones keep an app at 60 Hz unless the app asks for more, and Sync never
@@ -1130,8 +1139,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   it. It only moves from there where the screen has no room for it. It fades a few seconds after
   you last touched it, and stays faded from screen to screen, going back included, until you
   touch it again. How opaque it is while in use can be set from 50% to 100%, and it fades to the
-  same share of that. Each of those can be turned off, and so can the pill on feeds, in posts,
-  or in albums. On a tablet with a feed and a post side by side, it moves whichever one it is
+  same share of that. From Android 17 QPR2 it is frosted glass, blurring what is behind it. Each
+  of those can be turned off, and so can the pill on feeds, in posts, or in albums. On an
+  album's grid of every picture, it reads *All*, and Back goes to the last picture. With a feed
+  and a post side by side, the arrows over the feed open each post they land on in the pane
+  beside it, as tapping it would. On a tablet with a feed and a post side by side, it moves whichever one it is
   over.
 
   Each screen of Sync is a window of its own, so a new screen arrives with its own pill, in the

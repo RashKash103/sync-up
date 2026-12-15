@@ -50,6 +50,11 @@ public final class ThemeColours {
             // the line between the panes is a fixed shadow. Each falls back to that.
             {"rail", "G"},
             {"divider", "G"},
+            // The navigation pill, which draws itself in the colours of Sync's callout card: a
+            // shade of the accent and the text that goes on it. Neither is hooked in Sync's
+            // palette, since the callout card would follow; the pill asks here first instead.
+            {"pill", "n"},
+            {"pill_icons", "A"},
     };
 
     /** Where links are, in {@link #ROLES}. */
@@ -60,6 +65,10 @@ public final class ThemeColours {
 
     /** Where the line between the panes is, in {@link #ROLES}. */
     static final int DIVIDER = 8;
+
+    /** Where the navigation pill and its icons are, in {@link #ROLES}. */
+    static final int PILL = 9;
+    static final int PILL_ICONS = 10;
 
     /** What each part is set to, dark then light, where 0 is "as Sync would have it". */
     private static volatile int[][] chosen;
@@ -170,6 +179,34 @@ public final class ThemeColours {
         }
     }
 
+    /**
+     * Asked where the navigation pill is coloured.
+     *
+     * @return The colour chosen for the pill, or for its icons, or 0 for Sync's callout colours.
+     */
+    public static int pill(boolean background) {
+        try {
+            return colour(background ? PILL : PILL_ICONS, t7.s.e());
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "theme: could not color the pill: " + ex);
+            return 0;
+        }
+    }
+
+    /** @return The pill's colour, or its icons', in one mode, as the pill will draw it. */
+    static int pillFor(boolean background, boolean dark) {
+        int role = background ? PILL : PILL_ICONS;
+        int chosen = colour(role, dark);
+        if (chosen != 0) {
+            return chosen;
+        }
+        try {
+            return Palette.ask(ROLES[role][1], dark);
+        } catch (Throwable ex) {
+            return background ? 0xFF2B2B2B : 0xFFFFFFFF;
+        }
+    }
+
     /** @return The colour chosen for the line between the panes, or 0 for Sync's shadow. */
     static int dividerFor(boolean dark) {
         return colour(DIVIDER, dark);
@@ -242,9 +279,11 @@ public final class ThemeColours {
             return 0;
         }
         if (part.role >= RAIL) {
-            // These two fall back to the bar colour as it is drawn, chosen here or not.
+            // These are not hooked in the palette, so asking it is Sync's answer already: the
+            // rail and divider fall back to the bar colour as it is drawn, chosen here or not,
+            // and the pill to Sync's callout colours.
             try {
-                return Palette.ask("G", part.dark);
+                return Palette.ask(ROLES[part.role][1], part.dark);
             } catch (Throwable ex) {
                 return 0;
             }
