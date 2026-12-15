@@ -896,7 +896,13 @@ public final class NavigationPill {
             position.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.3f);
             position.setGravity(Gravity.CENTER);
             position.setMinWidth(size);
-            position.setMaxLines(1);
+            // Stacked, the counter has a button's width, which "18 / 20" does not fit: it is
+            // written as the page over the count instead.
+            position.setMaxLines(stacked ? 2 : 1);
+            if (stacked) {
+                position.setLineSpacing(0f, 0.9f);
+                position.setIncludeFontPadding(false);
+            }
             position.setPadding(dp(context, 4), 0, dp(context, 4), 0);
             shell.addView(position, new LinearLayout.LayoutParams(
                     stacked ? size : ViewGroup.LayoutParams.WRAP_CONTENT, size));
@@ -1157,14 +1163,32 @@ public final class NavigationPill {
         }
 
         /** The count in an album, and an arrow dimmed where there is nowhere further to go. */
+        /** The count under the page, smaller and fainter, as a fraction is written. */
+        private CharSequence overLine(String says) {
+            int split = says.indexOf('\n');
+            if (split < 0) return says;
+            android.text.SpannableString text = new android.text.SpannableString(says);
+            text.setSpan(new android.text.style.RelativeSizeSpan(0.8f), split + 1, says.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new android.text.style.ForegroundColorSpan(
+                    (parts.position.getCurrentTextColor() & 0x00FFFFFF) | 0x99000000),
+                    split + 1, says.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new android.text.style.UnderlineSpan(), 0, split,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return text;
+        }
+
         void refreshState(PillTarget target) {
             dim(parts.opens, target.opensNow());
             dim(parts.back, target.canGoBack());
             dim(parts.forward, target.canGoForward());
             if (parts.position != null) {
                 String says = target.position();
-                if (says != null && !says.contentEquals(parts.position.getText())) {
-                    parts.position.setText(says);
+                if (says != null && parts.position.getMaxLines() > 1) {
+                    says = says.replace(" / ", "\n");
+                }
+                if (says != null && !says.contentEquals(parts.position.getText().toString())) {
+                    parts.position.setText(overLine(says));
                 }
             }
         }

@@ -750,6 +750,7 @@ abstract class PillTarget {
                     if (nested) {
                         list.stopNestedScroll();
                     }
+                    settled(list);
                     if (past == 0) {
                         finishWhenLoaded(row, status);
                     } else {
@@ -913,8 +914,29 @@ abstract class PillTarget {
                     if (nested) {
                         list.stopNestedScroll();
                     }
+                    settled(list);
                 }
             });
+        }
+
+        /**
+         * Tells Sync the feed has come to rest, as a finger lifting does, so the post the pill
+         * moved to starts its preview. Sync does this when the list's scroll state returns to
+         * rest, which moving it by hand never sets. Again a moment later, for a move that goes
+         * on to line the post up.
+         */
+        private void settled(View list) {
+            Runnable look = () -> {
+                if (list instanceof com.laurencedawson.reddit_sync.ui.views.recycler.PostsRecyclerView) {
+                    try {
+                        ((com.laurencedawson.reddit_sync.ui.views.recycler.PostsRecyclerView) list).p2();
+                    } catch (Throwable ignored) {
+                        // Only the preview is lost.
+                    }
+                }
+            };
+            list.post(look);
+            list.postDelayed(look, 400);
         }
 
         private void move(int by, boolean across, boolean nested) {
