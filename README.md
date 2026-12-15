@@ -864,6 +864,104 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   A row takes effect as it is chosen, without restarting the app. The navigation rail that
   replaces the bar in tablet mode is covered by the same rows; its fifth item, Settings, has none
   and is left alone.
+- <a name="floating-bottom-bar"></a>**Floating bottom bar** — Adds a *Bar style* category under
+  *Settings > General*, after the bar's buttons. The bar and its glass are off until turned on.
+  - **Floating bar** draws the bottom bar as a rounded bar floating a little above the bottom of
+    the screen, in the bar's own color, with a soft shadow. The feed runs on down behind it and
+    behind the gesture handle, so posts show around it rather than stopping at a band of color.
+    A tap beside it reaches the post underneath. It still hides as the feed scrolls down and
+    comes back as it scrolls up, as Sync's bar does, and on a wide screen it stops growing and
+    sits in the middle.
+  - **Floating bar shape** is *Pill*, fully round at the ends, or *Rounded*, with softer corners.
+  - In tablet mode the rail down the side floats the same way, as a pill rounded at both ends and
+    in from the edges of the screen, with the panes beside it moved over to make room.
+  - **Floating button beside the bar**, on unless turned off, puts Sync's floating button at the
+    end of the floating bar as a round button level with it, and it goes away and comes back with
+    the bar. The bar gives the button its room while the button is showing and grows into that
+    room while Sync has hidden it. Where the button carries more actions, they rise from it in
+    the same glass, rounded at both ends.
+  - **Glass behind the bar and the floating button** is *Off*, *See-through*, or *Frosted*.
+    See-through lets the feed show through both. Frosted blurs it as well, on Android 17 QPR2 and
+    later, and is see-through on anything older. It applies to the ordinary bar too, without the
+    floating one.
+
+  Every row takes effect as it is chosen, without restarting the app.
+- <a name="glass-look"></a>**Glass look** — Adds a *Glass look* category under
+  *Settings > General*, off until turned on, and a page of choices behind *Customize the glass
+  look*. Turned on, Sync is drawn in glass:
+  - **The feed, the inbox, and a post** are laid over a soft wash of the theme's color, and each
+    post, message, and comment is a pane of glass of its own, with a fine bright edge. Every one
+    of Sync's six view types takes it. The pictures and icons inside a post are cut to rounded
+    corners to match.
+  - **The header** loses its band of color, its buttons sit in round glass bubbles, and its
+    chips, and the vote and comment chips under a post, are glass pills. The strip under the
+    status bar turns to glass as the header scrolls away.
+  - **Settings** gather each category into a rounded glass card.
+  - **Writing** a comment, a reply, an edit, or a message happens on a pane of glass over the
+    wash, with the formatting buttons floating beneath it as a pill and sending in the accent.
+  - **Sheets and menus**, and the account switcher behind the avatar, float as rounded panes a
+    little in from the edges of the screen, with the chosen row a rounded pill. Each one bubbles
+    out of the point that was tapped to open it.
+  - **The viewer and the album** get dark glass, whatever the theme: the row of actions floats
+    as a pill, the details sheet is a rounded pane floating above the bottom of the screen, the
+    buttons over a video and the album's own buttons are round bubbles, and the album's grid is
+    rounded tiles. *Viewer panes* makes the panes solid, glass, nearly clear, or takes them away
+    and keeps only the buttons.
+  - **Icons that change morph** rather than being swapped: the viewer's button for its details
+    is a chevron that turns into an X as the details open, play and pause fold into each other,
+    and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*
+    turns this off.
+  - **Sync's *Use colorful backgrounds*** (Settings, Images) is followed the same way however the
+    viewer is opened. Sync was only handed the picture's color from inside a post, and drew the
+    same picture opened from the feed on black; where no color is handed over, the picture on the
+    screen is sampled instead.
+  - **Motion**: posts rise and grow into place as they arrive, a few at a time as a feed opens,
+    and cards, chips, and buttons sink a little as they are pressed and spring back. Voting on or
+    saving a post or a comment sends a ripple across it from the button, in the button's new
+    color, which comes back faintly off the card's edges.
+
+  The page turns each of those parts on or off, and offers the corners (from nearly square to
+  round), how see-through the glass is in light mode and in dark mode separately, the spacing
+  between panes, the light edge, the wash's strength and color, how posts arrive, how fast, how
+  far a press sinks, and the ripples. The wash's color is one of Sync's own color rows, with the
+  eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
+  and later. Every choice takes effect as it is made. Dark mode and the colors chosen in Theme
+  management are followed.
+- <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
+  which is what you start with, the phone's own System font, Roboto, Google Sans, Inter, Geist,
+  Figtree, Manrope, or Plus Jakarta Sans. The list says which languages each covers fully.
+  Everything Sync draws in its own fonts follows it at the weight it already had, so a title stays
+  medium and a description regular. *Everywhere*, on by default, does the same for the text Sync
+  leaves to the system: menus, sheets, dialogs, and the settings' own words. Monospace and serif
+  text is left alone.
+
+  Each view's font for its titles, descriptions, and text, under *Change view* → *Customize
+  view*, now offers *App font* and the same families, plus Roboto Slab, Roboto Condensed, and
+  Roboto Mono. Each family is drawn at the weight that part already had. Each entry is shown in
+  its own font, and a font chosen before is shown as the family it falls under. The same
+  sheet that offers a part's *Typeface* and *Relative size* also offers its *Weight*: light,
+  regular, medium, semibold, bold, or italic, in whatever font that part is in.
+
+  Inter, Geist, Figtree, Manrope, and Plus Jakarta Sans are variable fonts, so they are drawn at
+  the exact weight; below Android 8 they are drawn regular and bold. A character a font does not
+  have is drawn in the system's font, so no language shows boxes, though a font covering a
+  language only partly can switch font partway through a sentence.
+- <a name="icon-sets"></a>**Icon sets** — On by default, and nothing changes until a set is
+  chosen: it starts on Sync's own icons. Lets you choose the icons Sync draws, from Settings →
+  General → *Icon set*, which shows each set's bar, toolbar, and post icons side by side so they
+  can be told apart at a glance. There are ten: Sync's own, which is what you start with, and
+  [Tabler](https://tabler.io/icons), [Lucide](https://lucide.dev),
+  [Phosphor](https://phosphoricons.com), [Material Symbols](https://fonts.google.com/icons),
+  [Material Design Icons](https://pictogrammers.com/library/mdi/),
+  [Heroicons](https://heroicons.com), [Fluent](https://github.com/microsoft/fluentui-system-icons),
+  [Bootstrap](https://icons.getbootstrap.com), and [Iconoir](https://iconoir.com). A set replaces
+  the icons on the bottom bar and the rail, in the toolbar, on a post's vote, comment, save, and
+  menu buttons, on the video player's controls, and on the viewer's actions, each at the size and
+  in the color Sync gives the one it replaces. A vote and a save are drawn filled in, and so is
+  the bottom bar's chosen section, as Sync's own icons are; the house and envelope that Lucide and
+  Iconoir draw only as outlines are filled from the outline itself, with the door and the flap
+  cut out. A bottom bar icon pops as it is chosen. Changing set redraws the screen you are on, and the rest as they
+  are next opened.
 - <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** — Sync's floating button carries one of three things,
   and everything else it can do is behind the *More actions* sheet. This puts up to three more of
   Sync's own actions beside it, chosen from the two dozen that sheet already offers, with the
@@ -1016,7 +1114,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   app, drag the magnifier to the pixel you want, and tap *Use*. On Android 17 and later, an
   eyedropper beside it picks any pixel on the screen with Android's own eyedropper, which only
   reaches what is showing while Sync is open, which is what the picture is for. Either way the
-  color is written into the picker, sliders and all, ready to be kept with *Select*.
+  color is written into the picker, sliders and all, ready to be kept with *Select*. Under the
+  color, a row of sixteen preset colors does the same with a tap.
 - <a name="continue-on-another-device"></a>**Continue on another device** — On Android 17 and
   later, the post, subreddit, or picture open in Sync is offered to your other nearby devices
   with Android's Handoff, which shows Sync's icon in their launcher or taskbar. Picking it there
@@ -1598,6 +1697,34 @@ in full in the [NOTICE](NOTICE) file:
   derived from Patcheddit.
 
 Sync Up adds no further conditions of its own under Section 7.
+
+Two patches carry other people's work under their own licenses, and each puts the license in
+the app beside what it adds:
+
+- **Fonts** adds [Inter](https://github.com/rsms/inter),
+  [Geist](https://github.com/vercel/geist-font), [Figtree](https://github.com/erikdkennedy/figtree),
+  [Manrope](https://github.com/googlefonts/manrope), and
+  [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), each under the
+  [SIL Open Font License 1.1](patches/src/main/resources/sync_up_fonts/inter-OFL.txt), taken
+  from the [Google Fonts](https://github.com/google/fonts) repository.
+- **Icon sets** draws [Tabler Icons](https://github.com/tabler/tabler-icons) under the
+  [MIT License](patches/src/main/resources/icon_sets/tabler/LICENSE),
+  [Lucide](https://github.com/lucide-icons/lucide) under the
+  [ISC License](patches/src/main/resources/icon_sets/lucide/LICENSE),
+  [Phosphor](https://github.com/phosphor-icons/core) under the
+  [MIT License](patches/src/main/resources/icon_sets/phosphor/LICENSE),
+  [Material Symbols](https://github.com/google/material-design-icons) under the
+  [Apache License 2.0](patches/src/main/resources/icon_sets/material/LICENSE),
+  [Material Design Icons](https://github.com/Templarian/MaterialDesign) under the
+  [Apache License 2.0](patches/src/main/resources/icon_sets/mdi/LICENSE),
+  [Heroicons](https://github.com/tailwindlabs/heroicons) under the
+  [MIT License](patches/src/main/resources/icon_sets/heroicons/LICENSE),
+  [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) under the
+  [MIT License](patches/src/main/resources/icon_sets/fluent/LICENSE),
+  [Bootstrap Icons](https://github.com/twbs/icons) under the
+  [MIT License](patches/src/main/resources/icon_sets/bootstrap/LICENSE), and
+  [Iconoir](https://github.com/iconoir-icons/iconoir) under the
+  [MIT License](patches/src/main/resources/icon_sets/iconoir/LICENSE).
 
 ## 🙏 Credits
 

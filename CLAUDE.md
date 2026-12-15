@@ -3480,6 +3480,143 @@ is public from 37.2, and `getMethod` failing on 17.0 is what keeps the frosting 
 **Two panes are told apart by `id/second_pane`** being shown, which is where Sync opens a post
 beside the feed; `ya/a.v(post)` opens it there, and adds one of Sync's tabs for each.
 
+**The bottom bar already sits over the feed, and Sync stops the screen above the gesture
+handle.** The bar and the floating button are children of `activity_casual`'s
+`CustomCoordinatorLayout`, over the feed: the list runs to y=1918 under a bar starting at 1738 on
+a 1972 tall screen. The strip below 1918 is the system's own navigation bar background, colored
+by Sync from several places (`BaseMaterialActivity.F0`, `BaseActivity.x0` and more), because
+Sync targets API 33 and is not laid out edge to edge. `floatingBarPatch` asks the window for
+`SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION` and a clear navigation bar while the floating bar shows,
+and the list then runs to the bottom while the bar stays where it was. It is kept to on every
+frame, since Sync colors the band again. `BottomNavigationBehavior` hides the bar by moving it
+down its own height, so the floating bar is drawn inside the full-width view rather than by
+shrinking it, and hides the same way.
+
+**Sync paints the bar from its constructor**, in `SyncBottomNavigationView.R()`, which reads
+`gb.i.F()` into `setBackgroundColor` and is called again through `h()`. The first call is before
+the bar has a parent, so nothing beside it, such as the floating button, can be found then.
+**Material centers the bar's row of buttons and caps each button's width**, so the row is often
+narrower than the room it is given: three buttons came to 1137 of 1176 pixels. Uneven margins
+move a centered child by half their difference, and a start gravity leaves the row against one
+end of the floating bar. Equal margins and a `translationX` on the row and the shell together
+keep the row in the middle of the floating bar wherever the bar is moved.
+**The floating button's color is not its tint**: `setBackgroundTintList` with less alpha
+changed nothing, while `getBackground().setAlpha` fades the fill and leaves the icon solid.
+`setOutlineProvider` with an oval and `setClipToOutline(true)` makes Material's rounded square
+round, shadow and all.
+
+### The glass look: what drawing over Sync's own views taught
+
+`glassLookPatch` restyles Sync without replacing anything: a pre-draw listener on each screen
+that carries a feed, a post, settings, or media finds views by their resource ids and gives them
+what they should be wearing, remembering what was there. Several things about that are not
+guessable.
+
+- **One id can be on the screen more than once.** A subreddit's own window holds a second
+  `recyclerView` beside its feed, and `findViewById` stops at the first, so the feed was never
+  reached. `GlassLook.all` walks the window for every view with the id, stopping at lists.
+- **A row can be the card.** In some view types each row is the post's own
+  `holder_card_generic_wrapper` `CardView`, so looking inside the row for the card finds the row
+  itself. Clearing the "inner" card then cleared the row, which was then taken as already dressed.
+- **Sync rounds pictures and avatars by painting their corners in the card's color.** On glass
+  those corners show as white squares. Cutting the view to its outline (`setClipToOutline`) cuts
+  the painted corners away with the rest.
+- **A Material `Chip` ignores a background given from outside.** Sync colors its chips in
+  `ContentChip.l0(Z)` (ordinary) and `n0(Z)` (chosen), through the chip's `N` (background), `S`
+  (stroke color), and `T` (stroke width); glass is given through the same three, straight after.
+- **The strip under the status bar is drawn by `CustomCoordinatorLayout` itself**, with two
+  `Paint` fields, colored in `n0()` and faded in as the header scrolls away in `l0(float)`. The
+  window's own status bar color is already clear.
+- **The coordinator has no plain background of its own**, so the look's colors come from
+  `gb.i.Q(dark)`, which also follows a background chosen in Theme management. `t7.s.e()` lags a
+  live switch of the system's dark mode while the text has already followed it; that is Sync's,
+  and a restart settles it.
+- **Settings rows are told apart by what they hold.** A category heading has `title_textview`,
+  an ordinary row `title` or `android:id/title`, and the thin spacer between categories holds a
+  hidden title, so a row is also required to be taller than 32dp. The page's own big title is in
+  `title_wrapper`.
+- **Every sheet goes through `s9.f.o2`**, and is a window of its own, so it is dressed a frame
+  later through `design_bottom_sheet`.
+- **Sync's fonts are numbers.** `t7.r0.d(I)` hands out the typeface for 1 to 15 and throws for any
+  other; the picker's names and numbers are `array/typeface` and `array/typeface_values`.
+  Nearly all of Sync's own text asks it (47 call sites: settings rows, the toolbar, chips,
+  comments, the drawer, and the base text views), so `fontsPatch` answers every number at index
+  0 of `d`. Sync's Roboto and Google Sans numbers each say a weight (1 light, 9 and 11 regular,
+  2 and 12 medium, 3 and 13 bold, 8 and 14 italic), which is how the app font follows them;
+  Slab, Condensed, and Mono are left. A family picked for a part is kept as
+  `200 + family × 10 + weight`, carried from the weight the part had; 100 to 109 are what the
+  earlier *Modern fonts* kept and still draw.
+- **The font picker is `ea/b` and throws for a kept number not in its list** (*Could not find
+  selected value*), so it is answered both ways: the number it reads by key is shown as the
+  entry it falls under, and the entry it keeps is turned into a number with a weight. It also
+  draws each entry by asking `t7.r0.d` for the entry's own value (299 for *App font*, 300 and up
+  for each family), which has to be answered too or the list throws *Typeface not supported*.
+  **The size picker `ea/a` is headed *Select typeface* as well**, a slip in Sync; a fingerprint on
+  the words alone found it first and would have rewritten sizes as fonts. The font picker is the
+  one that calls `t7.r0.d`.
+- **`SyncUpSettings.whenChanged` does nothing when there are no settings yet**, which is the case
+  as the app starts, so anything listening from there registers again once a screen exists, and
+  again when the account changes, since the store does.
+- **A screen rebuilt while one of Sync's sheets is still closing brings the sheet back.** The
+  app font's list is one, so the screens are rebuilt a moment after it has gone.
+- **The patcher refuses a new file among the animators** (`Local resource not defined:
+  @animator/...`, and the rebuild then fails too), while a new drawable is fine. An animator is
+  read by id wherever it came from, so one can be kept with the drawables.
+- **New attributes and styles go into the patcher's own `attrs.xml` and `styles.xml`, in its
+  own words.** A `res/values` file of our own holding `<attr name="x" format="reference"/>` is
+  refused as `XmlEncodeException` at the attribute's line. The patcher decodes the table into
+  its own form, which calls an attribute's kind `formats` (`<attr name="x"
+  formats="reference" />`); appended to its `attrs.xml`, and a `<style>` appended to its
+  `styles.xml`, both come out in the table, and a drawable naming `?attr/x` resolves.
+- **A set of icons is a theme, so it can be changed while the app runs.** `iconSetsPatch` turns
+  each icon of Sync's it replaces into a `layer-list` naming a theme attribute, keeps Sync's own
+  drawing as `sync_up_icon_stock_<name>`, and writes one style per set naming its drawings.
+  Stock Sync's style is merged into Sync's own themes (`RedditSync.*`, the image activity's, the
+  sheets', the popups', the dialogs'), so a context nobody applied a set to still draws Sync's
+  icons rather than nothing. The chosen set is applied in `onActivityCreated`, which is after
+  Sync calls `setTheme` in `onCreate`: applied before, Sync's theme puts stock back over it.
+  Every one of those icons is a single `res/drawable/<name>.xml`, with no pictures in density
+  folders, which is what makes the indirection reach every place it is drawn.
+- **A vote is drawn by recoloring one arrow**, through `UpvoteButton.f(Z)`/`DownvoteButton.f(Z)`
+  and a `PorterDuffColorFilter`. So the vote arrows are a selector between the outline and the
+  filled arrow on `state_activated`, and `f` activates the button alongside. The bookmark needs
+  nothing: Sync already swaps `outline_bookmark_border_24` for `outline_bookmark_24`.
+- **Sync's vote flash is a view of its own, revealed as a circle, so it is cut to the strip.**
+  In Cards and Small cards, `holder_card_generic_buttons_expand` sits behind the buttons, as
+  wide as the card and exactly as tall as the button strip, with a plain color background; a
+  vote reveals it as a circle growing from the button. A circular reveal cannot reach past its
+  own view, which is why the disc was cut flat at the top and bottom, and why letting the strip
+  draw past itself or making the button's ripple unbounded changed nothing. It was found by
+  logging every view in the card the moment the vote landed. Where the ripples are on it is
+  hidden, and the ripple starts as the same disc. Slides' chip has no such view: its fill is the
+  chip's own press ripple, recolored to the vote in `VotingChip.onTouchEvent`.
+- **Remix Icon is no longer Apache 2.0.** Its v4 package carries a *Remix Icon License* with
+  restrictions of its own, so it is not offered; Material Design Icons is in its place. Check a
+  set's license file, not only its `package.json`, before bundling one.
+- **The navigation rail is painted from its constructor too**, before it has a parent, so its
+  layout parameters are still null then. The floating rail is settled on its first frames instead,
+  from a pre-draw listener that only redoes the work when something it depends on has changed.
+- **A color row of Sync's own can be put anywhere**, as long as its key begins `sync_up_theme_`:
+  `MonetDarkColorOverridePreference` asks `ThemeColours` about every such key (read, write, and
+  automatic), so the glass look's wash is `sync_up_theme_glass_wash`, copied from Theme
+  management's highlight row, and depends on `themeColoursPatch` for the asking to be there.
+- **Sync's color dialog nests its swatch two layers down**: a vertical `LinearLayout` holds a
+  `RelativeLayout` holding the `RelativeLayout` the hex field is in. The presets go after the
+  column's child that holds the swatch.
+- **The viewer's colorful background is a color it is handed.** `AbstractImageActivity.G0()`
+  answers `dom_color` from the intent where *Use colorful backgrounds*
+  (`image_colorful_background`, `Settings.imageColorfulBackground`) is on, and black otherwise,
+  and only a post hands `dom_color` over. `G0` is asked from the transitions and the drag as well
+  as at the start, so the sampled color is answered there rather than painted once.
+- **The bottom bar's icons are selectors** (`home_icon`, `messaging_icon`) between an outline and a
+  filled drawable on `state_checked`. The pop as one is chosen moves the item's icon view rather
+  than the drawing, so it works for every icon set: an animated vector would have to be drawn
+  from one set's paths.
+- **The pill's moves never put the feed in a scrolling state**, so Sync's scroll listener
+  (`VerticalPostsFragment$a`) never hears it come to rest. That listener calls
+  `PostsRecyclerView.p2()` (*Refreshing children*) on any state but settling, which is what
+  starts a preview playing; the pill calls it itself when a move ends.
+
 **Reddit does not serve Ultra HDR, so an HDR viewer would never switch on.** Of 150 recent
 `i.redd.it` JPEGs from photo subreddits, none carried a gain map (`hdrgm` or ISO 21496-1), and of
 40, none carried EXIF or XMP at all: Reddit re-encodes and strips the metadata a gain map lives
