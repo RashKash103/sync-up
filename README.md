@@ -552,9 +552,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   17 its grid is of tall pictures, which shows more of a phone's photos, since most are tall.
 - <a name="show-downloads-as-a-live-update"></a>**Show downloads as a Live Update** — On Android
   16 and later, saving a picture, a video, or an album shows its progress as a Live Update: at
-  the top of the notifications, on the lock screen, and as a chip in the status bar. An album
-  fills its bar picture by picture; a video's progress is not known to Sync, so its bar moves
-  without filling. A Live Update cannot be swiped away, which is how Sync cancelled a download,
+  the top of the notifications, on the lock screen, and as a chip in the status bar. An album's
+  bar is split into one piece a picture and its chip reads *3/7*; a video's progress is not known
+  to Sync, so its bar moves without filling. From Android 17 the bar is colored as information,
+  Android's blue for something neutral under way. A Live Update cannot be swiped away, which is how Sync cancelled a download,
   so it carries a **Cancel** button instead. It goes away when the download finishes, fails, or
   is cancelled. Android can turn Live Updates off per app, in which case the notification is
   shown as before.

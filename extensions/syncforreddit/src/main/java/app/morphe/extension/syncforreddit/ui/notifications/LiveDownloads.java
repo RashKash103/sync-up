@@ -7,7 +7,9 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -60,6 +62,33 @@ public final class LiveDownloads {
         return Math.max(0, Math.min(100, (int) ((long) progress * 100 / max)));
     }
 
+    /**
+     * Whether Sync is counting pictures rather than hundredths. A single picture or a video is
+     * always counted out of 100; an album is counted out of how many pictures it holds, and one
+     * of exactly a hundred would only be drawn as a plain bar, which is no loss.
+     */
+    static boolean album(int max) {
+        return max > 1 && max != 100 && max <= 100;
+    }
+
+    /** Notification.SEMANTIC_STYLE_INFO, Android 17: blue, for something neutral under way. */
+    private static final int INFO = 1;
+
+    /** Android 17 colors a Live Update by what it means; a download is information. */
+    @SuppressLint("NewApi")
+    private static Notification.ProgressStyle.Segment informative(
+            Notification.ProgressStyle.Segment segment) {
+        if (Build.VERSION.SDK_INT >= 37) {
+            try {
+                // Not in the SDK this is built against.
+                segment.getClass().getMethod("setSemanticStyle", int.class).invoke(segment, INFO);
+            } catch (Throwable ignored) {
+                // The segment keeps the notification's own color.
+            }
+        }
+        return segment;
+    }
+
     @SuppressLint("NewApi")
     private static Notification live(Notification notification) {
         Context context = Utils.getContext();
@@ -75,11 +104,22 @@ public final class LiveDownloads {
                 .setStyledByProgress(true)
                 .setProgressIndeterminate(unknown);
         if (!unknown) {
-            // Counted in hundredths, so a download counted in bytes and one counted in pictures
-            // draw alike.
-            style.setProgressSegments(
-                    Collections.singletonList(new Notification.ProgressStyle.Segment(100)));
-            style.setProgress(percent(progress, max));
+            if (album(max)) {
+                // One segment a picture, so an album reads as how many of how many, with a gap
+                // between each, rather than as a bar that jumps a picture at a time.
+                List<Notification.ProgressStyle.Segment> pictures = new ArrayList<>();
+                for (int i = 0; i < max; i++) {
+                    pictures.add(informative(new Notification.ProgressStyle.Segment(1)));
+                }
+                style.setProgressSegments(pictures);
+                style.setProgress(Math.max(0, Math.min(max, progress)));
+            } else {
+                // Counted in hundredths, so a download counted in bytes and one counted in
+                // pictures draw alike.
+                style.setProgressSegments(Collections.singletonList(
+                        informative(new Notification.ProgressStyle.Segment(100))));
+                style.setProgress(percent(progress, max));
+            }
         }
 
         Notification.Builder builder = Notification.Builder.recoverBuilder(context, notification)
@@ -97,7 +137,9 @@ public final class LiveDownloads {
                     null, "Cancel", notification.deleteIntent).build());
         }
         if (!unknown) {
-            builder.setShortCriticalText(percent(progress, max) + "%");
+            builder.setShortCriticalText(album(max)
+                    ? Math.max(0, Math.min(max, progress)) + "/" + max
+                    : percent(progress, max) + "%");
         }
         return builder.build();
     }
