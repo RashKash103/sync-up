@@ -256,8 +256,30 @@ public final class ThemeColours {
         return key != null && key.startsWith(PREFIX);
     }
 
+    /**
+     * The glass look's wash, a color row of Sync's own on the glass look's page, which comes
+     * here like the theme's because its key begins as theirs do. It is one color for both
+     * modes, and on Auto it is the theme's accent.
+     */
+    public static final String WASH = PREFIX + "glass_wash";
+
+    /** @return The wash's chosen color, or 0 where it is left on Auto. */
+    public static int wash() {
+        try {
+            String held = app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(WASH, "");
+            if (held == null || held.isEmpty()) return 0;
+            return 0xFF000000 | android.graphics.Color.parseColor(
+                    held.startsWith("#") ? held : "#" + held);
+        } catch (Throwable ex) {
+            return 0;
+        }
+    }
+
     /** Stands in for Sync's reflective read of a colour setting, for a key of ours. */
     public static int read(String key) {
+        if (WASH.equals(key)) {
+            return wash();
+        }
         Part part = partOf(key);
         return part == null ? 0 : colour(part.role, part.dark);
     }
@@ -274,6 +296,13 @@ public final class ThemeColours {
      * What a row of ours shows where nothing has been chosen, which is what Sync would draw.
      */
     public static int automatic(String key) {
+        if (WASH.equals(key)) {
+            try {
+                return gb.i.q();
+            } catch (Throwable ex) {
+                return 0;
+            }
+        }
         Part part = partOf(key);
         if (part == null) {
             return 0;

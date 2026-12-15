@@ -55,6 +55,21 @@ public final class SyncUpSettings {
     }
 
     /**
+     * A number kept as a number, or as text by an older build, so either reads.
+     */
+    public static int count(String key, int fallback) {
+        SharedPreferences settings = store();
+        if (settings == null || !settings.contains(key)) {
+            return fallback;
+        }
+        try {
+            return settings.getInt(key, fallback);
+        } catch (ClassCastException notANumber) {
+            return number(key, fallback);
+        }
+    }
+
+    /**
      * @return What the list this key belongs to is set to, as it was written.
      *
      * <p>A list preference stores whichever of its values was chosen, as a string, so a shape or

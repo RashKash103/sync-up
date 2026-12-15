@@ -306,6 +306,7 @@ public final class OnScreen {
     public static void shown(@Nullable android.app.Dialog dialog) {
         try {
             if (dialog != null && dialog.getWindow() != null) {
+                app.morphe.extension.syncforreddit.ui.glass.GlassDialogs.dress(dialog);
                 View decor = dialog.getWindow().getDecorView();
                 watch(decor);
                 if (scrub != null) {

@@ -20,4 +20,20 @@ public class i {
     public static int z() {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** The background behind everything, for dark mode or for light. */
+    public static int Q(boolean dark) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+
+    /** The bottom bar's color, in whichever mode the app is in. */
+    public static int F() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** The primary text color, for dark mode or for light. */
+    public static int E(boolean dark) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

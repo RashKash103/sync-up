@@ -222,6 +222,24 @@ public final class Haptics {
         if (allows(trigger)) felt(kind);
     }
 
+    /** When a vote was last felt on the tap, ahead of its request. */
+    private static long aheadAt;
+
+    /**
+     * A vote felt on the tap itself, where the glass look shows the vote at once. Its request,
+     * going out a moment later, is then not felt a second time.
+     */
+    public static void ahead(@Nullable View view, int kind) {
+        if (!allows(VOTES)) return;
+        aheadAt = android.os.SystemClock.uptimeMillis();
+        perform(view, kind);
+    }
+
+    /** @return Whether a vote was just felt on its tap. */
+    static boolean feltAhead() {
+        return android.os.SystemClock.uptimeMillis() - aheadAt < 3000;
+    }
+
     /** A tap felt through a view, where its switch is on. */
     public static void perform(@Nullable View view, int kind, String trigger) {
         if (allows(trigger)) perform(view, kind);
