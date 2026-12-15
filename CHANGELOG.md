@@ -1,3 +1,14 @@
+## [1.19.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.5...v1.19.0-dev.6) (2026-12-15)
+
+### ✨ New Features
+
+* Continue on another device ([d834896](https://github.com/RashKash103/sync-up/commit/d834896310958c83fb1b0282766f1837a8937fc2))
+* Count an album's download picture by picture ([ca69230](https://github.com/RashKash103/sync-up/commit/ca692305db81176b324f18e5063b948727ad988b))
+* Draw the photo picker in Sync's colors with a grid of tall pictures ([2f41263](https://github.com/RashKash103/sync-up/commit/2f41263dfdd63201c21f834a8d561d93df3a42e0))
+* Frosted glass, two panes, and theme colors for the navigation pill ([6c99251](https://github.com/RashKash103/sync-up/commit/6c99251bf4701c75d165a3b8f0ca2c8e0dbc85e4))
+* Haptic feedback (Experimental) ([2a08a73](https://github.com/RashKash103/sync-up/commit/2a08a73ce6d980e7a8d3e941674c8b039e02613a))
+* Pick colors from the screen or a picture ([ead84c1](https://github.com/RashKash103/sync-up/commit/ead84c1576758050c4c5252ead56facec3429eef))
+
 ## [1.19.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.4...v1.19.0-dev.5) (2026-12-14)
 
 ### 🐛 Bug Fixes
