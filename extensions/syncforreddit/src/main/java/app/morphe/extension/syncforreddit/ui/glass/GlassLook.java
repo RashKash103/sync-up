@@ -491,8 +491,10 @@ public final class GlassLook {
                 if (margins.containsKey(child) || backgrounds.containsKey(child)) {
                     uncard(child);
                 }
+                unpadRow(child);
                 continue;
             }
+            padRow(child);
             boolean first = at == 0 || !row[at - 1];
             boolean last = at == count - 1 || !row[at + 1];
             int shape = (first ? 1 : 0) | (last ? 2 : 0);
@@ -519,6 +521,43 @@ public final class GlassLook {
             float foot = last ? radius : 0f;
             wear(child, () -> palette.piece(top, foot, density));
             GlassMotion.pressable(child);
+        }
+    }
+
+    /** Each settings row's own top and bottom padding, kept while it is padded on glass. */
+    private static final Map<View, int[]> rowPadding = new WeakHashMap<>();
+
+    /**
+     * Gives a settings row room above and below its words in proportion to them. Sync's rows have
+     * no padding of their own, only a minimum height with the words centered in it, so once a
+     * larger font or a two-line summary is taller than that, one row's words ran straight into
+     * the next row's, which a card around them made plain. Proportional to the title's size, so it
+     * holds at any font size and typeface, and scaled by the Spacing chosen. Where the words are
+     * short, the minimum height still decides and nothing moves.
+     */
+    private static void padRow(View row) {
+        View title = row.findViewById(id(ROW_TITLE));
+        if (!(title instanceof android.widget.TextView)) title = row.findViewById(android.R.id.title);
+        if (!(title instanceof android.widget.TextView)) return;
+        int[] own = rowPadding.get(row);
+        if (own == null) {
+            own = new int[] {row.getPaddingTop(), row.getPaddingBottom()};
+            rowPadding.put(row, own);
+        }
+        // Tight, Normal, and Roomy give 0.35, 0.55, and 0.8 of the title's size.
+        float share = GlassConfig.gapDp <= 3 ? 0.35f : GlassConfig.gapDp >= 10 ? 0.8f : 0.55f;
+        int room = Math.round(((android.widget.TextView) title).getTextSize() * share);
+        int top = Math.max(own[0], room);
+        int bottom = Math.max(own[1], room);
+        if (row.getPaddingTop() != top || row.getPaddingBottom() != bottom) {
+            row.setPadding(row.getPaddingLeft(), top, row.getPaddingRight(), bottom);
+        }
+    }
+
+    private static void unpadRow(View row) {
+        int[] own = rowPadding.remove(row);
+        if (own != null) {
+            row.setPadding(row.getPaddingLeft(), own[0], row.getPaddingRight(), own[1]);
         }
     }
 
@@ -850,10 +889,14 @@ public final class GlassLook {
     public static void fab(View button) {
         try {
             if (!on()) return;
-            boolean dark = t7.s.e();
             button.setBackgroundTintList(ColorStateList.valueOf(gb.i.F()));
+            // The bar's own icon color, and as the image's tint rather than a filter, since the
+            // surface of more actions over the button reads the tint for its icons. Read as a
+            // filter, Sync's own tint, its accent, went on coloring those icons.
             if (button instanceof android.widget.ImageView) {
-                ((android.widget.ImageView) button).setColorFilter(gb.i.E(dark));
+                android.widget.ImageView image = (android.widget.ImageView) button;
+                image.clearColorFilter();
+                image.setImageTintList(ColorStateList.valueOf(gb.i.D()));
             }
         } catch (Throwable ex) {
             Logger.printInfo(() -> "glass: could not color the floating button: " + ex);

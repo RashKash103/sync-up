@@ -54,7 +54,7 @@ private val chipIsColoredFingerprint = Fingerprint(
  * Where Sync colors its floating button: `MonetFab`'s one method that hands Material a
  * background tint, along with the icon's color and the ripple's.
  */
-private val fabIsColoredFingerprint = Fingerprint(
+internal val fabIsColoredFingerprint = Fingerprint(
     definingClass = "Lcom/laurencedawson/reddit_sync/ui/views/monet/MonetFab;",
     parameters = listOf(),
     returnType = "V",

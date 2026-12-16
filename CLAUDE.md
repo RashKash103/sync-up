@@ -5098,7 +5098,14 @@ Stock keeps Sync's black box.
 **Sync's floating button is `MonetFab`, painted in its one method that calls
 `setBackgroundTintList`**: `gb.i.b()` for the fill, `v()` for the icon, `H()` for the ripple.
 `gb.i.c` looks like the button's color in the theme preview and is not; only the preview and a
-progress bar ask it. Glass repaints it at that method's return with `gb.i.F()`, the bar.
+progress bar ask it. Glass repaints it at that method's return with `gb.i.F()`, the bar. Its icon is `gb.i.D()`, the bottom bar's own icon color (both of
+`SyncBottomNavigationView.R()`'s states), set as the image's **tint**: the surface of extra actions
+reads the tint, and a color filter left those icons in Sync's accent, reported as purple on a
+beige theme. The feed's button is `PostsFab`, and **`main_fab_hide` on (autohide) leaves it
+invisible on a feed too short to scroll**, which reads as the button being gone. The floating bar
+rounds the button and gives its actions round ends only beside a bar; `FloatingBar.alone`, hooked
+on the same `MonetFab` method, does it on screens with no bar (the inbox), once the button is laid
+out.
 
 **The Glass colors page reuses Sync's own preview row, and its key is the class's name.**
 `ThemePreviewPreference`'s constructor calls `w0` (setKey) with its own simple name, so an

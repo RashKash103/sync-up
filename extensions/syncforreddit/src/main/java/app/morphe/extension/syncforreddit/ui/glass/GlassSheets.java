@@ -55,12 +55,95 @@ public final class GlassSheets {
                 }
                 try {
                     rowsOf(sheet, density, 6);
+                    fitWords(sheet, 8);
                 } catch (Throwable ex) {
                     sheet.getViewTreeObserver().removeOnPreDrawListener(this);
                 }
                 return true;
             }
         });
+    }
+
+    /** Each label shrunk to fit its longest word, with the size it had. */
+    private static final java.util.Map<android.widget.TextView, Float> fitted =
+            new java.util.WeakHashMap<>();
+    /** What each label said and how wide it was when last measured. */
+    private static final java.util.Map<android.widget.TextView, String> measured =
+            new java.util.WeakHashMap<>();
+    /** How much each label needs to shrink for its longest word to fit, 1 for not at all. */
+    private static final java.util.Map<android.widget.TextView, Float> needs =
+            new java.util.WeakHashMap<>();
+
+    /**
+     * Shrinks the labels in a sheet just enough that no word is broken across two lines, down to
+     * three quarters of their size. Android breaks a word that is wider than the line, and with
+     * a large font a short label such as Submit or Settings came out as "Submi" over "t". The
+     * cells of a grid, such as More actions' buttons, all take the smallest size any of them
+     * needs, so the grid reads as one size; a label across the sheet is fitted on its own.
+     */
+    private static void fitWords(View sheet, int depth) {
+        java.util.List<android.widget.TextView> labels = new java.util.ArrayList<>();
+        labelsOf(sheet, depth, labels);
+        float cells = 1f;
+        boolean changed = false;
+        int across = sheet.getWidth();
+        for (android.widget.TextView label : labels) {
+            int room = label.getWidth() - label.getTotalPaddingLeft()
+                    - label.getTotalPaddingRight();
+            CharSequence text = label.getText();
+            String key = text + "|" + room;
+            if (!key.equals(measured.get(label))) {
+                measured.put(label, key);
+                Float own = fitted.get(label);
+                float size = own != null ? own : label.getTextSize();
+                android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
+                paint.setTextSize(size);
+                float widest = 0;
+                for (String word : text.toString().split("\\s+")) {
+                    widest = Math.max(widest, paint.measureText(word));
+                }
+                needs.put(label, widest > room ? Math.max(0.75f, room / widest) : 1f);
+                changed = true;
+            }
+            if (label.getWidth() < across * 0.45f) {
+                cells = Math.min(cells, needs.get(label));
+            }
+        }
+        if (!changed) return;
+        for (android.widget.TextView label : labels) {
+            boolean cell = label.getWidth() < across * 0.45f;
+            float scale = cell ? cells : needs.get(label);
+            Float own = fitted.get(label);
+            float size = own != null ? own : label.getTextSize();
+            if (scale < 1f) {
+                if (own == null) fitted.put(label, size);
+                float wanted = size * scale;
+                if (Math.abs(label.getTextSize() - wanted) > 0.5f) {
+                    label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, wanted);
+                }
+            } else if (own != null) {
+                fitted.remove(label);
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, own);
+            }
+        }
+    }
+
+    private static void labelsOf(View view, int depth,
+                                 java.util.List<android.widget.TextView> into) {
+        if (view instanceof android.widget.TextView) {
+            android.widget.TextView label = (android.widget.TextView) view;
+            if (!(label instanceof android.widget.EditText) && label.getWidth() > 0
+                    && label.getText() != null && label.getText().length() > 0) {
+                into.add(label);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup && depth > 0) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                labelsOf(group.getChildAt(at), depth - 1, into);
+            }
+        }
     }
 
     private static void rowsOf(View view, float density, int depth) {
@@ -79,9 +162,16 @@ public final class GlassSheets {
             if (done != null && done == GlassConfig.generation) {
                 continue;
             }
+            // A cell of a grid, such as More actions' buttons, keeps its width: inset by as much
+            // as a row across the whole sheet, a quarter of the screen lost enough that a label
+            // broke in the middle of a word. A cell not laid out yet is asked again next frame.
+            if (child.getWidth() == 0) {
+                continue;
+            }
             rows.put(child, GlassConfig.generation);
+            boolean cell = child.getWidth() < group.getWidth() * 0.75f;
             ViewGroup.LayoutParams params = child.getLayoutParams();
-            if (params instanceof ViewGroup.MarginLayoutParams) {
+            if (!cell && params instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams around = (ViewGroup.MarginLayoutParams) params;
                 int inset = Math.round(8 * density);
                 around.leftMargin = inset;
@@ -125,6 +215,7 @@ public final class GlassSheets {
                 view.setAlpha(0f);
             }
             view.post(() -> {
+                clearTheFoot(fragment);
                 View sheet = dress(view.getRootView());
                 if (sheet != null && from != null) {
                     openFrom(sheet, view, from);
@@ -467,6 +558,42 @@ public final class GlassSheets {
      * Swaps the sheet window's own slide for a fade, so the growing pane is what is seen. The
      * dialog is found by its type, since the fragment's accessor for it is renamed.
      */
+    /**
+     * Takes the color off the strip a sheet's window draws behind the navigation bar. Sync paints
+     * it in the background color, which under a glass sheet floating clear of the bottom read as
+     * a solid band beneath a gap; clear, the dimmed screen runs on to the bottom edge.
+     */
+    private static void clearTheFoot(Object fragment) {
+        android.app.Dialog dialog = dialogOf(fragment);
+        if (dialog == null || dialog.getWindow() == null) return;
+        android.view.Window window = dialog.getWindow();
+        window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.setNavigationBarContrastEnforced(false);
+        }
+    }
+
+    @androidx.annotation.Nullable
+    private static android.app.Dialog dialogOf(Object fragment) {
+        if (fragment == null) return null;
+        for (Class<?> type = fragment.getClass(); type != null; type = type.getSuperclass()) {
+            for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+                if (method.getParameterTypes().length != 0
+                        || !android.app.Dialog.class.isAssignableFrom(method.getReturnType())) {
+                    continue;
+                }
+                try {
+                    method.setAccessible(true);
+                    android.app.Dialog dialog = (android.app.Dialog) method.invoke(fragment);
+                    if (dialog != null) return dialog;
+                } catch (Throwable ignored) {
+                    // One of the accessors throws where there is no dialog yet; try the next.
+                }
+            }
+        }
+        return null;
+    }
+
     private static void fadeTheWindow(Object fragment) {
         if (fragment == null) {
             return;

@@ -27,6 +27,11 @@ public class i {
     }
 
     /** The bottom bar's color, in whichever mode the app is in. */
+    /** The bottom bar's icons and labels, in every state. */
+    public static int D() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     public static int F() {
         throw new UnsupportedOperationException("Stub");
     }

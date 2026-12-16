@@ -8,6 +8,8 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.glass.callBeforeEachReturn
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.glass.fabIsColoredFingerprint
 import app.morphe.patches.util.requireExtensionMethods
 import org.w3c.dom.Element
 
@@ -161,6 +163,13 @@ val floatingBarPatch = bytecodePatch(
         requireExtensionMethods(
             "$EXTENSION_CLASS_DESCRIPTOR->$DRESS_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$RAIL_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->alone(Landroid/view/View;)V",
+        )
+
+        // Every floating button as Sync paints it, so one on a screen with no bar, such as the
+        // inbox, is round and glass as the one beside the bar is.
+        fabIsColoredFingerprint.method.callBeforeEachReturn(
+            "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->alone(Landroid/view/View;)V",
         )
 
         // At the end of the method that paints the bar, which runs as it is built and again

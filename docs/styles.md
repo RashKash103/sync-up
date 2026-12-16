@@ -161,7 +161,7 @@ are in `glass/GlassLookPatch.kt` unless said otherwise.
 | Chips | `ContentChip.l0(Z)` and `.n0(Z)` | **A Material `Chip` ignores a background from outside.** Color it through its own setters (`N` background, `S` stroke color, `T` stroke width) straight after Sync does |
 | The bottom bar and rail | `nav/FloatingBar` (*Floating bottom bar and rail*) | A separate patch with its own glass setting (`sync_up_bar_glass`). Its color is read off what Sync just painted, so it follows any style's palette |
 | Bar buttons | `BAR_BUTTONS` | Pressable |
-| The floating button | `MonetFab`'s `setBackgroundTintList` method | Repainted with `gb.i.F()` (the bar's color) and the text color for its icon. `gb.i.c` looks like the button's color and is not |
+| The floating button | `MonetFab`'s `setBackgroundTintList` method | Repainted with `gb.i.F()` (the bar's color), and its icon with `gb.i.D()`, the color Sync gives the bottom bar's icons. Set the icon as the image's **tint**, not a color filter: the surface of extra actions over the button reads the tint for its own icons, and a filter left them in Sync's accent, a purple nowhere else in a reader's theme. `gb.i.c` looks like the button's color and is not |
 | The pull-to-refresh spinner | `REFRESHING` layouts: their one `ImageView` child | androidx's circle. Sync's `MonetSwipeRefreshLayout.K()` recolors it with `setBackgroundColor`, which only reaches androidx's own oval, so a style's drawable stays. The arc is drawn at 8.75dp, 2.5dp wide. Take its elevation away on glass and give it back |
 
 ### Settings
@@ -169,6 +169,7 @@ are in `glass/GlassLookPatch.kt` unless said otherwise.
 | Part | How | Notes |
 | --- | --- | --- |
 | Category cards | `SETTINGS` (`recycler_view`) rows | Rows are told apart by what they hold: a heading has `title_textview`, a row `title`; the spacer between categories holds a hidden title, so a row must also be taller than 32dp. The page title is `title_wrapper` |
+| Room in a row | `GlassLook.padRow` | Sync's rows have no padding, only a minimum height with the words centered, so a large font or a two-line summary ran one row's words into the next, which a card made plain. Each row in a card is padded above and below by a share of its title's size (0.35, 0.55, and 0.8 for Tight, Normal, and Roomy), so it holds at any font size and typeface; where the words are short the minimum height still decides. Checked at the largest Base font size and at the normal one with Tight |
 | Two panes | Same | Tablet mode shows two settings panes; both are walked |
 
 ### Sheets, dialogs, and writing
@@ -176,6 +177,9 @@ are in `glass/GlassLookPatch.kt` unless said otherwise.
 | Part | How | Notes |
 | --- | --- | --- |
 | Sync's sheets | `s9.f.o2(View, Bundle)` → `GlassSheets.sheet` | Every sheet is an `s9.f`, a window of its own, dressed a frame later through `design_bottom_sheet`. A sheet opened from below 82% of the screen keeps its slide |
+| A sheet's foot | `GlassSheets.clearTheFoot` | The glass pane is inset from the bottom so it floats, and the sheet's window paints the strip behind the navigation bar in the background color, which read as a solid band under a gap. The window's navigation bar is made clear, so the dimmed screen runs to the edge |
+| A sheet's list | `GlassSheets.rowsOf` | Each row is inset and rounded, so a highlighted row is a pill. **A cell of a grid is not inset**: More actions' buttons are a grid, and 16dp off a quarter of the screen broke "Submit" in the middle |
+| Labels in a sheet | `GlassSheets.fitWords` | A label whose longest word is wider than its line is shrunk to fit, down to three quarters, since Android breaks such a word mid-way. A grid's cells all take the smallest size any of them needs, so the grid reads as one size |
 | The account switcher | `AccountPickerFragment.T1` returns | A dialog of its own, not one of Sync's sheets |
 | Sync's dialogs | `MaterialAlertDialogBuilder.a()` and `androidx.appcompat.app.b$a.a()` returns → `GlassDialogs.dress` | After Material gives it its own background |
 | Our dialogs | `OnScreen.show` / `OnScreen.shown` | Every dialog this bundle builds goes through these, so one call covers them all |
@@ -295,6 +299,16 @@ Each of these cost a round, most of them several.
   after a choice made in a sheet.
 - **A live switch of dark mode lags in Sync itself** (`t7.s.e()`), so one frame can mix modes; a
   restart settles it, and it is not the style's.
+- **Two things dressing one view must not share the record of what they have done.** The
+  floating bar starts a per-frame listener on its button the first time it sees it, deciding
+  "first" from the map its glazing writes to. Code dressing buttons on screens with no bar glazed
+  the same button first, as Sync painted it before the bar was on the screen, so the bar took it
+  as already watched and never started the listener; the surface of actions, rebuilt a moment
+  later, kept Sync's square corners. Each keeps its own record now, and the code for screens
+  with no bar decides nothing until the button is attached and laid out.
+- **A reader's screen is not the emulator's.** A grid that fits at 1248 pixels breaks words at
+  1080 with a large font. `wm size 1080x2342` and `wm density 440` stand in for a typical phone,
+  and `wm size reset` puts it back.
 
 ## Testing a style
 

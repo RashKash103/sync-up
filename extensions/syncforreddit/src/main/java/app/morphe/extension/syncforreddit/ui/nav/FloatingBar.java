@@ -472,7 +472,10 @@ public final class FloatingBar {
             View child = around.getChildAt(at);
             if (child != null && child.getClass().getSimpleName().equals(THE_BUTTON)) {
                 its.buttonFound = true;
-                boolean first = !buttons.containsKey(child);
+                // Its own record: a button glazed first by something else, such as alone(),
+                // would otherwise never be watched, and a surface of actions rebuilt after the
+                // first frame kept Sync's square corners and its opaque color.
+                boolean first = watchedByTheBar.put(child, Boolean.TRUE) == null;
                 glaze(child);
                 if (first) {
                     child.getViewTreeObserver().addOnPreDrawListener(
@@ -491,6 +494,9 @@ public final class FloatingBar {
             }
         }
     }
+
+    /** The buttons the bar keeps glazed on every frame. */
+    private static final Map<View, Boolean> watchedByTheBar = new WeakHashMap<>();
 
     /** Gives the surface of more actions over the button the same glass, and round ends. */
     private static void glazeTheActions(View button) {
@@ -559,6 +565,100 @@ public final class FloatingBar {
             buttons.put(button, blur);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "floating bar: could not dress the floating button: " + ex);
+        }
+    }
+
+    /** Floating buttons on screens with no bar, each with the listener that keeps it dressed. */
+    private static final Map<View, ViewTreeObserver.OnPreDrawListener> alone = new WeakHashMap<>();
+
+    /**
+     * Every floating button as Sync paints it. Beside the bar, the bar dresses its button, but a
+     * screen with no bar (the inbox, a subreddit's own window) left its button Sync's rounded
+     * square, so a reader who chose a round one beside the bar saw it change shape. Such a button
+     * is made round, with its glass and the round ends of its actions, while the floating bar and
+     * the button beside it are chosen, and given back when they are not.
+     */
+    public static void alone(View button) {
+        try {
+            if (button == null || alone.containsKey(button)) return;
+            ViewTreeObserver.OnPreDrawListener keep = () -> {
+                try {
+                    dressAlone(button);
+                } catch (Throwable ex) {
+                    Logger.printInfo(() -> "floating bar: could not dress a button alone: " + ex);
+                }
+                return true;
+            };
+            alone.put(button, keep);
+            button.getViewTreeObserver().addOnPreDrawListener(keep);
+            dressAlone(button);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "floating bar: could not watch a floating button: " + ex);
+        }
+    }
+
+    /** Whether a button's screen has a bottom bar of Sync's showing, which dresses it itself. */
+    private static boolean hasBar(View button) {
+        View root = button.getRootView();
+        return root != null && findBar(root) != null;
+    }
+
+    @Nullable
+    private static View findBar(View view) {
+        if (view.getClass().getName().endsWith("SyncBottomNavigationView")) {
+            return view.isShown() ? view : null;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                View found = findBar(group.getChildAt(at));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** Wanted state of the outlines a button alone has been given, to tell ours from Sync's. */
+    private static final Map<View, Boolean> roundedAlone = new WeakHashMap<>();
+
+    private static void dressAlone(View button) {
+        // Nothing is decided before the button is on the screen and laid out: painted as it is
+        // built, its bar is not there yet, and a button beside a bar was taken for one alone.
+        if (restingAt.containsKey(button) || watchedByTheBar.containsKey(button)
+                || !button.isAttachedToWindow() || button.getHeight() == 0) {
+            return;
+        }
+        boolean wanted = floating() && SyncUpSettings.flag(BESIDE, true) && !hasBar(button);
+        boolean was = Boolean.TRUE.equals(roundedAlone.get(button));
+        if (wanted) {
+            if (button.getOutlineProvider() != ROUND) {
+                button.setOutlineProvider(ROUND);
+                button.setClipToOutline(true);
+            }
+            roundedAlone.put(button, true);
+            glaze(button);
+        } else if (was) {
+            roundedAlone.remove(button);
+            button.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+            button.setClipToOutline(false);
+            Drawable behind = button.getBackground();
+            if (behind != null && behind.getAlpha() != 0xFF) behind.setAlpha(0xFF);
+            Object[] lift = lifts.remove(button);
+            if (lift != null) {
+                button.setElevation((Float) lift[0]);
+                button.setStateListAnimator((StateListAnimator) lift[1]);
+            }
+            if (button.getParent() instanceof ViewGroup) {
+                View actions = ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS);
+                if (actions != null) {
+                    actions.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+                    actions.setClipToOutline(false);
+                    Drawable under = actions.getBackground();
+                    if (under != null && under.getAlpha() != 0xFF) under.setAlpha(0xFF);
+                }
+            }
+            Boolean blurred = buttons.remove(button);
+            if (Boolean.TRUE.equals(blurred)) Frost.behind(button, false);
         }
     }
 
