@@ -980,7 +980,15 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   touched, so switching back to Stock gives Sync's own theme exactly as it was.
 - <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
   which is what you start with, the phone's own System font, Roboto, Google Sans, Inter, Geist,
-  Figtree, Manrope, or Plus Jakarta Sans. The list says which languages each covers fully.
+  Figtree, Manrope, Plus Jakarta Sans, Nunito (rounded), Lora (a serif for reading), Atkinson
+  Hyperlegible Next (every letter easy to tell apart), Space Grotesk (quirky), Lexend (wide
+  and open), and six sillier ones: Shantell Sans (comic and bouncy), Fredoka (bubbly), Caveat
+  (handwritten and slanting), Pixelify Sans (pixel art), Playpen Sans (a casual hand), and
+  Patrick Hand (handwritten and upright). Each is shown writing *The quick brown fox jumps over
+  the lazy dog* in itself, with the languages it covers fully. The families are scaled to draw at
+  the size Sync's own fonts do, so changing font changes the letters and not the size, and Sync's
+  *Base font size* sits beside it in the same category and applies to every family. Both are on
+  the *Fonts* page of the Sync Up screen too.
   Everything Sync draws in its own fonts follows it at the weight it already had, so a title stays
   medium and a description regular. *Everywhere*, on by default, does the same for the text Sync
   leaves to the system: menus, sheets, dialogs, and the settings' own words. Monospace and serif

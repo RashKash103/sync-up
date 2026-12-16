@@ -1,0 +1,292 @@
+# Making a style
+
+A **style** is a whole look for Sync, chosen under *Settings → Style*. There are two: **Stock**,
+which is Sync as it ships, and **Glass**, which redraws nearly everything Sync shows as panes of
+glass over a soft wash. This guide is everything learnt building Glass, written so that a third
+style can be made to cover the same ground without finding it all out again.
+
+**Keep this guide current.** Anything that changes what Glass styles, how it reaches a part of
+Sync, or what went wrong doing it, belongs here as well as in the code. A new surface goes in
+[What a style has to cover](#what-a-style-has-to-cover); a new trap goes in
+[Traps](#traps). The [new patch checklist](new-patch-checklist.md) says so too.
+
+- [How a style works](#how-a-style-works)
+- [Adding a style, step by step](#adding-a-style-step-by-step)
+- [What a style has to cover](#what-a-style-has-to-cover)
+- [Colors](#colors)
+- [What a style does not own](#what-a-style-does-not-own)
+- [Traps](#traps)
+- [Testing a style](#testing-a-style)
+
+## How a style works
+
+### The choice and the gate
+
+The style is one setting, `sync_up_style`, in the account's settings (so it travels in a backup),
+with the values `stock` and `glass`. It is a `SyncListPreference` on the **Style page**
+(`cat_sync_up_style`, screen id 8601, `StyleScreen`), which takes the place of Theme management on
+the root of the settings: `glassLookSettingsPatch` repoints Sync's *Theme management* row there
+and keeps its icon. The page has the choice, and a *Customize* section with one row per style:
+*Stock* opens Sync's own Theme management, and *Glass* opens the glass page (`cat_sync_up_glass`,
+8600, `GlassScreen`).
+
+`GlassConfig.read()` turns the setting into `GlassConfig.on`, and `GlassConfig.styled()` is the
+question everything else asks: *is the glass look in this build, and is it the style chosen?*
+A style has to answer that same question for itself, and **every single thing it does has to be
+behind it**, because Stock must be exactly Sync. Where no style has been chosen yet, the old
+`sync_up_look_glass` switch is carried over once.
+
+A new style needs its own value in the list, its own row in *Customize*, its own `styled()`, and
+its own page. Choosing it must turn every other style off, which a single list setting gives for
+free.
+
+### Three ways a style reaches Sync
+
+Everything Glass does is one of three kinds. Choose the right one for each part:
+
+1. **Dressing a window every frame.** `GlassLook.watch` registers activity callbacks and puts a
+   pre-draw listener on every screen; `GlassLook.dress(activity)` runs on each frame and walks the
+   window for views by **resource id** (the ids are Sync's, and survive the minifier). This is how
+   the wash, the feed's cards, the threads, the header, the settings cards, the viewer, and the
+   spinners are done. It suits anything Sync builds from a layout and does not repaint itself.
+2. **Answering Sync's own coloring.** Where Sync paints a view in code (a chip, the floating
+   button, a flair, a comment's fill), a call is injected at the end of that method, or the
+   method's color call is swapped for one of ours of the same shape. This suits anything Sync
+   repaints, since what is set from outside is undone the next time it does.
+3. **Answering the palette.** Sync asks `gb.i` for every theme color; `themeColoursPatch` answers
+   those methods at index 0 from `ThemeColours.colour(role, dark)`, which reads the chosen style's
+   own color set. A style's colors are this. See [Colors](#colors).
+
+### Giving everything back
+
+Stock must look like Sync, and switching style must not need a restart. So nothing is set without
+a way to put it back:
+
+- `GlassLook.wear(view, making)` sets a background, remembering what the view had in `backgrounds`
+  and what it was given in `given`; `GlassLook.giveBack(view)` restores it. Use these for every
+  background, never `setBackground` directly.
+- Anything else changed (margins, padding, elevation, outline, scale type, a scrub bar's track) is
+  kept in a `WeakHashMap` keyed by the view and put back when the style is off. Rows are recycled,
+  so a value put on a view for one post must come off for the next.
+- `GlassConfig.generation` goes up whenever a setting changes; `dress` then marks everything worn
+  as `stale`, so the next frame makes it again in what the settings now say.
+- A change of style or of colors changes Sync's theme hash (`gb.i.s()`, folded in by
+  `ThemeColours.hash`), so Sync rebuilds its screens itself.
+
+## Adding a style, step by step
+
+1. **The value.** Add it to `sync_up_style`'s entries and values in `glassLookSettingsPatch`
+   (or, better, move the Style page to a patch of its own once there are three), and a row under
+   *Customize* leading to the style's page.
+2. **The config.** A `XxxConfig` like `GlassConfig`: reads its keys under a prefix of its own
+   (`sync_up_look_` is Glass's; pick one no other patch begins with, since
+   [settings are claimed by prefix](#traps)), listens for changes, bumps a generation, and offers
+   `styled()`.
+3. **The page.** A `pa.d` subclass, its XML written by the patch, its integer id answered by
+   `answerTheScreenLookupWith`. Keep the style's choices on it, and its colors on a page beneath it
+   with a preview, as *Glass colors* does.
+4. **The watcher.** Either reuse `GlassLook`'s machinery with the style as a parameter, or copy its
+   shape: watch activities, dress on pre-draw, give back when off. Sheets and dialogs are windows
+   of their own and need the hooks listed below.
+5. **Each surface** in [What a style has to cover](#what-a-style-has-to-cover), gated on the
+   style.
+6. **Its colors**, a set of keys of its own read by `ThemeColours`, with defaults.
+7. **Its tests**: add its keys to `test/device/settings_combos.py`'s `DOMAIN`, and run it.
+8. **This guide**, for whatever was found doing it.
+
+## What a style has to cover
+
+Everything Glass styles, where it is reached, and what to know about it. File names are under
+`extensions/syncforreddit/src/main/java/app/morphe/extension/syncforreddit/ui/`, and the hooks
+are in `glass/GlassLookPatch.kt` unless said otherwise.
+
+### Behind everything
+
+| Part | How Glass reaches it | Notes |
+| --- | --- | --- |
+| The wash | `GlassLook.dress`: `BACKDROPS` (`coordinator`, `fragment_comments_coordinator`) and `android.R.id.content` wear an `Aurora` | The screen's background with soft pools of the accent. Glass needs something behind it to read as glass. Where Sync's swipe back moves a child of its own (`ac.a`), the wash goes on that child, or it stays put and hides the screen being uncovered. Strength is `sync_up_look_wash_amount`, 0 to 100, read as an `int` |
+| Clearing Sync's own backgrounds | `CLEAR` ids worn as `null` | The app bar, toolbars, refresh layouts, and lists. A list that wears something of its own (the thread's panes) must be taken off this list, which runs first each frame and would otherwise win |
+| The status bar band | `statusBandIsColored/IsFaded` fingerprints on `CustomCoordinatorLayout` | Drawn by the coordinator with two `Paint` fields, colored in `n0()` and faded in `l0(float)`; the window's own status bar color is already clear |
+
+### Feeds
+
+| Part | How | Notes |
+| --- | --- | --- |
+| Each post | `FEED` (`recyclerView`) rows, `GlassLook.card` | All six view types (`ui_mode_new` 0 to 5). In some, the row **is** the card (`holder_card_generic_wrapper`); in Slides the card is a child called `root`. Spacer rows are thin and hold no words: clear them, don't card them |
+| Pictures and thumbnails | `ROUNDED`, `ROUNDED_BOXES`, `BEHIND_PICTURES` | Sync rounds pictures by painting their corners in the card's color, which shows as white squares on glass; clip to an outline instead. A playing gif sits in a view of its own over the picture and needs rounding too |
+| Small panes | `SMALL_PANES` (`voting`, `comments`) | The vote and comment chips under a post |
+| Arrival and pressing | `GlassMotion` | Posts drift up as they arrive (only rows nothing else is moving); things sink as they are pressed, with a `StateListAnimator`, so no touch is taken from Sync |
+| Votes | `GlassVotes`, hooks on `AnimationHelper.performAnimatedPostAction`, `CompactHolder.onExpandedButtonPressed`, `UpvoteButton/DownvoteButton.f(Z)` | Shown on the tap rather than after Sync's flash. Sync's flash is `holder_card_generic_buttons_expand`, a circular reveal cut to the button strip; it is hidden and replaced by a `Wave` |
+| Flairs | `PostFlairTextView.M(String)` and `.I()` | A pill in the flair's own color. Its color reaches the view two ways: noted at `M`'s top, or read back off the box Sync painted (`GradientDrawable.getColor`, API 24) |
+| The inbox | `INBOX` (`fragment_messages_recycler`) | Rows are cards as a feed's are |
+
+### Threads
+
+| Part | How | Notes |
+| --- | --- | --- |
+| The post at the head | `THREAD` rows holding `holder_card_generic_wrapper` | Its card and spacers cleared; carded like a feed post |
+| Comments | `ThreadPanes`, worn by the comment list | One pane per thread, drawn as the list's background from where each row is on this frame; a thread starts at the least-indented comment. Rows wear only a press ripple. The list's background is only redrawn when the list redraws, so `ThreadPanes.follow` hashes row positions each frame and invalidates. *Comment panes* offers one pane per comment instead |
+| Etched lines | `ThreadPanes.draw` | A dark hairline over a light one between comments, starting at each reply's indent |
+| A comment's own fill | `commentIsDrawnFingerprint`: the indentation helper's `(Canvas)V` | `CommentRow` paints the whole row opaque in `gb.i.f()`, which covered every glass pane. `gb.i.f` is asked all over the app, so only **this call site** is swapped for `GlassLook.commentFill` |
+| Indent bands and lines | Same method: `a(I)I` before the `colorfulComments` read (bands, cleared) and the `drawRect` after it (lines) | The depth color helper is asked twice; clearing both hid the colorful lines. The lines are swapped for `GlassLook.indentLine`, an etched groove with a glow in the line's color |
+| Collapsing | Nothing of the style's | The panes follow the fold because they are drawn from where rows are on each frame |
+
+### The header and the bars
+
+| Part | How | Notes |
+| --- | --- | --- |
+| Header buttons | `BUBBLES` (`menu_search`, `menu_sort`, `menu_more`, `menu_comments_more`) wear a `Bubble` | A `Bubble` is a circle the size of the narrower side; a plain oval stretches to the view's shape |
+| Chips | `ContentChip.l0(Z)` and `.n0(Z)` | **A Material `Chip` ignores a background from outside.** Color it through its own setters (`N` background, `S` stroke color, `T` stroke width) straight after Sync does |
+| The bottom bar and rail | `nav/FloatingBar` (*Floating bottom bar and rail*) | A separate patch with its own glass setting (`sync_up_bar_glass`). Its color is read off what Sync just painted, so it follows any style's palette |
+| Bar buttons | `BAR_BUTTONS` | Pressable |
+| The floating button | `MonetFab`'s `setBackgroundTintList` method | Repainted with `gb.i.F()` (the bar's color) and the text color for its icon. `gb.i.c` looks like the button's color and is not |
+| The pull-to-refresh spinner | `REFRESHING` layouts: their one `ImageView` child | androidx's circle. Sync's `MonetSwipeRefreshLayout.K()` recolors it with `setBackgroundColor`, which only reaches androidx's own oval, so a style's drawable stays. The arc is drawn at 8.75dp, 2.5dp wide. Take its elevation away on glass and give it back |
+
+### Settings
+
+| Part | How | Notes |
+| --- | --- | --- |
+| Category cards | `SETTINGS` (`recycler_view`) rows | Rows are told apart by what they hold: a heading has `title_textview`, a row `title`; the spacer between categories holds a hidden title, so a row must also be taller than 32dp. The page title is `title_wrapper` |
+| Two panes | Same | Tablet mode shows two settings panes; both are walked |
+
+### Sheets, dialogs, and writing
+
+| Part | How | Notes |
+| --- | --- | --- |
+| Sync's sheets | `s9.f.o2(View, Bundle)` → `GlassSheets.sheet` | Every sheet is an `s9.f`, a window of its own, dressed a frame later through `design_bottom_sheet`. A sheet opened from below 82% of the screen keeps its slide |
+| The account switcher | `AccountPickerFragment.T1` returns | A dialog of its own, not one of Sync's sheets |
+| Sync's dialogs | `MaterialAlertDialogBuilder.a()` and `androidx.appcompat.app.b$a.a()` returns → `GlassDialogs.dress` | After Material gives it its own background |
+| Our dialogs | `OnScreen.show` / `OnScreen.shown` | Every dialog this bundle builds goes through these, so one call covers them all |
+| Writing a comment | `EditFragment.o2` → `GlassSheets.composer` | The writing screen and its formatting buttons |
+
+### The viewer and albums
+
+| Part | How | Notes |
+| --- | --- | --- |
+| Panes | `GlassMedia.dress`: the actions row, the details sheet | *Viewer panes* chooses solid, glass, nearly clear, or buttons only. The details sheet goes back to glass as it is pulled open, so its words read over the picture |
+| Round buttons | `BUBBLES` in `GlassMedia` | Each icon is sized to about half its bubble (`sizeIcon`, `FIT_CENTER`). The details button (`image_options_button`) is 144px tall against the others' 78, so its bubble is drawn the size of a neighbor's, measured on screen |
+| Morphing icons | `GlassMorph`, `MorphIcon` | Pause and play, sound and mute, the chevron to close. No reflections |
+| The scrub bar | `GlassScrub` on `image_gif_seek` | A `LayerDrawable` with Android's three ids: an etched groove, a brighter buffered band, a bright played fill, and a glass bead for the knob. Clear Sync's tints first; `setSplitTrack(false)`. Its track is padded clear of the pane's rounded corners |
+| The gesture overlay | `GlassMedia.gesturePane`, called by `gestures/VideoGestureOverlay` | Seeking, volume, and pausing. Gated on the style |
+| Spinners | `SPINNERS` (`ipb_indeterminate`, `fragment_multi_image_progress`) | Material's `BaseProgressIndicator`: `s(int[])` colors the arc and `u(int)` the track (both checked at patch time). The viewer's holder can fill the screen, so its disc is drawn at a size of its own around whichever ring is showing |
+| Album tiles | `TILE_WRAPPER`, `image_grid` | Rounded tiles; the album's toolbar buttons are bubbles of their own |
+| The viewer's background | Not the style's | *Colorful viewer backgrounds everywhere* is its own patch |
+
+### Colors and preview
+
+See [Colors](#colors). The style's color page carries **Sync's own preview row**
+(`ThemePreviewPreference`), drawn in the style's colors and then glazed by a `Glazer`.
+
+## Colors
+
+`ThemeColours` (in `ui/theme/`) is the one place colors are answered. `ROLES` lists the parts of
+the palette and which `gb.i` method each answers: background `Q`, cards `g`, chips `i`, chip icons
+`y`, bars `G`, selected `N`, links, rail, divider, pill, pill icons, and three that only Glass
+answers, text `E`, secondary text `L`, and highlight `r`, since Stock leaves those to Sync's own
+overrides. A read post's title is a fourth: Sync draws it in `gb.i.K()`, the secondary text,
+from `StyleSingleton` (`Lj9/g;->b(Context, read, dark)`), and on a wallpaper's palette that sat
+too close to the unread title. `readTitle` answers that one call with the style's *Read posts*
+color, a step dimmer than the secondary text, and a style needs its own answer for it or read
+and unread posts look alike.
+
+- **Each style has a set of its own.** Stock's are `sync_up_theme_<dark|light>_<part>`; Glass's are
+  `sync_up_theme_glass_<dark|light>_<part>`. `colour()` reads the set of the style in use, and
+  `previewing` lets a preview ask for a set other than the one in use. A new style adds its own
+  prefix there and its own `partOf` handling. Keep every key under `sync_up_theme_`, so Sync's own
+  color row (`MonetDarkColorOverridePreference`) can show, pick, reset, and save it; see
+  `read`/`wrote`/`automatic`.
+- **Auto is a real color, not nothing.** Glass's defaults come from the wallpaper
+  (`android.R.color.system_accent1_*`, `system_neutral*`, API 31 and up) through `fromWallpaper`,
+  and below 31 Sync works them out. `automatic()` must return what Auto actually draws, or the row
+  shows a color that is not on the screen.
+- **The theme hash.** Fold every color the style draws in into `ThemeColours.hash`, or a change
+  redraws nothing. Glass's wash color was missed once and changed only the page it was picked on.
+- **Tints are their own shades.** Glass's panes take their hue from `glassTint`, not from the cards
+  color, because in Glass the cards color also answers `gb.i.g`, which Sync draws in places that
+  are not panes. A mid accent there lit up the *Hot* and *Change view* buttons.
+- **The preview.** The style's color page reuses Sync's `ThemePreviewPreference`. Its key is its
+  own class name (`y("ThemePreviewPreference")`); `PanePreview.forGlass` marks a row as showing a
+  style; `PanePreview.begin` (index 0 of `SingleThemePreferencePreview.b()`) says which style's
+  colors to draw it in; the style then glazes the mock screen. Hide the buttons under it, which
+  choose Sync's own theme.
+
+## What a style does not own
+
+These look like part of a style and are deliberately separate patches, available with any style:
+
+- **Icon sets** (`ui/icons/IconSets`), **fonts** (`ui/fonts/`), **colorful viewer backgrounds**,
+  **views per feed**, and the **floating bar** (which has its own glass setting).
+- **Sync's own Theme management** is Stock's settings and is left exactly as it is, so a backup
+  restores into it as before.
+
+A style may pick defaults for these, but it must not take them over.
+
+## Traps
+
+Each of these cost a round, most of them several.
+
+**Drawing**
+
+- **No reflections.** Highlight ovals and top-lit sheens look tacky. Glassiness is translucency,
+  a fine edge, a soft shadow, and etched lines.
+- **A shader is drawn at the paint's own alpha.** A translucent shape drawn just before with the
+  same `Paint` leaves the next one translucent too. Set the color opaque before a shader.
+- **A background cannot draw outside its view.** A disc behind a small spinner has to be on the
+  parent, drawn at a size of its own, or it takes the parent's shape (which was a screen-sized
+  ellipse once).
+- **A list's background is only redrawn when the list is.** Moving children by translation (a
+  fold, an animation) does not redraw it; track what it is drawn from and invalidate.
+- **A seek bar works out its track only when its size changes**, so padding given to one already
+  laid out does nothing until it is laid out at another size.
+- **A Material `Chip` ignores a background set from outside**, and Material's spinners and chips
+  rename their setters; reach them through compile-only stubs and check them at patch time.
+- **Sync paints some things opaque as it draws them** (a comment's fill). Find who paints, and
+  swap that one call, never the palette method, which is asked everywhere.
+
+**Reaching things**
+
+- **Resource ids are the reliable handle**; class and method names are the minifier's.
+- **One id can be on the screen more than once** (a subreddit's window has a second
+  `recyclerView`), and a row can be the card. `GlassLook.all` walks for every match.
+- **The order of the per-frame lists matters.** `CLEAR` runs first, and `wear` keeps whichever came
+  first in a frame; a view worn by two lists flickers between them or loses.
+- **Sheets and dialogs are windows of their own**; the activity watcher never sees them.
+- **A setting read before Sync knows the account** comes from the wrong file. Ask
+  `SyncUpSettings.ready()` first; `whenChanged` does nothing until there are settings to listen to.
+- **Settings are claimed by prefix** on the Sync Up screen; a style's prefix must not begin like
+  another patch's.
+- **`GradientDrawable.getColor` is API 24**, and the app runs from 23. Remember what you gave
+  instead of asking it back.
+
+**Changing things**
+
+- **Rows are recycled.** Anything set on a row for one post must be undone for the next; keep it in
+  a `WeakHashMap` and check it each frame.
+- **What Sync repaints undoes what was set from outside.** Hook the repaint, not the view.
+- **A screen rebuilt while one of Sync's sheets is closing brings the sheet back.** Rebuild a moment
+  after a choice made in a sheet.
+- **A live switch of dark mode lags in Sync itself** (`t7.s.e()`), so one frame can mix modes; a
+  restart settles it, and it is not the style's.
+
+## Testing a style
+
+Everything in the [new patch checklist](new-patch-checklist.md), and these, which a style needs
+more than most:
+
+- **Every value on its own, then combinations.** `test/device/settings_combos.py` writes settings
+  straight into the account's file and opens the feed, a thread, the viewer, and Settings for
+  each, checking the log for crashes and freezes and keeping a screenshot of each screen. Add the
+  style's keys to its `DOMAIN`, then run `one` and a few `random` batches, and **look at the
+  screenshots**: a style's faults are mostly ones that do not crash. Keep runs short if memory is
+  tight; a long background run can be stopped by the host.
+- **All six view types**, **light and dark**, and **tablet mode**, which is a different app, not
+  a wider one.
+- **The thread**: collapse and open a comment, scroll, and turn colorful indents on.
+- **The viewer**: a video (the scrub bar and the gesture overlay), a picture, an album, and the
+  spinners. A spinner only shows while something loads; a throttling proxy set with
+  `settings put global http_proxy` holds a download open, and pictures with a cached preview open
+  too fast to see one.
+- **Switching style while the app runs**, both ways, with nothing left behind in Stock.
+- **Backup and restore**, with every key of the style changed between the two, and an older backup
+  restored over the new build.
+- **On the latest Android emulator** as well as the phone to hand.

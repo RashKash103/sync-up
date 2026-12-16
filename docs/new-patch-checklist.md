@@ -110,6 +110,9 @@ address of anything the reader runs or typed in themselves.
 
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
+- [ ] **If it changes what the Glass style draws, or how, [styles.md](styles.md) says so**: a new
+  surface under *What a style has to cover*, a new trap under *Traps*. That guide is what the
+  next style is built from.
 - [ ] **Every list of three or more in text it shows has the Oxford comma.**
 - [ ] **Everything it shows uses US spelling**: *color*, *behavior*, *gray*, *-ize*.
 - [ ] **Commits are semantic.** A diagnostic goes on `chore:` or `build(Needs bump):` and is

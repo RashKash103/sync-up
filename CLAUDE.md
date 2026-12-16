@@ -3544,8 +3544,38 @@ guessable.
   0 of `d`. Sync's Roboto and Google Sans numbers each say a weight (1 light, 9 and 11 regular,
   2 and 12 medium, 3 and 13 bold, 8 and 14 italic), which is how the app font follows them;
   Slab, Condensed, and Mono are left. A family picked for a part is kept as
-  `200 + family × 10 + weight`, carried from the weight the part had; 100 to 109 are what the
+  `1000 + family × 10 + weight`, carried from the weight the part had; 100 to 109 are what the
   earlier *Modern fonts* kept and still draw.
+- **A read post's title is Sync's secondary text.** `BaseTextView.m(IZ)` colors the main text
+  through `j9.g.a(Context, read)` (`StyleSingleton`), which answers `gb.i.K()` (secondary text)
+  for a read post and `gb.i.E(dark)` otherwise; the read flag is `post.a0()`, set by
+  `PostTitleTextView.G`. Glass answers the one `K()` there with `ThemeColours.readTitle`.
+- **A family's kept number must never meet the list's own entries.** The list offers each family
+  as `300 + family`, and families were first kept from 200, so with eleven of them Roboto Mono was
+  kept as 300 to 305 and read back as Roboto. They are kept from 1000 now, and `Fonts.current`
+  turns a 200-era number into today's. Add a family before Slab, Condensed, and Mono only by
+  moving those three constants with it.
+- **A font whose license reserves its name is never scaled.** Lora's OFL reserves "Lora", and
+  changing `unitsPerEm` makes a modified version, which could not keep the name; the script reads
+  each font's license and leaves such a font as published.
+- **The bundled font files are made to take the room Roboto Regular does** by
+  `.github/scripts/normalize_fonts.py`: units per em for the size (x-height and word width together,
+  as a geometric mean), Roboto's ascender, descender, and gap for the line height, and the head
+  box trimmed to Roboto's, since Android pads every text view by that box. Playpen Sans reaches
+  0.67 em below the baseline and spaced every paragraph out until it was trimmed. Run it on any
+  font added, with `MORE_AXES` matching `Fonts.moreAxes`.
+- **A font whose letters overhang their advance is clipped at the end of a text view.** Caveat
+  slants, its letters reach 0.25 em past their advance, and a final "d" lost its ascender, so
+  "upvoted" read "upvotea". Widening the letters in the file would open gaps after every "f"
+  mid-word, so the view is answered instead: `Fonts.overhangs` names such a font, and
+  `Everywhere.room` has a view drawn in it measure by its letters' reach
+  (`setUseBoundsForWidth`, Android 15) or pads its end below that. Measure `xMax - advance` over
+  the letters before adding a font, and note it in `Fonts.note` if it reaches past about 0.07 em.
+- **`fontsize_preference` is kept in the account's settings file as well as the app's**, and the
+  account's is the one read. Writing the app-wide one in a test changes nothing, which reads as
+  *Base font size* ignoring a font; it does not.
+- **The app font's row is a `SyncPreference` opening `FontPicker`**, which draws each family's
+  pangram in itself; it keeps the same text under `sync_up_font`, so backups are unchanged.
 - **The font picker is `ea/b` and throws for a kept number not in its list** (*Could not find
   selected value*), so it is answered both ways: the number it reads by key is shown as the
   entry it falls under, and the entry it keeps is turned into a number with a weight. It also
@@ -3605,9 +3635,13 @@ guessable.
   column's child that holds the swatch.
 - **The viewer's colorful background is a color it is handed.** `AbstractImageActivity.G0()`
   answers `dom_color` from the intent where *Use colorful backgrounds*
-  (`image_colorful_background`, `Settings.imageColorfulBackground`) is on, and black otherwise,
-  and only a post hands `dom_color` over. `G0` is asked from the transitions and the drag as well
-  as at the start, so the sampled color is answered there rather than painted once.
+  (`image_colorful_background`, `Settings.imageColorfulBackground`) is on, and black otherwise.
+  `AbstractImageActivity.z0` **always** puts `dom_color` in the intent, so whether it is there
+  says nothing: a row that has not worked a color out of its picture hands over `0xFF000000`.
+  Measured as exactly that from both Small cards and Slides on the same post, so the test is
+  the value. Asking `hasExtra` shipped a fix that only ever applied by accident. `G0` is asked
+  from the transitions and the drag as well as at the start, so the sampled color is answered
+  there rather than painted once.
 - **The bottom bar's icons are selectors** (`home_icon`, `messaging_icon`) between an outline and a
   filled drawable on `state_checked`. The pop as one is chosen moves the item's icon view rather
   than the drawing, so it works for every icon set: an animated vector would have to be drawn
@@ -3729,6 +3763,15 @@ a thread is parsed parent first.
 marked every one of them and would have taken away the way to their replies. Anything filtering
 comments has to skip a row with no author. The rules live in the per-account settings file,
 travel in a backup, and are kept per account: measured by switching to *Anonymous* and back.
+
+## Styles
+
+**[docs/styles.md](docs/styles.md) is the guide to making a style**, built from everything Glass
+covers: how a style is chosen and gated, the three ways it reaches Sync, every surface it has to
+style with its hook and its pitfalls, its colors, and how to test it. **Update it with every
+change to Glass**, in the same commit: a new surface goes under *What a style has to cover*, a new
+trap under *Traps*. `test/device/settings_combos.py` is the device sweep for a style's settings;
+add each new key to its `DOMAIN`.
 
 ## Frameworks this bundle provides
 
