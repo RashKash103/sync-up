@@ -965,9 +965,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     rather than once Sync's flash has played; where it fails, Sync puts the arrow back.
 
   The page turns each of those parts on or off, and offers the corners (from nearly square to
-  round), how see-through the glass is in light mode and in dark mode separately, the spacing
-  between panes, the light edge, the wash's strength (from 0 to 100%, with presets from *Off* to
-  *Vivid*) and color, how posts arrive, how fast, how
+  round), the spacing between panes, the light edge, how posts arrive, how fast, how
   far a press sinks, and the ripples. The wash's color is one of Sync's own color rows, with the
   eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
   and later. Every choice takes effect as it is made, and dark mode is followed.
@@ -975,12 +973,14 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Glass has colors of its own, on a *Glass colors* page reached from the glass page, beneath a
   preview drawn as glass, set separately for light and dark mode: the highlight, the text, the
   secondary text, the title of a post already read, the background, posts and comments, chips and their icons, the bars, the
-  selected item, and links. The wash's strength and color are there too, under the preview,
-  which redraws as any of them changes. The glass is tinted with the wallpaper's accent on
+  selected item, and links. How see-through the glass is (*How much shows through* in light mode,
+  from *See-through* to *Milky*, and *How bright the glass is* in dark mode, from *Dimmest* to
+  *Bright*) and the wash's strength (from 0 to 100%, with presets from *Off* to *Vivid*) and
+  color are there too, under the preview, which redraws as any of them changes. The glass is tinted with the wallpaper's accent on
   *Auto*: the palest shade in light mode, and a mid shade in dark mode, so posts and comments stay
   dim behind light text. A color chosen for posts and comments tints it instead, keeping the
-  opacity chosen for it. The floating button takes the bottom bar's color, with its icon in the
-  text color. On *Auto* each comes from the wallpaper, through the colors Android
+  opacity chosen for it. The floating button takes the bottom bar's color, and its icons, the
+  extra actions' included, take the color of the bar's own icons. On *Auto* each comes from the wallpaper, through the colors Android
   works out from it from Android 12 on, and below that it is Sync's own. They are Sync's own
   color rows, and they travel in a backup. Stock's colors, set in Theme management, are not
   touched, so switching back to Stock gives Sync's own theme exactly as it was.

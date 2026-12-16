@@ -191,6 +191,18 @@ private fun glassColors(dark: Boolean): List<Row> = listOf(
     ColorRow("sync_up_theme_glass_${if (dark) "dark" else "light"}_$part", title)
 }
 
+/**
+ * How see-through the glass is, one choice per mode. Kept on the colors page, first in each
+ * mode's category, where the preview above redraws as it changes.
+ */
+private val OPACITY = mapOf(
+    false to Choice("${KEY}_opacity", "How much shows through", listOf(
+        "light" to "See-through", "medium" to "Balanced", "strong" to "Milky"), "medium"),
+    true to Choice("${KEY}_dark_opacity", "How bright the glass is", listOf(
+        "dimmest" to "Dimmest", "dim" to "Dim", "balanced" to "Balanced",
+        "bright" to "Bright"), "dim"),
+)
+
 /** Every choice, matching what `GlassConfig` reads. */
 private val PAGE = listOf(
     "What is glass" to listOf(
@@ -219,11 +231,6 @@ private val PAGE = listOf(
         Choice("${KEY}_corners", "Corners", listOf(
             "square" to "Nearly square", "small" to "Slightly rounded", "medium" to "Rounded",
             "large" to "Very rounded", "extra_large" to "Round"), "medium"),
-        Choice("${KEY}_opacity", "Opacity in light mode", listOf(
-            "light" to "See-through", "medium" to "Balanced", "strong" to "Milky"), "medium"),
-        Choice("${KEY}_dark_opacity", "Opacity in dark mode", listOf(
-            "dimmest" to "Dimmest", "dim" to "Dim", "balanced" to "Balanced",
-            "bright" to "Bright"), "dim"),
         Choice("${KEY}_spacing", "Spacing", listOf(
             "tight" to "Tight", "normal" to "Normal", "roomy" to "Roomy"), "normal"),
         Switch("${KEY}_edge", "Light edge", "A fine bright line around each pane", true),
@@ -309,7 +316,7 @@ private val glassLookSettingsPatch = resourcePatch(
             }
             array("${STYLE_KEY}_entries", listOf("Stock", "Glass"))
             array("${STYLE_KEY}_values", listOf("stock", "glass"))
-            PAGE.flatMap { it.second }.filterIsInstance<Choice>().forEach {
+            (PAGE.flatMap { it.second }.filterIsInstance<Choice>() + OPACITY.values).forEach {
                 array("${it.key}_entries", it.choices.map { choice -> choice.second })
                 array("${it.key}_values", it.choices.map { choice -> choice.first })
             }
@@ -377,7 +384,7 @@ private val glassLookSettingsPatch = resourcePatch(
             document.createElement(ROOT_ROW).let { row ->
                 row.setAttribute("android:title", COLORS_TITLE)
                 row.setAttribute("android:summary",
-                    "A preview, the wash, and the text, highlight, background, glass, and bar colors")
+                    "A preview, how see-through the glass is, the wash, and its colors")
                 row.setAttribute("app:custom_icon", "@drawable/$ICON")
                 row.setAttribute("app:preference_ref", "@integer/$COLORS_REFERENCE")
                 leading.appendChild(row)
@@ -448,6 +455,17 @@ private val glassLookSettingsPatch = resourcePatch(
                 document.createElement(CATEGORY_HEADER).let { header ->
                     header.setAttribute("app:categoryTitle", heading)
                     category.appendChild(header)
+                }
+                OPACITY.getValue(dark).let { row ->
+                    document.createElement(LIST).apply {
+                        setAttribute("android:key", row.key)
+                        setAttribute("android:title", row.title)
+                        setAttribute("android:summary", "%s")
+                        setAttribute("android:entries", "@array/${row.key}_entries")
+                        setAttribute("android:entryValues", "@array/${row.key}_values")
+                        setAttribute("android:defaultValue", row.default)
+                        category.appendChild(this)
+                    }
                 }
                 glassColors(dark).forEach { row ->
                     document.createElement(COLOUR_ROW).apply {

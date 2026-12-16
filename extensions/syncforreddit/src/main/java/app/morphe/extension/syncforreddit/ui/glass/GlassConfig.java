@@ -129,16 +129,16 @@ public final class GlassConfig {
             default: cornerDp = 16;
         }
         switch (SyncUpSettings.word(PREFIX + "_opacity", "medium")) {
-            case "light": lightFill = 0x70FFFFFF; break;
-            case "strong": lightFill = 0xD6FFFFFF; break;
+            case "light": lightFill = 0x40FFFFFF; break;
+            case "strong": lightFill = 0xEBFFFFFF; break;
             default: lightFill = 0x9EFFFFFF;
         }
         // Its own choice, and dimmer by default: white over a dark wash reads far brighter than
         // the same share of white over a light one.
         switch (SyncUpSettings.word(PREFIX + "_dark_opacity", "dim")) {
-            case "dimmest": darkFill = 0x0AFFFFFF; break;
-            case "balanced": darkFill = 0x24FFFFFF; break;
-            case "bright": darkFill = 0x3DFFFFFF; break;
+            case "dimmest": darkFill = 0x05FFFFFF; break;
+            case "balanced": darkFill = 0x2EFFFFFF; break;
+            case "bright": darkFill = 0x52FFFFFF; break;
             default: darkFill = 0x14FFFFFF;
         }
         switch (SyncUpSettings.word(PREFIX + "_media_panes", "glass")) {
@@ -182,6 +182,12 @@ public final class GlassConfig {
         }
         generation++;
         listen();
+        // The colors page's preview shows the glass at the opacity chosen beneath it.
+        try {
+            app.morphe.extension.syncforreddit.ui.theme.PanePreview.redrawGlass();
+        } catch (Throwable ignored) {
+            // Nothing is open to redraw.
+        }
     }
 
     private static void listen() {

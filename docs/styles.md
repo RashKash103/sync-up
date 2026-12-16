@@ -230,6 +230,12 @@ and unread posts look alike.
 - **Tints are their own shades.** Glass's panes take their hue from `glassTint`, not from the cards
   color, because in Glass the cards color also answers `gb.i.g`, which Sync draws in places that
   are not panes. A mid accent there lit up the *Hot* and *Change view* buttons.
+- **Opacity belongs beside the preview.** Glass's *How much shows through* (light) and *How bright
+  the glass is* (dark) sit first in each mode's category on the colors page, and `GlassConfig.read`
+  redraws the preview on any change, so the choice can be judged as it is made. On the glass page
+  they were three hard-to-tell steps away from anything showing them, and a reader on a pale beige
+  palette reported them as doing nothing; the steps were widened too, to 25%, 62%, and 92% in
+  light mode and 2%, 8%, 18%, and 32% in dark.
 - **The preview.** The style's color page reuses Sync's `ThemePreviewPreference`. Its key is its
   own class name (`y("ThemePreviewPreference")`); `PanePreview.forGlass` marks a row as showing a
   style; `PanePreview.begin` (index 0 of `SingleThemePreferencePreview.b()`) says which style's
