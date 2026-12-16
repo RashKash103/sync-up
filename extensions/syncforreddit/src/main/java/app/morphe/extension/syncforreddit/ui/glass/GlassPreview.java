@@ -50,6 +50,19 @@ final class GlassPreview {
         }
     }
 
+    /** The rail, the post, and the comment a two-pane preview adds, drawn as glass. */
+    static void glazeThread(View rail, View post, View comment, boolean dark) {
+        float density = rail.getResources().getDisplayMetrics().density;
+        int fill = GlassLook.fillColor(dark);
+        int edge = GlassLook.edgeColor(dark);
+        float corner = GlassConfig.cornerDp * density * 0.5f;
+        post.setBackground(pane(fill, edge, corner, density));
+        comment.setBackground(pane(fill, edge, corner, density));
+        int side = Math.round(3 * density);
+        rail.setBackground(new InsetDrawable(pane(fill, edge, 999 * density, density),
+                side, side, side, side));
+    }
+
     private static GradientDrawable pane(int fill, int edge, float corner, float density) {
         GradientDrawable pane = new GradientDrawable();
         pane.setColor(fill);

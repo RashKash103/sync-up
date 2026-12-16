@@ -21,6 +21,7 @@ public class GlassColorsScreen extends pa.d {
 
     static {
         PanePreview.glazer = GlassPreview::glaze;
+        PanePreview.threadGlazer = GlassPreview::glazeThread;
     }
 
     @Override

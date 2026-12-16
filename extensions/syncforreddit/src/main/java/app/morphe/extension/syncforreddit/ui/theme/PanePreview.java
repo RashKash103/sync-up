@@ -88,25 +88,19 @@ public final class PanePreview {
      * Called as Sync finishes colouring a mock screen, with whether it is the dark one.
      */
     public static void dress(View screen, boolean dark) {
-        if (glassScreens.containsKey(screen)) {
-            // Drawn as one pane, in Glass's colors, and then glazed while they are still asked.
-            try {
-                undo(screen);
-                Glazer glazing = glazer;
-                if (glazing != null) glazing.glaze(screen, dark);
-            } catch (Throwable ex) {
-                Logger.printInfo(() -> "theme: could not glaze the preview: " + ex);
-            } finally {
-                ThemeColours.previewing = 0;
-            }
-            return;
-        }
-        ThemeColours.previewing = 0;
+        // A Glass preview is arranged as Theme management's is, in Glass's colors, and glazed
+        // once it is: as one pane straight away, and as two once it has been split.
+        boolean glass = glassScreens.containsKey(screen);
+        ThemeColours.previewing = glass ? ThemeColours.GLASS_PREVIEW : 0;
         try {
             screens.put(screen, dark);
             undo(screen);
             boolean two = twoPanes(screen);
             boolean moved = arrange(screen, two);
+            if (glass && (!two || !(screen instanceof RelativeLayout))) {
+                glaze(screen, dark);
+                return;
+            }
             if (!(screen instanceof RelativeLayout)) {
                 return;
             }
@@ -147,6 +141,8 @@ public final class PanePreview {
             split((RelativeLayout) screen, dark);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "theme: could not draw the two-pane preview: " + ex);
+        } finally {
+            ThemeColours.previewing = 0;
         }
     }
 
@@ -156,7 +152,6 @@ public final class PanePreview {
     public static void bind(Object preference, View row) {
         if (preference != null && glassRows.containsKey(preference)) {
             showGlass(row);
-            return;
         }
         try {
             View one = byName(row, ONE_PANE);
@@ -183,6 +178,15 @@ public final class PanePreview {
     @Nullable
     public static volatile Glazer glazer;
 
+    /** Draws the rail, the post, and the comment a two-pane preview adds, as glass. */
+    public interface ThreadGlazer {
+        void glaze(View rail, View post, View comment, boolean dark);
+    }
+
+    /** Set by the glass look, where it is in the build. */
+    @Nullable
+    public static volatile ThreadGlazer threadGlazer;
+
     /** The preview rows that show Glass rather than Stock, and the mock screens in them. */
     private static final Map<Object, Boolean> glassRows = new WeakHashMap<>();
     private static final Map<View, Boolean> glassScreens = new WeakHashMap<>();
@@ -203,15 +207,38 @@ public final class PanePreview {
     }
 
     /**
-     * Readies a Glass preview row: only the mock screens are kept, since the buttons beneath
-     * them choose Sync's own theme and its panes, and each screen is drawn again in Glass.
+     * Readies a Glass preview row: the mock screens and the *One pane* and *Two panes* pair are
+     * kept, and Sync's own *Automatic* and *Manual selection* buttons are hidden, since those
+     * choose Sync's own theme. Each screen is drawn again in Glass.
      */
     private static void showGlass(View row) {
         try {
             if (!(row instanceof ViewGroup)) return;
             ViewGroup group = (ViewGroup) row;
+            // Sync's pair is what holds the gap under the preview, and ours sits after it, so
+            // with Sync's hidden ours takes its gap, or it was drawn against the preview's foot.
+            int gap = 0;
+            View panesRow = null;
             for (int at = 1; at < group.getChildCount(); at++) {
-                group.getChildAt(at).setVisibility(View.GONE);
+                View child = group.getChildAt(at);
+                boolean panes = byName(child, ONE_PANE) != null;
+                if (panes) {
+                    panesRow = child;
+                } else if (child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                    gap = Math.max(gap,
+                            ((ViewGroup.MarginLayoutParams) child.getLayoutParams()).topMargin);
+                }
+                child.setVisibility(panes ? View.VISIBLE : View.GONE);
+            }
+            if (panesRow != null
+                    && panesRow.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams around =
+                        (ViewGroup.MarginLayoutParams) panesRow.getLayoutParams();
+                int wanted = Math.max(gap, dp(panesRow, 12));
+                if (around.topMargin < wanted) {
+                    around.topMargin = wanted;
+                    panesRow.setLayoutParams(around);
+                }
             }
             List<View> found = new ArrayList<>();
             mockScreens(group, found);
@@ -352,6 +379,17 @@ public final class PanePreview {
     }
 
     private static void split(RelativeLayout screen, boolean dark) {
+        boolean glass = glassScreens.containsKey(screen);
+        // Split later, once laid out, as well as straight away, so the style is asked again.
+        ThemeColours.previewing = glass ? ThemeColours.GLASS_PREVIEW : 0;
+        try {
+            split(screen, dark, glass);
+        } finally {
+            ThemeColours.previewing = 0;
+        }
+    }
+
+    private static void split(RelativeLayout screen, boolean dark, boolean glass) {
         Undo undo = new Undo();
         done.put(screen, undo);
 
@@ -372,6 +410,14 @@ public final class PanePreview {
         int paneWidth = (width - railWidth) * 48 / 100;
 
         int background = colourOf(screen.getBackground(), dark ? 0xFF111318 : 0xFFF5F5F5);
+        if (glass) {
+            // Glazed already, so the screen's background is the wash rather than a color.
+            try {
+                background = gb.i.Q(dark);
+            } catch (Throwable ignored) {
+                // Keep the fallback.
+            }
+        }
         int cardColour = colourOf(card.getBackground(), background);
         int primary = toolbar.getCurrentTextColor();
 
@@ -471,7 +517,31 @@ public final class PanePreview {
         lineSpot.rightMargin = paneWidth;
         add(screen, undo, line, lineSpot);
 
+        if (glass) {
+            // No pill, as the one-pane Glass preview has none, and the thread's own panes are
+            // glass over the wash.
+            pane.setBackground(null);
+            glaze(screen, dark);
+            ThreadGlazer thread = threadGlazer;
+            if (thread != null) {
+                try {
+                    thread.glaze(rail, post, comment, dark);
+                } catch (Throwable ex) {
+                    Logger.printInfo(() -> "theme: could not glaze the preview's thread: " + ex);
+                }
+            }
+            return;
+        }
         pill(screen, undo, dark);
+    }
+
+    private static void glaze(View screen, boolean dark) {
+        try {
+            Glazer glazing = glazer;
+            if (glazing != null) glazing.glaze(screen, dark);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "theme: could not glaze the preview: " + ex);
+        }
     }
 
     /**
