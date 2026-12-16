@@ -3764,7 +3764,16 @@ marked every one of them and would have taken away the way to their replies. Any
 comments has to skip a row with no author. The rules live in the per-account settings file,
 travel in a backup, and are kept per account: measured by switching to *Anonymous* and back.
 
-## Styles
+## Styles, fonts, and icon sets
+
+**Every change that draws something is tested in every released style** (Stock and Glass), light
+and dark, and a new feature works in every style unless it belongs to one style alone; see
+[Every change, in every style](docs/styles.md#every-change-in-every-style).
+**[docs/fonts.md](docs/fonts.md)** and **[docs/icon-sets.md](docs/icon-sets.md)** are the guides to
+the Fonts and Icon sets patches and to adding a font or a set; update them with any change there,
+as for styles below. A font's number is its place in `IDS` and `Fonts.FAMILIES`, which only grow
+at the end; where it is shown is `ORDER` and `FontPicker`, free to change; `uv run
+test/check_fonts.py` fails if the two numbering lists disagree.
 
 **[docs/styles.md](docs/styles.md) is the guide to making a style**, built from everything Glass
 covers: how a style is chosen and gated, the three ways it reaches Sync, every surface it has to
@@ -5097,9 +5106,10 @@ progress bar ask it. Glass repaints it at that method's return with `gb.i.F()`, 
 `PanePreview.begin` runs at index 0 of `SingleThemePreferencePreview.b()` and says which style's
 colors the mock screen is drawn in for that one call: Glass for a screen in a row marked with
 `forGlass`, Stock for every other, so Theme management's preview shows Stock's colors while Glass
-is chosen. `dress` clears it. A Glass row hides everything under the mock screens, since Sync's
-buttons there choose Sync's theme, and calls `b()` on each screen again, which is public.
-`GlassPreview` then lays the wash, the panes, and the floating bar over Sync's coloring. A color
+is chosen. `dress` clears it. A Glass row hides Sync's *Automatic* and *Manual selection* buttons,
+which choose Sync's theme, keeps the *One pane* and *Two panes* pair, and calls `b()` on each
+screen again, which is public. `GlassPreview` then lays the wash, the panes, and the floating bar
+over Sync's coloring, and with two panes chosen glazes the rail, post, and comment the split adds. A color
 picked on the page redraws the preview at once.
 
 The style key, the colors, and Theme management's own keys all travel in a

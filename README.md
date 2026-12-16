@@ -1768,10 +1768,22 @@ the app beside what it adds:
 
 - **Fonts** adds [Inter](https://github.com/rsms/inter),
   [Geist](https://github.com/vercel/geist-font), [Figtree](https://github.com/erikdkennedy/figtree),
-  [Manrope](https://github.com/googlefonts/manrope), and
-  [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), each under the
-  [SIL Open Font License 1.1](patches/src/main/resources/sync_up_fonts/inter-OFL.txt), taken
-  from the [Google Fonts](https://github.com/google/fonts) repository.
+  [Manrope](https://github.com/googlefonts/manrope),
+  [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans),
+  [Nunito](https://github.com/googlefonts/nunito), [Lora](https://github.com/cyrealtype/Lora-Cyrillic),
+  [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next),
+  [Space Grotesk](https://github.com/floriankarsten/space-grotesk),
+  [Lexend](https://github.com/googlefonts/lexend),
+  [Shantell Sans](https://github.com/arrowtype/shantell-sans),
+  [Fredoka](https://github.com/hafontia-zz/Fredoka),
+  [Caveat](https://github.com/googlefonts/caveat),
+  [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
+  [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), and
+  [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), each under the
+  [SIL Open Font License 1.1](patches/src/main/resources/sync_up_fonts/inter-OFL.txt), with its
+  own license beside it, taken from the [Google Fonts](https://github.com/google/fonts)
+  repository. Each but Lora is scaled to take the room Sync's own font does, which the license
+  allows since none of them reserves its name; Lora reserves its name, and is unmodified.
 - **Icon sets** draws [Tabler Icons](https://github.com/tabler/tabler-icons) under the
   [MIT License](patches/src/main/resources/icon_sets/tabler/LICENSE),
   [Lucide](https://github.com/lucide-icons/lucide) under the

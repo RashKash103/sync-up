@@ -42,33 +42,45 @@ private const val KEY = "sync_up_font"
 private const val EVERYWHERE_KEY = "sync_up_font_everywhere"
 
 /**
- * The families, in the order of the extension's numbers, as the app font list and each view's
- * font list name them. The app font list says which languages a family covers fully; anything
- * else is drawn in the system's font, so it never shows boxes.
+ * Every family, in the order of its number. A family's place here is part of what a reader's
+ * choice is kept as, so this list only ever grows at the end, and must match `Fonts.FAMILIES` in
+ * the extension exactly. `test/check_fonts.py` checks that it does.
  */
-private val FAMILIES = listOf(
-    Triple("system", "System", "The phone's own font, every language"),
-    Triple("roboto", "Roboto", "Latin, Greek, and Cyrillic"),
-    Triple("google_sans", "Google Sans", "Latin"),
-    Triple("inter", "Inter", "Latin, Greek, Cyrillic, and Vietnamese"),
-    Triple("geist", "Geist", "Latin and Vietnamese"),
-    Triple("figtree", "Figtree", "Latin"),
-    Triple("manrope", "Manrope", "Latin and Vietnamese"),
-    Triple("plusjakartasans", "Plus Jakarta Sans", "Latin and Vietnamese"),
-    Triple("nunito", "Nunito", "Latin, Cyrillic, and Vietnamese"),
-    Triple("lora", "Lora", "Latin, Cyrillic, and Vietnamese"),
-    Triple("atkinsonhyperlegiblenext", "Atkinson Hyperlegible Next", "Latin"),
-    Triple("spacegrotesk", "Space Grotesk", "Latin and Vietnamese"),
-    Triple("lexend", "Lexend", "Latin and Vietnamese"),
-    Triple("shantellsans", "Shantell Sans", "Latin, Cyrillic, and Vietnamese"),
-    Triple("fredoka", "Fredoka", "Latin"),
-    Triple("caveat", "Caveat", "Latin and Cyrillic"),
-    Triple("pixelifysans", "Pixelify Sans", "Latin, Greek, and Cyrillic"),
-    Triple("playpensans", "Playpen Sans", "Latin, Greek, Cyrillic, and Vietnamese"),
-    Triple("patrickhand", "Patrick Hand", "Latin and Vietnamese"),
-    Triple("roboto_slab", "Roboto Slab", ""),
-    Triple("roboto_condensed", "Roboto Condensed", ""),
-    Triple("roboto_mono", "Roboto Mono", ""),
+private val IDS = listOf(
+    "system", "roboto", "google_sans", "inter", "geist", "figtree", "manrope", "plusjakartasans",
+    "nunito", "lora", "atkinsonhyperlegiblenext", "spacegrotesk", "lexend", "shantellsans",
+    "fredoka", "caveat", "pixelifysans", "playpensans", "patrickhand", "roboto_slab",
+    "roboto_condensed", "roboto_mono",
+)
+
+/**
+ * The families as each view's font list shows them, in whatever order reads best. Moving one here
+ * changes nothing a reader has chosen, since each entry's value is its place in [IDS]. The app
+ * font's own picker, `FontPicker`, keeps its order the same way.
+ */
+private val ORDER = listOf(
+    "system" to "System",
+    "roboto" to "Roboto",
+    "google_sans" to "Google Sans",
+    "inter" to "Inter",
+    "geist" to "Geist",
+    "figtree" to "Figtree",
+    "manrope" to "Manrope",
+    "plusjakartasans" to "Plus Jakarta Sans",
+    "nunito" to "Nunito",
+    "lora" to "Lora",
+    "atkinsonhyperlegiblenext" to "Atkinson Hyperlegible Next",
+    "spacegrotesk" to "Space Grotesk",
+    "lexend" to "Lexend",
+    "shantellsans" to "Shantell Sans",
+    "fredoka" to "Fredoka",
+    "caveat" to "Caveat",
+    "pixelifysans" to "Pixelify Sans",
+    "playpensans" to "Playpen Sans",
+    "patrickhand" to "Patrick Hand",
+    "roboto_slab" to "Roboto Slab",
+    "roboto_condensed" to "Roboto Condensed",
+    "roboto_mono" to "Roboto Mono",
 )
 
 
@@ -145,9 +157,12 @@ private val fontsResourcePatch = resourcePatch(
             }
             // Each view's list: the app font, then every family, which keeps the weight the
             // part already had. What was kept before is shown as the entry it now falls under.
-            fill(named("typeface"), listOf("App font") + FAMILIES.map { it.second })
-            fill(named("typeface_values"),
-                listOf(APP_FONT.toString()) + FAMILIES.indices.map { (PICKED + it).toString() })
+            if (ORDER.map { it.first }.sorted() != IDS.sorted()) {
+                throw PatchException("The font list's order does not name every family once")
+            }
+            fill(named("typeface"), listOf("App font") + ORDER.map { it.second })
+            fill(named("typeface_values"), listOf(APP_FONT.toString()) +
+                ORDER.map { (PICKED + IDS.indexOf(it.first)).toString() })
 
             fun array(name: String, items: List<String>) {
                 val array = document.createElement("string-array")

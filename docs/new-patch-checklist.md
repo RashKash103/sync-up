@@ -110,6 +110,16 @@ address of anything the reader runs or typed in themselves.
 
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
+- [ ] **It is tested in every released style** (Stock and Glass), light and dark, if it draws
+  anything. A new thing drawn works in every style, dressed by each style that dresses what is
+  around it, unless it is a feature of one style alone. See
+  [Every change, in every style](styles.md#every-change-in-every-style).
+- [ ] **A new font follows [fonts.md](fonts.md)**: its license and reserved name checked, its
+  overhang measured, `normalize_fonts.py` run, its family added **at the end** of `IDS` and
+  `Fonts.FAMILIES` (its number) and wherever it reads best in `ORDER` and `FontPicker` (where it
+  is shown), and `test/check_fonts.py` passing.
+- [ ] **A new icon set or replaced icon follows [icon-sets.md](icon-sets.md)**: its license file
+  read, every concept covered, filled where Sync fills it.
 - [ ] **If it changes what the Glass style draws, or how, [styles.md](styles.md) says so**: a new
   surface under *What a style has to cover*, a new trap under *Traps*. That guide is what the
   next style is built from.

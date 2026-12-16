@@ -10,6 +10,7 @@ Sync, or what went wrong doing it, belongs here as well as in the code. A new su
 [What a style has to cover](#what-a-style-has-to-cover); a new trap goes in
 [Traps](#traps). The [new patch checklist](new-patch-checklist.md) says so too.
 
+- [Every change, in every style](#every-change-in-every-style)
 - [How a style works](#how-a-style-works)
 - [Adding a style, step by step](#adding-a-style-step-by-step)
 - [What a style has to cover](#what-a-style-has-to-cover)
@@ -17,6 +18,27 @@ Sync, or what went wrong doing it, belongs here as well as in the code. A new su
 - [What a style does not own](#what-a-style-does-not-own)
 - [Traps](#traps)
 - [Testing a style](#testing-a-style)
+
+## Every change, in every style
+
+**A new feature works in every style, and a change is tested in every released style.** A reader
+can be in any of them, so a feature that only works, or only looks right, in the one it was built
+in is a broken feature for everybody else. Today that means Stock and Glass.
+
+- **A feature belongs to every style unless it is a feature of the style itself.** A new row in a
+  post's menu, a new sheet, a new screen, or a new thing drawn in a feed has to be dressed by each
+  style that dresses its neighbors: in Glass, that is a new entry under
+  [What a style has to cover](#what-a-style-has-to-cover). What only makes sense in one style
+  (glass's frosting, its wash, its etched lines) belongs to that style alone, gated on it.
+- **Take colors from the palette, not from a constant.** Anything drawn in color asks
+  `gb.i` (or `ThemeColours` for parts of ours), so each style's own colors reach it.
+- **Test it in each style, light and dark**, with screenshots of each. A view that looks right in
+  Stock can be unreadable on glass, or opaque where everything around it is clear, and neither
+  crashes, so only looking finds it.
+- **Switch style with the screen open**, both ways, and check nothing is left behind in Stock.
+
+The same holds for the [fonts](fonts.md) and [icon sets](icon-sets.md), which are available in
+every style: a change to either is tested in each.
 
 ## How a style works
 
@@ -207,15 +229,21 @@ and unread posts look alike.
 - **The preview.** The style's color page reuses Sync's `ThemePreviewPreference`. Its key is its
   own class name (`y("ThemePreviewPreference")`); `PanePreview.forGlass` marks a row as showing a
   style; `PanePreview.begin` (index 0 of `SingleThemePreferencePreview.b()`) says which style's
-  colors to draw it in; the style then glazes the mock screen. Hide the buttons under it, which
-  choose Sync's own theme.
+  colors to draw it in; the style then glazes the mock screen. Hide Sync's own *Automatic* and
+  *Manual selection* buttons under it, which choose Sync's own theme, and keep the *One pane* and
+  *Two panes* pair, which only changes the preview: a style's preview has to draw two panes as
+  well. `PanePreview` splits a marked screen in the style's colors (`previewing` held through the
+  split, which can run a frame later), and the style glazes it afterwards, along with the rail, the
+  post, and the comment the split adds (`PanePreview.threadGlazer`). The first version kept a Glass
+  preview as one pane and hid the pair with Sync's buttons, so the choice was missing there.
 
 ## What a style does not own
 
 These look like part of a style and are deliberately separate patches, available with any style:
 
-- **Icon sets** (`ui/icons/IconSets`), **fonts** (`ui/fonts/`), **colorful viewer backgrounds**,
-  **views per feed**, and the **floating bar** (which has its own glass setting).
+- **Icon sets** (`ui/icons/IconSets`, see [icon-sets.md](icon-sets.md)), **fonts** (`ui/fonts/`,
+  see [fonts.md](fonts.md)), **colorful viewer backgrounds**, **views per feed**, and the
+  **floating bar** (which has its own glass setting).
 - **Sync's own Theme management** is Stock's settings and is left exactly as it is, so a backup
   restores into it as before.
 
