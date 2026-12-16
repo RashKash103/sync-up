@@ -35,9 +35,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.19.0](https://github.com/RashKash103/sync-up/releases/tag/v1.19.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;86 patches total
+> **[v1.20.0-dev.1](https://github.com/RashKash103/sync-up/releases/tag/v1.20.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;92 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;85 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;91 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -57,6 +57,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Choose pictures with the photo picker](#choose-pictures-with-the-photo-picker) | Opens Android's photo picker instead of the file browser when choosing a picture to upload. |  |
 | [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well. |  |
 | [Clone Sync app](#clone-sync-app) | Changes the app package name so that the app can be installed more than once, with ".morphe" appended to it unless another name is given. Each cloned install needs a package name of its own. Use this rather than the universal "Clone app" patch, which leaves the app unable to read or write anything once its providers are renamed, and select only one of the two. | • Package name<br>• Update permissions<br>• Update providers<br>• App name |
+| [Colorful viewer backgrounds everywhere](#colorful-viewer-backgrounds-everywhere) | Sync's Use colorful backgrounds applies however a picture is opened, so one opened from the feed is drawn on a color from the picture, as one opened from its post is. |  |
 | [Continue on another device](#continue-on-another-device) | On Android 17 and later, offers the post, subreddit, or picture open in Sync to the reader's other devices with Handoff, opening it there in Sync, or in a browser where Sync is not installed. |  |
 | [Copy the text of any post](#copy-the-text-of-any-post) | Adds Copy selftext to the Copy menu of a picture or link post that has text, as Sync offers on a text post. |  |
 | [Disable Sync for Lemmy bottom sheet](#disable-sync-for-lemmy-bottom-sheet) | Disables the bottom sheet at the startup that asks you to signup to "Sync for Lemmy". |  |
@@ -78,9 +79,13 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Fix searching for a picture](#fix-searching-for-a-picture) | Searches for a picture with Google Lens. Sync asks Google's search-by-image page, which Google retired and which now answers every request with an error. |  |
 | [Fix the video position bar falling behind](#fix-the-video-position-bar-falling-behind) | Moves the position bar under a video straight to where the video has reached, instead of animating it there. The animation can be left unfinished for seconds at a time, which leaves the bar sitting still while the video plays on. |  |
 | [Fix video downloads](#fix-video-downloads) | Fixes a bug in Sync's MPD parser resulting in only the audio-track being saved. |  |
+| [Floating bottom bar](#floating-bottom-bar) | Adds settings under Settings > General to draw the bottom bar as a rounded bar floating over the feed, and to put see-through or frosted glass behind the bar and the floating button. Off until turned on. |  |
+| [Fonts](#fonts) | Adds an app font, chosen under Settings > General, and families to pick for each view's titles, descriptions, and text, each drawn at the weight that part already had. Adds Inter, Geist, Figtree, Manrope, and Plus Jakarta Sans. |  |
 | [Gather this bundle's settings in one place](#gather-this-bundle-s-settings-in-one-place) | Adds a Sync Up screen at the top of the settings holding a copy of every row these patches add, so they can be found and changed without hunting for them. Each row also stays where it already was. |  |
 | [Gestures for the video player](#gestures-for-the-video-player) | Double tap a video or GIF to play or pause it rather than zoom, drag sideways to seek, and drag up or down after a double tap for volume. |  |
+| [Glass look](#glass-look) | Adds a setting under Settings > General that redraws Sync in glass: posts, comments, and settings as panes over a soft wash of the theme's color, glass buttons and chips, dark glass controls in the viewer and the album, and gentle motion, each of which can be shaped or turned off. Off until turned on. |  |
 | [Haptic feedback (Experimental)](#haptic-feedback-experimental) | Adds shaped haptics, as Android's own apps have, when you vote, save, refresh, swipe, scroll, send, or open things, each of which can be turned off. They are off until turned on in Settings > General. |  |
+| [Icon sets](#icon-sets) | Lets you choose the icons Sync draws from ten sets: Sync's own, Tabler, Lucide, Phosphor, Material Symbols, Material Design Icons, Heroicons, Fluent, Bootstrap, and Iconoir, with a preview of each. Starts on Sync's own. Votes and saves are drawn filled. |  |
 | [Keep the links in the text of a post](#keep-the-links-in-the-text-of-a-post) | Keeps the formatting and links in the body shown under a post, which Sync otherwise discards. |  |
 | [Keep transparency in a picture](#keep-transparency-in-a-picture) | Draws the transparent parts of a picture opened in the viewer as the background behind it rather than as white. |  |
 | [Keep your place in a feed](#keep-your-place-in-a-feed) | Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading. |  |
@@ -97,7 +102,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Navigation pill](#navigation-pill) | Adds a setting under Settings > General for a floating pill that moves through posts, comments, and pictures, opens posts, and goes back, so Sync can be used from the pill alone. Off until turned on. |  |
 | [Offer reasons when reporting](#offer-reasons-when-reporting) | Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed. |  |
 | [Open links from search](#open-links-from-search) | Opens a link pasted into the search panel, or the end of a Reddit address such as r/pics/comments/abc123, as if it had been tapped in a comment. |  |
-| [Pick colors from the screen or a picture](#pick-colors-from-the-screen-or-a-picture) | Adds a button to Sync's color picker for taking a theme color from a picture, such as a screenshot, and on Android 17 and later an eyedropper for anything on the screen. |  |
+| [Pick colors from the screen or a picture](#pick-colors-from-the-screen-or-a-picture) | Adds a button to Sync's color picker for taking a theme color from a picture, such as a screenshot, on Android 17 and later an eyedropper for anything on the screen, and a row of preset colors. |  |
 | [Picture-in-picture for videos](#picture-in-picture-for-videos) | Adds a setting under Settings > Media that keeps a video playing in a small window when you leave the viewer. Off until turned on. |  |
 | [Play Reddit video links in Sync](#play-reddit-video-links-in-sync) | Opens a reddit.com/link/…/video/ link, a video uploaded into a post or a comment, in Sync's own video player instead of a browser. |  |
 | [Play Reddit videos that have no HLS playlist](#play-reddit-videos-that-have-no-hls-playlist) | Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on. |  |
@@ -132,6 +137,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Unlock Sync Ultra](#unlock-sync-ultra) | Turns on the Sync Ultra features that work on the phone alone, including painting users and reading text out of images, and removes the offers to buy it. Tagging users works without it, and removed comments are restored by Automatically undelete Reddit content. |  |
 | [Upload pictures to Reddit](#upload-pictures-to-reddit) | Uploads a picture to Reddit, which hosts them itself, rather than to Imgur, whether it is being posted or written into a comment. Sync's own Imgur key is shared by every copy of the app and has been spent, so an upload fails; this needs no key of its own, only the account already signed in. Where Reddit cannot be reached the app still tries Imgur as before. |  |
 | [Use /user/ endpoint](#use-user-endpoint) | Replaces the deprecated /u profile endpoint with /user. |  |
+| [Views per feed](#views-per-feed) | Change view shows and changes the view of the feed it is opened on where the feed has one of its own, and Customize view opens on that view, with the default view, this feed's view, and every feed's own view at the top. Its View type chips show any view's settings without making it the default. |  |
 
 </details>
 

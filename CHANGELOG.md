@@ -1,3 +1,21 @@
+## [1.20.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.19.0...v1.20.0-dev.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* Screenshots work while a problem is recorded ([95882f7](https://github.com/RashKash103/sync-up/commit/95882f766db4b235d92994bec9ca7f13cd0c74c5))
+* The pill's album counter fits when stacked, and moving with the pill starts previews ([eef43ac](https://github.com/RashKash103/sync-up/commit/eef43ac76abe1715f82a4c6024d4f2a8a13610b3))
+
+### ✨ New Features
+
+* An app font, and font families for each view ([0c78bf9](https://github.com/RashKash103/sync-up/commit/0c78bf9e494d64a53c575be86d00a822943ca7ea))
+* Colorful viewer backgrounds everywhere ([2ed1512](https://github.com/RashKash103/sync-up/commit/2ed15127a8451845393e1edfc4e2c59a0b130f3a))
+* Floating bottom bar and rail, and glass behind the bar and the floating button ([a56435f](https://github.com/RashKash103/sync-up/commit/a56435ff9357bbdb86750ee337225e10f11b3f6f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* Glass look ([eebaf5f](https://github.com/RashKash103/sync-up/commit/eebaf5fe30dcdc64049373b3bbb3c607ef2ff2ae))
+* Icon sets ([b39caa1](https://github.com/RashKash103/sync-up/commit/b39caa13f193fdfd560905ba6d8848047a51ff10))
+* Preset colors in Sync's color picker ([7db9340](https://github.com/RashKash103/sync-up/commit/7db934059bd8749b579bf52c15ca76185340d0c8))
+* Styles, with Glass colors of its own and more of Sync drawn as glass ([37e84e1](https://github.com/RashKash103/sync-up/commit/37e84e14884ecbd99cebe776e05904a48b073798))
+* Views per feed ([a4d20aa](https://github.com/RashKash103/sync-up/commit/a4d20aa659a643e2765d0964a71f48018e9bf6b3))
+
 ## [1.19.0](https://github.com/RashKash103/sync-up/compare/v1.18.1...v1.19.0) (2026-12-15)
 
 ### 🐛 Bug Fixes
