@@ -13,13 +13,25 @@ import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
  * <p>Each list's values are words rather than numbers, so a value left behind by a later build
  * that this one does not know falls back to the default rather than being misread.
  */
-final class GlassConfig {
+public final class GlassConfig {
     static final String PREFIX = "sync_up_look";
+
+    /** @return Whether the glass look is in this build and is the style chosen. */
+    public static boolean styled() {
+        return GlassLook.isWatching() && on;
+    }
+
+    /** Which style the app is drawn in: Sync's own, or glass. */
+    public static final String STYLE = "sync_up_style";
+    public static final String STOCK = "stock";
+    public static final String GLASS = "glass";
 
     /** The whole look, and each part of it. */
     static boolean on;
     static boolean feed;
     static boolean comments;
+    /** One pane per thread with etched lines between comments, rather than one per comment. */
+    static boolean threadPanes;
     static boolean header;
     static boolean settings;
     static boolean media;
@@ -89,9 +101,19 @@ final class GlassConfig {
 
     /** Reads every choice again, and starts listening for the next change where it is not. */
     static void read() {
-        on = SyncUpSettings.flag(PREFIX + "_glass", false);
+        // The style chosen on the Style page. A copy set up while the glass look was a switch
+        // of its own has that written down once as the style, so the page says what is drawn.
+        // The Style row has no default of its own, since one would be written the first time
+        // the page is opened, before this has run; it is written here instead.
+        String style = SyncUpSettings.word(STYLE, "");
+        if (style == null || style.isEmpty()) {
+            style = SyncUpSettings.flag(PREFIX + "_glass", false) ? GLASS : STOCK;
+            SyncUpSettings.store().edit().putString(STYLE, style).apply();
+        }
+        on = GLASS.equals(style);
         feed = SyncUpSettings.flag(PREFIX + "_feed", true);
         comments = SyncUpSettings.flag(PREFIX + "_comments", true);
+        threadPanes = !"comment".equals(SyncUpSettings.word(PREFIX + "_comment_panes", "thread"));
         header = SyncUpSettings.flag(PREFIX + "_header", true);
         settings = SyncUpSettings.flag(PREFIX + "_settings", true);
         media = SyncUpSettings.flag(PREFIX + "_media", true);
@@ -169,6 +191,7 @@ final class GlassConfig {
         }
         listeningTo = store;
         SyncUpSettings.whenChanged(PREFIX, GlassConfig::read);
+        SyncUpSettings.whenChanged(STYLE, GlassConfig::read);
         // The wash's color is kept with the theme's, under a key of its own.
         SyncUpSettings.whenChanged(
                 app.morphe.extension.syncforreddit.ui.theme.ThemeColours.WASH, GlassConfig::read);

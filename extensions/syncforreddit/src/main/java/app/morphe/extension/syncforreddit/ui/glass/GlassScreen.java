@@ -22,17 +22,29 @@ public class GlassScreen extends pa.d {
     public void C3(Bundle state, String rootKey) {
         t3(ResourceUtils.getIdentifier(ResourceType.XML, "cat_sync_up_glass"));
         super.C3(state, rootKey);
-        GlassWash.settle(this);
     }
 
     /** The name at the top of the screen, where the id is ours. */
     public static String titleFor(int id) {
-        return id == ID ? "Glass look" : null;
+        if (id == ID) return "Glass";
+        if (id == StyleScreen.ID) return "Style";
+        if (id == GlassColorsScreen.ID) return "Glass colors";
+        return null;
     }
 
     /** The screen, where the id is ours, and null for every other. */
     public static pa.d screenFor(int id) {
         try {
+            if (id == GlassColorsScreen.ID) {
+                GlassColorsScreen colors = new GlassColorsScreen();
+                colors.a3(new Bundle());
+                return colors;
+            }
+            if (id == StyleScreen.ID) {
+                StyleScreen style = new StyleScreen();
+                style.a3(new Bundle());
+                return style;
+            }
             if (id != ID) {
                 return null;
             }

@@ -88,6 +88,20 @@ public final class PanePreview {
      * Called as Sync finishes colouring a mock screen, with whether it is the dark one.
      */
     public static void dress(View screen, boolean dark) {
+        if (glassScreens.containsKey(screen)) {
+            // Drawn as one pane, in Glass's colors, and then glazed while they are still asked.
+            try {
+                undo(screen);
+                Glazer glazing = glazer;
+                if (glazing != null) glazing.glaze(screen, dark);
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "theme: could not glaze the preview: " + ex);
+            } finally {
+                ThemeColours.previewing = 0;
+            }
+            return;
+        }
+        ThemeColours.previewing = 0;
         try {
             screens.put(screen, dark);
             undo(screen);
@@ -139,7 +153,11 @@ public final class PanePreview {
     /**
      * Called as the preview's row is bound, with the row's view, to ready the two buttons.
      */
-    public static void bind(View row) {
+    public static void bind(Object preference, View row) {
+        if (preference != null && glassRows.containsKey(preference)) {
+            showGlass(row);
+            return;
+        }
         try {
             View one = byName(row, ONE_PANE);
             View two = byName(row, TWO_PANES);
@@ -153,6 +171,78 @@ public final class PanePreview {
             two.setOnClickListener(tapped -> choose(row, one, two, true));
         } catch (Throwable ex) {
             Logger.printInfo(() -> "theme: could not ready the pane buttons: " + ex);
+        }
+    }
+
+    /** Draws a preview's mock screen as glass, once Sync has colored it. */
+    public interface Glazer {
+        void glaze(View screen, boolean dark);
+    }
+
+    /** Set by the glass look, where it is in the build. */
+    @Nullable
+    public static volatile Glazer glazer;
+
+    /** The preview rows that show Glass rather than Stock, and the mock screens in them. */
+    private static final Map<Object, Boolean> glassRows = new WeakHashMap<>();
+    private static final Map<View, Boolean> glassScreens = new WeakHashMap<>();
+
+    /** Makes a preview row show the Glass style's colors, whichever style is chosen. */
+    public static void forGlass(@Nullable Object preference) {
+        if (preference != null) glassRows.put(preference, true);
+    }
+
+    /**
+     * Asked as a mock screen begins to color itself: Glass's colors for one in a Glass preview,
+     * and Stock's for Theme management's own, so neither shows the other's while either style is
+     * chosen.
+     */
+    public static void begin(View screen) {
+        ThemeColours.previewing = glassScreens.containsKey(screen)
+                ? ThemeColours.GLASS_PREVIEW : ThemeColours.STOCK_PREVIEW;
+    }
+
+    /**
+     * Readies a Glass preview row: only the mock screens are kept, since the buttons beneath
+     * them choose Sync's own theme and its panes, and each screen is drawn again in Glass.
+     */
+    private static void showGlass(View row) {
+        try {
+            if (!(row instanceof ViewGroup)) return;
+            ViewGroup group = (ViewGroup) row;
+            for (int at = 1; at < group.getChildCount(); at++) {
+                group.getChildAt(at).setVisibility(View.GONE);
+            }
+            List<View> found = new ArrayList<>();
+            mockScreens(group, found);
+            for (View screen : found) {
+                glassScreens.put(screen, true);
+                screen.getClass().getMethod("b").invoke(screen);
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "theme: could not ready the Glass preview: " + ex);
+        }
+    }
+
+    /** Draws every Glass preview again, after something they show has changed. */
+    public static void redrawGlass() {
+        for (View screen : new ArrayList<>(glassScreens.keySet())) {
+            try {
+                if (screen != null) screen.getClass().getMethod("b").invoke(screen);
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "theme: could not redraw the Glass preview: " + ex);
+            }
+        }
+    }
+
+    private static void mockScreens(ViewGroup group, List<View> found) {
+        for (int at = 0; at < group.getChildCount(); at++) {
+            View child = group.getChildAt(at);
+            if (child.getClass().getName().endsWith("SingleThemePreferencePreview")) {
+                found.add(child);
+            } else if (child instanceof ViewGroup) {
+                mockScreens((ViewGroup) child, found);
+            }
         }
     }
 

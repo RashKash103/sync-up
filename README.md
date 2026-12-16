@@ -906,15 +906,26 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     floating one.
 
   Every row takes effect as it is chosen, without restarting the app.
-- <a name="glass-look"></a>**Glass look** — Adds a *Glass look* category under
-  *Settings > General*, off until turned on, and a page of choices behind *Customize the glass
-  look*. Turned on, Sync is drawn in glass:
+- <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
+  until *Glass* is chosen under *Settings > Style*, which takes the place of Theme management on
+  the root of the settings. The Style page leads to each style's own settings: *Stock* to Sync's
+  own Theme management, unchanged, and *Glass* to a page of its own. In the Glass style, Sync is
+  drawn in glass:
   - **The feed, the inbox, and a post** are laid over a soft wash of the theme's color, and each
-    post, message, and comment is a pane of glass of its own, with a fine bright edge. Every one
-    of Sync's six view types takes it. The pictures and icons inside a post are cut to rounded
-    corners to match.
+    post and message is a pane of glass of its own, with a fine bright edge. Every one of Sync's
+    six view types takes it. The pictures and icons inside a post are cut to rounded corners to
+    match.
+  - **Comments** are one pane of glass per thread: a top-level comment, its replies, and its
+    *View more* rows share a pane, with a fine etched line between comments that starts at each
+    reply's indent, and a gap only between threads. *Comment panes* on the glass page offers one
+    pane per comment instead. The lines down a reply's indent are etched into the glass too, and
+    where Sync's *Show colorful comment indents* is on, each is a groove in its depth's color
+    with a soft glow of that color beside it.
   - **The header** loses its band of color, its buttons sit in round glass bubbles, and its
-    chips, and the vote and comment chips under a post, are glass pills. The strip under the
+    chips, and the vote and comment chips under a post, are glass pills. A post's flair is a
+    glass pill in its own color, with an edge of that color. Pulling to refresh shows its spinner
+    on a disc of glass, with a faint groove the arc runs in, and the viewer's spinners are a bright
+    arc over a faint glass track. The strip under the
     status bar turns to glass as the header scrolls away.
   - **Settings** gather each category into a rounded glass card.
   - **Writing** a comment, a reply, an edit, or a message happens on a pane of glass over the
@@ -927,7 +938,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     buttons over a video and the album's own buttons are round bubbles, and the album's grid is
     rounded tiles. *Viewer panes* makes the panes solid, glass, nearly clear, or takes them away
     and keeps only the buttons; the details sheet goes back to glass as it is pulled open, so
-    what is in it can be read over the picture.
+    what is in it can be read over the picture. The scrub bar is etched into the glass, a faint
+    groove for what is yet to play, a brighter band for what has loaded, and a bright fill for what
+    has played, under a knob that is a bead of glass; it stays inside the pane's rounded corners, each icon sits at about half its bubble, and what a video gesture says (seeking,
+    volume, and pausing) appears on a small frosted pane rather than a black box.
   - **Icons that change morph** rather than being swapped: the viewer's button for its details
     is a chevron that turns into an X as the details open, play and pause fold into each other,
     and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*
@@ -950,8 +964,20 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   *Vivid*) and color, how posts arrive, how fast, how
   far a press sinks, and the ripples. The wash's color is one of Sync's own color rows, with the
   eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
-  and later. Every choice takes effect as it is made. Dark mode and the colors chosen in Theme
-  management are followed.
+  and later. Every choice takes effect as it is made, and dark mode is followed.
+
+  Glass has colors of its own, on a *Glass colors* page reached from the glass page, beneath a
+  preview drawn as glass, set separately for light and dark mode: the highlight, the text, the
+  secondary text, the title of a post already read, the background, posts and comments, chips and their icons, the bars, the
+  selected item, and links. The wash's strength and color are there too, under the preview,
+  which redraws as any of them changes. The glass is tinted with the wallpaper's accent on
+  *Auto*: the palest shade in light mode, and a mid shade in dark mode, so posts and comments stay
+  dim behind light text. A color chosen for posts and comments tints it instead, keeping the
+  opacity chosen for it. The floating button takes the bottom bar's color, with its icon in the
+  text color. On *Auto* each comes from the wallpaper, through the colors Android
+  works out from it from Android 12 on, and below that it is Sync's own. They are Sync's own
+  color rows, and they travel in a backup. Stock's colors, set in Theme management, are not
+  touched, so switching back to Stock gives Sync's own theme exactly as it was.
 - <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
   which is what you start with, the phone's own System font, Roboto, Google Sans, Inter, Geist,
   Figtree, Manrope, or Plus Jakarta Sans. The list says which languages each covers fully.

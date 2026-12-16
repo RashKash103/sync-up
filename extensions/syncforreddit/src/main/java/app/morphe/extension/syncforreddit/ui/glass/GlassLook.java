@@ -3,7 +3,9 @@ package app.morphe.extension.syncforreddit.ui.glass;
 import android.app.Activity;
 import android.app.Application;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Outline;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -83,6 +85,13 @@ public final class GlassLook {
             "menu_posts", "menu_explore", "menu_messages", "menu_actions", "menu_settings",
     };
     private static final String THREAD = "fragment_comments_recycler_view";
+
+    /** The pull-to-refresh layouts, whose spinner circle is drawn as glass. */
+    private static final String[] REFRESHING = {
+            "swipeRefresh", "fragment_comments_swipe_refresh_layout", "fragment_messages_str"};
+
+    /** The shadow each spinner circle had, given back where the look is off. */
+    private static final Map<View, Float> lifted = new WeakHashMap<>();
     private static final String[] BUBBLES = {
             "menu_search", "menu_sort", "menu_more", "menu_comments_more",
     };
@@ -159,7 +168,7 @@ public final class GlassLook {
         }
     };
 
-    private static final float EDGE_DP = 1;
+    static final float EDGE_DP = 1;
 
     /** Every screen being watched, so none is watched twice. */
     private static final Set<Activity> watched = Collections.newSetFromMap(new WeakHashMap<>());
@@ -265,6 +274,11 @@ public final class GlassLook {
     /** The generation of the settings everything on the screen was last dressed for. */
     private static int dressedFor = -1;
 
+    /** The glass's hue in a mode, opaque. */
+    static int tintColor(boolean dark) {
+        return Palette.tint(dark);
+    }
+
     /** The glass's fill in a mode. */
     static int fillColor(boolean dark) {
         return Palette.fill(dark);
@@ -320,6 +334,8 @@ public final class GlassLook {
             else giveBack(washed);
         }
         for (String name : CLEAR) {
+            // The comments list wears the thread panes instead, where they are chosen.
+            if (comments && GlassConfig.threadPanes && THREAD.equals(name)) continue;
             for (View view : all(root, name)) {
                 if (on) wear(view, (Drawable) null); else giveBack(view);
             }
@@ -369,11 +385,44 @@ public final class GlassLook {
                 if (feeds) card(row, palette, density, false); else uncard(row);
             }
         }
+        // Pull to refresh: androidx's spinner circle, a disc of glass rather than a solid one.
+        for (String name : REFRESHING) {
+            for (View layout : all(root, name)) {
+                if (!(layout instanceof ViewGroup)) continue;
+                ViewGroup parts = (ViewGroup) layout;
+                for (int at = 0; at < parts.getChildCount(); at++) {
+                    View circle = parts.getChildAt(at);
+                    if (!(circle instanceof android.widget.ImageView)) continue;
+                    if (on) {
+                        Palette inUse = palette;
+                        if (wear(circle, () -> inUse.spinnerDisc(density))) {
+                            if (!lifted.containsKey(circle)) lifted.put(circle, circle.getElevation());
+                            circle.setElevation(0);
+                        }
+                    } else {
+                        giveBack(circle);
+                        Float was = lifted.remove(circle);
+                        if (was != null) circle.setElevation(was);
+                    }
+                }
+            }
+        }
         for (View thread : all(root, THREAD)) {
             if (!(thread instanceof ViewGroup)) continue;
             ViewGroup rows = (ViewGroup) thread;
+            // One pane per thread is drawn behind the whole list, and the comments go clear.
+            boolean threads = comments && GlassConfig.threadPanes;
+            if (threads) {
+                Palette inUse = palette;
+                wear(thread, () -> new ThreadPanes(rows, inUse, density));
+                ThreadPanes.follow(rows);
+            }
             for (int at = 0; at < rows.getChildCount(); at++) {
                 View row = rows.getChildAt(at);
+                if (threads && ThreadPanes.isComment(row)) {
+                    inThread(rows, row, palette, density);
+                    continue;
+                }
                 // A spacer Sync puts between the post and the comments is a row of its own,
                 // holding nothing to read. Carded, it drew a thin pane under the post.
                 if (isSpacer(row, density)) {
@@ -811,6 +860,128 @@ public final class GlassLook {
         }
     }
 
+    /**
+     * The fill Sync paints behind a comment as it draws it, in its card color. On glass the
+     * comment is drawn on a pane, so the fill is clear and the pane shows through.
+     */
+    public static int commentFill() {
+        int sync = gb.i.f();
+        return on() && GlassConfig.comments ? sync & 0x00FFFFFF : sync;
+    }
+
+    /** The same for the bands Sync shades a reply's indent with. */
+    public static int commentBand(int sync) {
+        return on() && GlassConfig.comments ? sync & 0x00FFFFFF : sync;
+    }
+
+    private static final android.graphics.Paint ETCH = new android.graphics.Paint();
+    private static final android.graphics.Paint GLOW =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    /**
+     * One of the lines Sync draws down a reply's indent, a flat bar in its own color. On glass it
+     * is etched instead: a fine groove in the line's color with a light hairline beside it, and
+     * the color glowing softly into the glass to its right.
+     */
+    public static void indentLine(android.graphics.Canvas canvas, float left, float top,
+                                  float right, float bottom, android.graphics.Paint paint) {
+        if (!on() || !GlassConfig.comments) {
+            canvas.drawRect(left, top, right, bottom, paint);
+            return;
+        }
+        float density = android.content.res.Resources.getSystem().getDisplayMetrics().density;
+        boolean dark = t7.s.e();
+        int color = paint.getColor();
+        int rgb = color & 0x00FFFFFF;
+        int alpha = color >>> 24;
+        float hair = Math.max(1f, density * 0.75f);
+        float glow = 8 * density;
+        GLOW.setShader(new android.graphics.LinearGradient(left + hair, 0, left + hair + glow, 0,
+                rgb | ((alpha * (dark ? 0x66 : 0x59) / 0xFF) << 24), rgb,
+                android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawRect(left + hair, top, left + hair + glow, bottom, GLOW);
+        ETCH.setColor(rgb | (Math.min(0xFF, alpha * 3 / 2) << 24));
+        canvas.drawRect(left, top, left + hair, bottom, ETCH);
+        ETCH.setColor(dark ? 0x1AFFFFFF : 0xB3FFFFFF);
+        canvas.drawRect(left + hair, top, left + hair * 2, bottom, ETCH);
+    }
+
+    /** The color each flair was last handed, since Sync reuses the register it arrives in. */
+    private static final Map<View, String> flairColors = new WeakHashMap<>();
+
+    /** The pill each flair was given, so it is never read back as Sync's color. */
+    private static final Map<View, Drawable> flairPills = new WeakHashMap<>();
+
+    /**
+     * The color Sync painted a flair's box in, where it was not handed through the method that
+     * notes it: its color at part strength, or Sync's flair gray, which means it has none. Reading
+     * a box's color needs Android 7, so below that the flair is a plain glass chip.
+     */
+    private static int paintedColor(View flair) {
+        if (android.os.Build.VERSION.SDK_INT < 24) return 0;
+        Drawable box = flair.getBackground();
+        if (!(box instanceof GradientDrawable) || box == flairPills.get(flair)) return 0;
+        ColorStateList painted = ((GradientDrawable) box).getColor();
+        if (painted == null) return 0;
+        int color = painted.getDefaultColor();
+        try {
+            if (color == gb.i.h()) return 0;
+        } catch (Throwable ignored) {
+            // Sync's gray could not be asked, so the color is taken as it is.
+        }
+        return color | 0xFF000000;
+    }
+
+    /** Notes the color a flair is about to be given. */
+    public static void flairColor(View flair, String color) {
+        flairColors.put(flair, color == null ? "" : color);
+    }
+
+    /**
+     * A post's flair as a pill of glass, once Sync has colored it: its own color kept, at part
+     * strength with a sheen from the top, and a fine edge in the same color, or a plain glass
+     * chip where it has no color. Sync's text color is kept, which it works out to read on the
+     * color.
+     */
+    public static void flair(View flair) {
+        try {
+            if (!on() || !GlassConfig.feed) return;
+            boolean dark = t7.s.e();
+            float density = flair.getResources().getDisplayMetrics().density;
+            String named = flairColors.get(flair);
+            int color = 0;
+            if (named != null && !named.isEmpty() && !"user_flair".equalsIgnoreCase(named)) {
+                try {
+                    color = Color.parseColor(named);
+                } catch (IllegalArgumentException notAColor) {
+                    color = 0;
+                }
+            } else if (named == null) {
+                color = paintedColor(flair);
+            }
+            GradientDrawable pill;
+            if (color != 0) {
+                int rgb = color & 0x00FFFFFF;
+                int lighter = app.morphe.extension.syncforreddit.ui.theme.ThemeColours
+                        .towardsWhite(color, 0.3f) & 0x00FFFFFF;
+                pill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {
+                        lighter | (dark ? 0x80000000 : 0x73000000),
+                        rgb | (dark ? 0x59000000 : 0x4D000000)});
+                pill.setStroke(Math.max(1, Math.round(density)), rgb | 0x99000000);
+            } else {
+                pill = new GradientDrawable();
+                pill.setColor(Palette.fill(dark));
+                int edge = Palette.edge(dark);
+                if ((edge >>> 24) != 0) pill.setStroke(Math.max(1, Math.round(density)), edge);
+            }
+            pill.setCornerRadius(999 * density);
+            flair.setBackground(pill);
+            flairPills.put(flair, pill);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "glass: could not dress a flair: " + ex);
+        }
+    }
+
     private static void dressChip(View view, boolean chosen) {
         try {
             if (!on() || !GlassConfig.header
@@ -981,6 +1152,34 @@ public final class GlassLook {
         }
     }
 
+    /**
+     * A comment drawn on its thread's pane: clear, with a press ripple, inset from the sides, and
+     * set apart from the one above only where it begins a thread.
+     */
+    private static void inThread(ViewGroup list, View row, Palette palette, float density) {
+        if (row.getElevation() != 0) row.setElevation(0);
+        ViewGroup.LayoutParams params = row.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams around = (ViewGroup.MarginLayoutParams) params;
+            int side = Math.round(GlassConfig.sideDp * density);
+            int gap = ThreadPanes.beginsAThread(list, row)
+                    ? Math.round(GlassConfig.gapDp * 2 * density) : 0;
+            if (around.leftMargin != side || around.rightMargin != side
+                    || around.topMargin != gap || around.bottomMargin != 0) {
+                if (!margins.containsKey(row)) {
+                    margins.put(row, new int[] {around.leftMargin, around.topMargin,
+                            around.rightMargin, around.bottomMargin});
+                }
+                around.setMargins(side, gap, side, 0);
+                row.setLayoutParams(around);
+            }
+        }
+        if (wear(row, () -> palette.pressRipple())) {
+            if (row.getClipToOutline()) row.setClipToOutline(false);
+            Frost.behind(row, false);
+        }
+    }
+
     private static void uncard(View row) {
         View inner = row.findViewById(id(POST_CARD));
         // In Slides the card is a view called root inside the row, painted in Sync's card color,
@@ -1083,7 +1282,7 @@ public final class GlassLook {
     }
 
     /** The look's colors, worked out from what Sync painted the screen and from its accent. */
-    private static final class Palette {
+    static final class Palette {
         final int background;
         final boolean dark;
         final int accent;
@@ -1136,12 +1335,26 @@ public final class GlassLook {
         }
 
         static int fill(boolean dark) {
-            return dark ? GlassConfig.darkFill : GlassConfig.lightFill;
+            int fill = dark ? GlassConfig.darkFill : GlassConfig.lightFill;
+            // The glass keeps the opacity chosen for it and takes its hue from the palette.
+            return (fill & 0xFF000000) | (tint(dark) & 0x00FFFFFF);
+        }
+
+        /** The glass's hue: the color chosen for posts and comments, or the wallpaper's. */
+        static int tint(boolean dark) {
+            try {
+                return app.morphe.extension.syncforreddit.ui.theme.ThemeColours.glassTint(dark);
+            } catch (Throwable ex) {
+                return 0xFFFFFFFF;
+            }
         }
 
         static int edge(boolean dark) {
             if (!GlassConfig.edge) return Color.TRANSPARENT;
-            return dark ? 0x24FFFFFF : 0xCCFFFFFF;
+            // A little lighter than the glass, so the edge still reads as light catching it.
+            int light = app.morphe.extension.syncforreddit.ui.theme.ThemeColours
+                    .towardsWhite(tint(dark), 0.6f) & 0x00FFFFFF;
+            return light | (dark ? 0x24000000 : 0xCC000000);
         }
 
         /** One row of a card of settings, rounded at the top, the foot, both, or neither. */
@@ -1164,6 +1377,56 @@ public final class GlassLook {
             mask.setColor(Color.WHITE);
             return new android.graphics.drawable.RippleDrawable(
                     ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x1F000000), pane, mask);
+        }
+
+        /**
+         * The disc behind the pull-to-refresh spinner: the glass's own tint, nearly opaque so the
+         * arc reads over whatever it is pulled across, and the light edge. No shadow.
+         */
+        Drawable spinnerDisc(float density) {
+            int base = dark ? background : tint(false);
+            int fill = (base & 0x00FFFFFF) | 0xCC000000;
+            int rim = edge();
+            boolean darkMode = dark;
+            return new Drawable() {
+                private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+                @Override
+                public void draw(Canvas canvas) {
+                    android.graphics.Rect bounds = getBounds();
+                    float cx = bounds.exactCenterX();
+                    float cy = bounds.exactCenterY();
+                    float radius = Math.min(bounds.width(), bounds.height()) / 2f;
+                    float hair = Math.max(1f, EDGE_DP * density);
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(fill);
+                    canvas.drawCircle(cx, cy, radius - hair, paint);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(hair);
+                    // A fine dark line outside the light edge, so the disc reads on a light wash.
+                    paint.setColor(darkMode ? 0x33000000 : 0x1F000000);
+                    canvas.drawCircle(cx, cy, radius - hair / 2f, paint);
+                    if ((rim >>> 24) != 0) {
+                        paint.setColor(rim);
+                        canvas.drawCircle(cx, cy, radius - hair * 1.5f, paint);
+                    }
+                    // The groove the arc runs in: androidx draws it at 8.75dp, 2.5dp wide.
+                    paint.setStrokeWidth(2.5f * density);
+                    paint.setColor(darkMode ? 0x24FFFFFF : 0x17000000);
+                    canvas.drawCircle(cx, cy, 8.75f * density, paint);
+                }
+
+                @Override public void setAlpha(int alpha) {}
+                @Override public void setColorFilter(android.graphics.ColorFilter filter) {}
+                @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+            };
+        }
+
+        /** A press ripple and nothing else, for a row drawn on a pane behind it. */
+        Drawable pressRipple() {
+            return new android.graphics.drawable.RippleDrawable(
+                    ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x1F000000), null,
+                    new android.graphics.drawable.ColorDrawable(Color.WHITE));
         }
 
         Drawable smallPane(float density) {

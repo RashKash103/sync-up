@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.preference.Preference;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.theme.PanePreview;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 import app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen;
 
@@ -112,6 +113,8 @@ final class GlassWash {
                 value.setText(says(amount));
                 row.D0(says(amount));
                 SyncUpSettings.store().edit().putInt(KEY, amount).apply();
+                GlassConfig.read();
+                PanePreview.redrawGlass();
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -125,6 +128,8 @@ final class GlassWash {
                 .setNegativeButton("Cancel", (dialog, which) -> {
                     SyncUpSettings.store().edit().putInt(KEY, was).apply();
                     row.D0(says(was));
+                    GlassConfig.read();
+                    PanePreview.redrawGlass();
                 }));
     }
 

@@ -2,6 +2,8 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.glass
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -10,6 +12,7 @@ import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.answerTheScreenLookupWith
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.theme.themeColoursSettingsPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.settingsSearchPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.swipe.applicationStartsFingerprint
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.theme.themeColoursPatch
@@ -63,6 +66,35 @@ private val fabIsColoredFingerprint = Fingerprint(
     },
 )
 
+/**
+ * Where Sync draws a comment's background and the bands of its indent: the method of the
+ * comment row's indentation helper that is handed the canvas.
+ */
+private val commentIsDrawnFingerprint = Fingerprint(
+    definingClass = "Lcom/laurencedawson/reddit_sync/ui/views/comments/a;",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    returnType = "V",
+)
+
+/** Where a post's flair is given its color: `PostFlairTextView.M(String)`, named in its layouts. */
+private val flairIsColoredFingerprint = Fingerprint(
+    definingClass = "Lcom/laurencedawson/reddit_sync/ui/views/text/spannable/children/image_components/flair/PostFlairTextView;",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    strings = listOf("user_flair"),
+)
+
+/**
+ * Where a flair is given its box afresh, Sync's grey with its corners, which its base view asks
+ * for on its own and so may come after the color.
+ */
+private val flairIsBoxedFingerprint = Fingerprint(
+    definingClass = "Lcom/laurencedawson/reddit_sync/ui/views/text/spannable/children/image_components/flair/PostFlairTextView;",
+    name = "I",
+    parameters = listOf(),
+    returnType = "V",
+)
+
 /** Where Sync colors a chip as the one chosen, in its callout colors. */
 private val chosenChipIsColoredFingerprint = Fingerprint(
     definingClass = CONTENT_CHIP,
@@ -96,13 +128,23 @@ private const val WASH_KEY = "sync_up_theme_glass_wash"
 private const val COLOUR_ROW =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.monet.MonetDarkColorOverridePreference"
 
-private const val MAIN_TITLE = "Glass look"
-private const val MAIN_SUMMARY = "Lays the feed, posts, comments, and settings over a soft wash " +
-    "of the theme's color as panes of glass, and gives the viewer and the album dark glass " +
-    "controls"
 
 /** The page's id, which no screen of Sync's own uses, and which the extension answers to. */
 private const val SCREEN_ID = "8600"
+
+/** The Style page, which leads to each style's own settings. */
+private const val STYLE_KEY = "sync_up_style"
+private const val STYLE_SCREEN_ID = "8601"
+private const val STYLE_REFERENCE = "SYNC_UP_STYLE"
+private const val STYLE_XML = "cat_sync_up_style"
+private const val STYLE_TITLE = "Style"
+
+/** Glass's own colors, on a page of their own beneath Sync's preview. */
+private const val COLORS_SCREEN_ID = "8602"
+private const val COLORS_REFERENCE = "SYNC_UP_GLASS_COLORS"
+private const val COLORS_XML = "cat_sync_up_glass_colors"
+private const val COLORS_TITLE = "Glass colors"
+private const val PREVIEW_ROW = "com.laurencedawson.reddit_sync.ui.preferences.custom.ThemePreviewPreference"
 private const val SCREEN_REFERENCE = "SYNC_UP_GLASS"
 private const val SCREEN_XML = "cat_sync_up_glass"
 private const val SCREEN = "Lapp/morphe/extension/syncforreddit/ui/glass/GlassScreen;"
@@ -129,11 +171,34 @@ private class Choice(key: String, title: String, val choices: List<Pair<String, 
 /** A row opening a choice of its own when tapped, wired up as the page loads. */
 private class Tap(key: String, title: String) : Row(key, title)
 
+/**
+ * The Glass style's own colors, one row per part of the theme: on Auto each is drawn from the
+ * wallpaper, and Stock's colors are left as they are. The names are `ThemeColours.ROLES`'s.
+ */
+private fun glassColors(dark: Boolean): List<Row> = listOf(
+    "highlight" to "Highlight",
+    "text" to "Text",
+    "secondary_text" to "Secondary text",
+    "read" to "Read posts",
+    "background" to "Background",
+    "cards" to "Posts and comments",
+    "chips" to "Chips",
+    "chip_icons" to "Chip and button icons",
+    "bars" to "Bottom bar and rail",
+    "selected" to "Selected",
+    "links" to "Links",
+).map { (part, title) ->
+    ColorRow("sync_up_theme_glass_${if (dark) "dark" else "light"}_$part", title)
+}
+
 /** Every choice, matching what `GlassConfig` reads. */
 private val PAGE = listOf(
     "What is glass" to listOf(
         Switch("${KEY}_feed", "Posts", "Each post in a feed as a pane of its own", true),
-        Switch("${KEY}_comments", "Comments", "Each comment in a thread as a pane", true),
+        Switch("${KEY}_comments", "Comments", "Comments on panes of glass", true),
+        Choice("${KEY}_comment_panes", "Comment panes", listOf(
+            "thread" to "One per thread, with etched lines", "comment" to "One per comment"),
+            "thread"),
         Switch("${KEY}_header", "Header buttons and chips",
             "The buttons and chips at the top of a feed, and the chips under a post", true),
         Switch("${KEY}_settings", "Settings", "Each category of a settings page as a card", true),
@@ -165,10 +230,6 @@ private val PAGE = listOf(
         Switch("${KEY}_frosted", "Frosted posts",
             "Blurs what is behind each post. Android 17 QPR2 and later", false),
     ),
-    "Wash" to listOf(
-        Tap("${KEY}_wash_amount", "Strength"),
-        ColorRow(WASH_KEY, "Color"),
-    ),
     "Motion" to listOf(
         Switch("${KEY}_motion", "Motion", "Turn all of the movement below on or off", true),
         Switch("${KEY}_arrive", "Posts arriving",
@@ -193,18 +254,30 @@ private val PAGE = listOf(
 private val glassLookSettingsPatch = resourcePatch(
     description = "Adds the glass look's switch to General, and its page of choices.",
 ) {
-    dependsOn(settingsSearchPatch)
+    // After the theme's rows, so that the Style page can take over Theme management's place
+    // on the Sync Up screen rather than sit beside it.
+    dependsOn(settingsSearchPatch, themeColoursSettingsPatch)
 
     execute {
+        GatheredSettings.withoutPage("Theme management")
         GatheredSettings.page(
-            MAIN_TITLE,
-            "Turn on the glass look, and shape it",
+            STYLE_TITLE,
+            "Sync's own look or glass, and each one's settings",
             ICON,
-            reference = SCREEN_REFERENCE,
-            files = listOf("res/xml/$SCREEN_XML.xml"),
+            reference = STYLE_REFERENCE,
+            // Theme management's file is named so that its rows are led to through Stock, never
+            // copied onto the Sync Up screen.
+            files = listOf(
+                "res/xml/$STYLE_XML.xml",
+                "res/xml/$SCREEN_XML.xml",
+                "res/xml/cat_monet_advanced.xml",
+                "res/xml/$COLORS_XML.xml",
+            ),
         )
-        GatheredSettings.notGathered(MAIN_KEY)
-        GatheredSettings.searchOn(SCREEN_XML, MAIN_TITLE, ICON, reference = SCREEN_REFERENCE)
+        GatheredSettings.notGathered(MAIN_KEY, STYLE_KEY)
+        GatheredSettings.searchOn(STYLE_XML, STYLE_TITLE, ICON, reference = STYLE_REFERENCE)
+        GatheredSettings.searchOn(SCREEN_XML, "Glass", ICON, reference = SCREEN_REFERENCE)
+        GatheredSettings.searchOn(COLORS_XML, COLORS_TITLE, ICON, reference = COLORS_REFERENCE)
 
         document("res/values/integers.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
@@ -212,6 +285,14 @@ private val glassLookSettingsPatch = resourcePatch(
             id.setAttribute("name", SCREEN_REFERENCE)
             id.appendChild(document.createTextNode(SCREEN_ID))
             resources.appendChild(id)
+            val colors = document.createElement("integer")
+            colors.setAttribute("name", COLORS_REFERENCE)
+            colors.appendChild(document.createTextNode(COLORS_SCREEN_ID))
+            resources.appendChild(colors)
+            val style = document.createElement("integer")
+            style.setAttribute("name", STYLE_REFERENCE)
+            style.appendChild(document.createTextNode(STYLE_SCREEN_ID))
+            resources.appendChild(style)
         }
 
         document("res/values/arrays.xml").use { document ->
@@ -226,6 +307,8 @@ private val glassLookSettingsPatch = resourcePatch(
                 }
                 resources.appendChild(array)
             }
+            array("${STYLE_KEY}_entries", listOf("Stock", "Glass"))
+            array("${STYLE_KEY}_values", listOf("stock", "glass"))
             PAGE.flatMap { it.second }.filterIsInstance<Choice>().forEach {
                 array("${it.key}_entries", it.choices.map { choice -> choice.second })
                 array("${it.key}_values", it.choices.map { choice -> choice.first })
@@ -238,7 +321,7 @@ private val glassLookSettingsPatch = resourcePatch(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
                 "<PreferenceScreen xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
                 "    xmlns:app=\"http://schemas.android.com/apk/res-auto\">\n" +
-                "    <$HEADER app:title=\"$MAIN_TITLE\" />\n" +
+                "    <$HEADER app:title=\"Glass\" />\n" +
                 "</PreferenceScreen>\n",
         )
         // Sync's own highlight row, whose attributes a color row of ours copies so that it is
@@ -283,12 +366,23 @@ private val glassLookSettingsPatch = resourcePatch(
                 }
                 element.setAttribute("android:key", row.key)
                 element.setAttribute("android:title", row.title)
-                if (row.key != MAIN_KEY) {
-                    element.setAttribute("android:dependency", MAIN_KEY)
-                }
                 appendChild(element)
             }
-            screen.add(Switch(MAIN_KEY, MAIN_TITLE, MAIN_SUMMARY, false))
+            // The row leading to Glass's colors, first on the page.
+            val leading = document.createElement("PreferenceCategory")
+            document.createElement(CATEGORY_HEADER).let { header ->
+                header.setAttribute("app:categoryTitle", "Colors")
+                leading.appendChild(header)
+            }
+            document.createElement(ROOT_ROW).let { row ->
+                row.setAttribute("android:title", COLORS_TITLE)
+                row.setAttribute("android:summary",
+                    "A preview, the wash, and the text, highlight, background, glass, and bar colors")
+                row.setAttribute("app:custom_icon", "@drawable/$ICON")
+                row.setAttribute("app:preference_ref", "@integer/$COLORS_REFERENCE")
+                leading.appendChild(row)
+            }
+            screen.appendChild(leading)
             PAGE.forEach { (heading, rows) ->
                 val category = document.createElement("PreferenceCategory")
                 document.createElement(CATEGORY_HEADER).let { header ->
@@ -300,34 +394,105 @@ private val glassLookSettingsPatch = resourcePatch(
             }
         }
 
-        document("res/xml/cat_general.xml").use { document ->
-            val headers = document.getElementsByTagName(CATEGORY_HEADER)
-            val gestures = (0 until headers.length).map { headers.item(it) as Element }
-                .firstOrNull { it.getAttribute("app:categoryTitle") == "Gestures" }
-                ?.parentNode as? Element
-                ?: throw PatchException("No Gestures category to put the glass look's rows after")
-            val category = document.createElement("PreferenceCategory")
-            document.createElement(CATEGORY_HEADER).let { header ->
-                header.setAttribute("app:categoryTitle", MAIN_TITLE)
-                category.appendChild(header)
-            }
-            document.createElement(CHECK_BOX).let { row ->
-                row.setAttribute("android:key", MAIN_KEY)
-                row.setAttribute("android:title", MAIN_TITLE)
-                row.setAttribute("android:summary", MAIN_SUMMARY)
-                row.setAttribute("android:defaultValue", "false")
-                category.appendChild(row)
-            }
-            document.createElement(ROOT_ROW).let { row ->
-                row.setAttribute("android:title", "Customize the glass look")
-                row.setAttribute("android:summary",
-                    "Which parts are glass, corners, opacity, the wash, and motion")
-                row.setAttribute("app:custom_icon", "@drawable/$ICON")
-                row.setAttribute("app:preference_ref", "@integer/$SCREEN_REFERENCE")
-                category.appendChild(row)
-            }
-            gestures.parentNode.insertBefore(category, gestures.nextSibling)
+        // Sync's Theme management row on the root becomes the Style row, in the same place
+        // and with the same icon: Theme management is Stock's settings now, reached from it.
+        val stockIcon = document("res/xml/cat_root.xml").use { document ->
+            val rows = document.getElementsByTagName(ROOT_ROW)
+            val theme = (0 until rows.length).map { rows.item(it) as Element }
+                .firstOrNull { it.getAttribute("app:preference_ref") == "@integer/MONET_ADVANCED" }
+                ?: throw PatchException("The root has no Theme management row to make the Style row")
+            theme.setAttribute("android:title", STYLE_TITLE)
+            theme.setAttribute("android:summary", "Sync's own look or glass, and each one's colors")
+            val icon = theme.getAttribute("app:custom_icon")
+            theme.setAttribute("app:preference_ref", "@integer/$STYLE_REFERENCE")
+            icon
         }
+        // Glass's colors: Sync's own preview, which the extension draws as glass in Glass's
+        // colors, then a color row per part for each mode.
+        get("res/xml/$COLORS_XML.xml").writeText(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                "<PreferenceScreen xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "    xmlns:app=\"http://schemas.android.com/apk/res-auto\">\n" +
+                "    <$HEADER app:title=\"$COLORS_TITLE\" />\n" +
+                "    <$PREVIEW_ROW />\n" +
+                "</PreferenceScreen>\n",
+        )
+        document("res/xml/$COLORS_XML.xml").use { document ->
+            val screen = document.getElementsByTagName("PreferenceScreen").item(0) as Element
+            // The wash first, straight under the preview, which redraws as it changes.
+            val wash = document.createElement("PreferenceCategory")
+            document.createElement(CATEGORY_HEADER).let { header ->
+                header.setAttribute("app:categoryTitle", "Wash")
+                wash.appendChild(header)
+            }
+            document.createElement(ROW).let { row ->
+                row.setAttribute("android:key", "${KEY}_wash_amount")
+                row.setAttribute("android:title", "Strength")
+                row.setAttribute("android:summary", " ")
+                wash.appendChild(row)
+            }
+            document.createElement(COLOUR_ROW).apply {
+                model.forEach { (name, value) -> setAttribute(name, value) }
+                listOf("app:title", "android:title").filter { hasAttribute(it) }
+                    .ifEmpty { listOf("android:title") }
+                    .forEach { setAttribute(it, "Color") }
+                listOf("app:icon", "android:icon").filter { hasAttribute(it) }
+                    .ifEmpty { listOf("app:icon") }
+                    .forEach { setAttribute(it, "@drawable/$ICON") }
+                setAttribute("android:key", WASH_KEY)
+                wash.appendChild(this)
+            }
+            screen.appendChild(wash)
+            listOf("Light mode" to false, "Dark mode" to true).forEach { (heading, dark) ->
+                val category = document.createElement("PreferenceCategory")
+                document.createElement(CATEGORY_HEADER).let { header ->
+                    header.setAttribute("app:categoryTitle", heading)
+                    category.appendChild(header)
+                }
+                glassColors(dark).forEach { row ->
+                    document.createElement(COLOUR_ROW).apply {
+                        model.forEach { (name, value) -> setAttribute(name, value) }
+                        listOf("app:title", "android:title").filter { hasAttribute(it) }
+                            .ifEmpty { listOf("android:title") }
+                            .forEach { setAttribute(it, row.title) }
+                        listOf("app:icon", "android:icon").filter { hasAttribute(it) }
+                            .ifEmpty { listOf("app:icon") }
+                            .forEach { setAttribute(it, "@drawable/$ICON") }
+                        setAttribute("android:key", row.key)
+                        category.appendChild(this)
+                    }
+                }
+                screen.appendChild(category)
+            }
+        }
+
+        // The Style page: the style chosen, and a row leading to each style's own settings.
+        // Stock's are Sync's own Theme management, which keeps every key it had, so a backup
+        // restores into it exactly as before.
+        get("res/xml/$STYLE_XML.xml").writeText(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                "<PreferenceScreen xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "    xmlns:app=\"http://schemas.android.com/apk/res-auto\">\n" +
+                "    <$HEADER app:title=\"$STYLE_TITLE\" />\n" +
+                "    <PreferenceCategory>\n" +
+                "        <$CATEGORY_HEADER app:categoryTitle=\"Style\" />\n" +
+                "        <$LIST android:key=\"$STYLE_KEY\" android:title=\"Style\"\n" +
+                "            android:summary=\"%s\"\n" +
+                "            android:entries=\"@array/${STYLE_KEY}_entries\"\n" +
+                "            android:entryValues=\"@array/${STYLE_KEY}_values\" />\n" +
+                "    </PreferenceCategory>\n" +
+                "    <PreferenceCategory>\n" +
+                "        <$CATEGORY_HEADER app:categoryTitle=\"Customize\" />\n" +
+                "        <$ROOT_ROW android:title=\"Stock\" app:custom_icon=\"$stockIcon\"\n" +
+                "            android:summary=\"Sync's own theme: its colors, Monet, and dark mode\"\n" +
+                "            app:preference_ref=\"@integer/MONET_ADVANCED\" />\n" +
+                "        <$ROOT_ROW android:title=\"Glass\" app:custom_icon=\"@drawable/$ICON\"\n" +
+                "            android:summary=\"Which parts are glass, its colors, corners, the wash, and motion\"\n" +
+                "            app:preference_ref=\"@integer/$SCREEN_REFERENCE\" />\n" +
+                "    </PreferenceCategory>\n" +
+                "</PreferenceScreen>\n",
+        )
+
     }
 }
 
@@ -366,6 +531,11 @@ val glassLookPatch = bytecodePatch(
             "$EXTENSION_CLASS_DESCRIPTOR->$CHIP_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$CHOSEN_CHIP_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->fab(Landroid/view/View;)V",
+            "$EXTENSION_CLASS_DESCRIPTOR->flairColor(Landroid/view/View;Ljava/lang/String;)V",
+            "$EXTENSION_CLASS_DESCRIPTOR->flair(Landroid/view/View;)V",
+            "$EXTENSION_CLASS_DESCRIPTOR->commentFill()I",
+            "$EXTENSION_CLASS_DESCRIPTOR->commentBand(I)I",
+            "$EXTENSION_CLASS_DESCRIPTOR->indentLine(Landroid/graphics/Canvas;FFFFLandroid/graphics/Paint;)V",
             "$EXTENSION_CLASS_DESCRIPTOR->$STATUS_METHOD",
             "$SHEETS->sheet(Ljava/lang/Object;Landroid/view/View;)V",
             "$SHEETS->dialog(Ljava/lang/Object;Landroid/view/View;)V",
@@ -406,6 +576,66 @@ val glassLookPatch = bytecodePatch(
         )
         chosenChipIsColoredFingerprint.method.callBeforeEachReturn(
             "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->$CHOSEN_CHIP_METHOD",
+        )
+
+        // A comment's own fill and indent bands, which Sync paints opaque as it draws the
+        // comment, so they would cover the glass. The fill's call is swapped for one of the same
+        // shape, and each band's color is answered where it lands.
+        commentIsDrawnFingerprint.method.apply {
+            val fills = implementation!!.instructions.withIndex().filter { (_, it) ->
+                it.opcode == Opcode.INVOKE_STATIC &&
+                    (it as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        .reference.toString() == "Lgb/i;->f()I"
+            }.map { it.index }
+            if (fills.isEmpty()) throw PatchException("A comment is not drawn in the card color")
+            fills.forEach {
+                replaceInstruction(it, "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->commentFill()I")
+            }
+            // The indent's lines are drawn in a loop that reads whether comments are colorful,
+            // and the same color helper is asked there for each line's color. Only the band
+            // before that loop is made clear; the lines are etched instead, below.
+            val colorful = implementation!!.instructions.indexOfFirst {
+                it.opcode == Opcode.IGET_BOOLEAN &&
+                    (it as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        .reference.toString().endsWith("->colorfulComments:Z")
+            }
+            if (colorful < 0) throw PatchException("A comment's indent lines are not where expected")
+            val line = (colorful until implementation!!.instructions.size).firstOrNull { at ->
+                val it = implementation!!.instructions[at]
+                it.opcode == Opcode.INVOKE_VIRTUAL_RANGE &&
+                    (it as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        .reference.toString() ==
+                        "Landroid/graphics/Canvas;->drawRect(FFFFLandroid/graphics/Paint;)V"
+            } ?: throw PatchException("A comment's indent line is not drawn as a rectangle")
+            val range = implementation!!.instructions[line] as
+                com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+            val first = range.startRegister
+            replaceInstruction(line, "invoke-static/range { v$first .. v${first + range.registerCount - 1} }, " +
+                "$EXTENSION_CLASS_DESCRIPTOR->indentLine(Landroid/graphics/Canvas;FFFFLandroid/graphics/Paint;)V")
+            val bands = implementation!!.instructions.withIndex().filter { (at, it) ->
+                at < colorful && it.opcode == Opcode.INVOKE_DIRECT &&
+                    (it as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        .reference.toString().endsWith(";->a(I)I")
+            }.map { it.index }.reversed()
+            bands.forEach { at ->
+                val result = implementation!!.instructions[at + 1] as? OneRegisterInstruction
+                    ?: throw PatchException("A comment's band color is not kept")
+                addInstructions(at + 2, """
+                    invoke-static { v${result.registerA} }, $EXTENSION_CLASS_DESCRIPTOR->commentBand(I)I
+                    move-result v${result.registerA}
+                """)
+            }
+        }
+
+        // A post's flair, as glass in its own color. The color arrives in a register Sync reuses,
+        // so it is noted at the top and the flair dressed at each return.
+        flairIsColoredFingerprint.method.apply {
+            callBeforeEachReturn("invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->flair(Landroid/view/View;)V")
+            addInstruction(0, "invoke-static { p0, p1 }, " +
+                "$EXTENSION_CLASS_DESCRIPTOR->flairColor(Landroid/view/View;Ljava/lang/String;)V")
+        }
+        flairIsBoxedFingerprint.method.callBeforeEachReturn(
+            "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->flair(Landroid/view/View;)V",
         )
 
         // The floating button, in the bottom bar's color, straight after Sync colors it.
@@ -518,6 +748,17 @@ val glassLookPatch = bytecodePatch(
                         )
                     }
             }
+        }
+
+        // Material's spinner is colored through its two setters, named by the minifier: they
+        // must be there, or a spinner would throw when it is given glass.
+        listOf("s" to listOf("[I"), "u" to listOf("I")).forEach { (name, parameters) ->
+            Fingerprint(
+                definingClass = "Lcom/google/android/material/progressindicator/BaseProgressIndicator;",
+                name = name,
+                parameters = parameters,
+                returnType = "V",
+            ).method
         }
 
         // Before any window exists, so the first screen is watched too.

@@ -26,7 +26,7 @@ import app.morphe.extension.syncforreddit.ui.navigation.Frost;
  * tiles. Everything is found by the ids Sync's layouts give it, and given back as it was when the
  * look is turned off.
  */
-final class GlassMedia {
+public final class GlassMedia {
     private static final int EDGE = 0x2EFFFFFF;
     private static final int RIPPLE = 0x33FFFFFF;
     /** Behind a picture in the album's grid, in place of Sync's mid gray. */
@@ -49,6 +49,12 @@ final class GlassMedia {
     /** A video's seek bar and the strip it sits in. */
     private static final String SEEK_TRACK = "image_gif_seek_wrapper";
     private static final String SEEK = "image_gif_seek";
+
+    /** The viewer's spinner, inside Sync's ImageProgressBar, and the album's. */
+    private static final String[] SPINNERS = {"ipb_indeterminate", "fragment_multi_image_progress"};
+
+    /** The spinners already given glass, which Sync colors once as they are made. */
+    private static final Map<View, Boolean> spun = new WeakHashMap<>();
     /** The album's toolbar and grid. */
     private static final String TOOLBAR = "toolbar";
     private static final String TILE_WRAPPER = "image_view_wrapper";
@@ -155,14 +161,44 @@ final class GlassMedia {
                 pad(sheet, 0);
             }
         }
+        // The other buttons' bubbles, as laid out, which the details button's is drawn to match.
+        for (String name : BUBBLES) {
+            if ("image_options_button".equals(name)) continue;
+            for (View button : GlassLook.all(root, name)) {
+                if (button.getVisibility() == View.VISIBLE && button.getHeight() > 0) {
+                    peer = Math.min(button.getWidth(), button.getHeight());
+                    break;
+                }
+            }
+        }
         for (String name : BUBBLES) {
             for (View button : GlassLook.all(root, name)) {
                 if (on) {
-                    GlassLook.wear(button, () -> bubble(density));
+                    // The details button is twice as tall as the others, and a bubble filling it
+                    // reached up into the scrub bar's row. Its bubble is drawn the size of theirs.
+                    boolean details = "image_options_button".equals(name);
+                    GlassLook.wear(button, () -> details ? smallBubble(density) : bubble(density));
+                    // Sized again whenever the others' size is known or changes.
+                    Drawable worn = button.getBackground();
+                    if (details && worn != null && !Integer.valueOf(peer).equals(sizedTo.get(button))) {
+                        sizedTo.put(button, peer);
+                        android.graphics.Rect at = new android.graphics.Rect(worn.getBounds());
+                        worn.setBounds(0, 0, 0, 0);
+                        worn.setBounds(at);
+                        button.invalidate();
+                    }
                     GlassMotion.pressable(button);
+                    // The details button draws its own morphing chevron, already sized.
+                    if (button instanceof android.widget.ImageView
+                            && !"image_options_button".equals(name)) {
+                        sizeIcon((android.widget.ImageView) button, density);
+                    }
                 } else {
                     GlassLook.giveBack(button);
                     GlassMotion.unpressable(button);
+                    if (button instanceof android.widget.ImageView) {
+                        unsizeIcon((android.widget.ImageView) button);
+                    }
                 }
             }
         }
@@ -173,16 +209,45 @@ final class GlassMedia {
             GlassLook.giveBack(track);
         }
         for (View seek : GlassLook.all(root, SEEK)) {
-            if (on && seek instanceof SeekBar) {
-                SeekBar bar = (SeekBar) seek;
-                ColorStateList white = ColorStateList.valueOf(Color.WHITE);
-                if (!white.equals(bar.getProgressTintList())) {
-                    bar.setProgressTintList(white);
-                    bar.setThumbTintList(white);
-                    bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x55FFFFFF));
+            // The bar runs along the top of the details pane, inside its rounded corners, so its
+            // ends crossed the curve and stood out past the glass. Its track is kept to the
+            // straight part of the pane's edge, the same at both ends.
+            if (seek instanceof SeekBar) {
+                int inset = on ? Math.round(GlassConfig.sideDp * density
+                        + (GlassConfig.cornerDp + 8) * density * 0.5f) : 0;
+                padSides(seek, inset, inset);
+            }
+            // The bar itself as glass: an etched track, the knob a bead of glass.
+            if (seek instanceof SeekBar) {
+                if (on) GlassScrub.dress((SeekBar) seek, density);
+                else GlassScrub.undress((SeekBar) seek);
+            }
+        }
+        // The spinners: a bright arc over a faint glass track, and in the viewer a disc of its
+        // glass behind them, as its buttons have. The album's is too small for a disc.
+        for (String name : SPINNERS) {
+            for (View spinner : GlassLook.all(root, name)) {
+                if (!on || !(spinner instanceof
+                        com.google.android.material.progressindicator.BaseProgressIndicator)) continue;
+                if (spun.containsKey(spinner)) continue;
+                spun.put(spinner, true);
+                try {
+                    com.google.android.material.progressindicator.BaseProgressIndicator indicator =
+                            (com.google.android.material.progressindicator.BaseProgressIndicator) spinner;
+                    indicator.s(Color.WHITE);
+                    indicator.u(0x33FFFFFF);
+                } catch (Throwable ex) {
+                    app.morphe.extension.shared.Logger.printInfo(
+                            () -> "glass: could not color a spinner: " + ex);
+                }
+                Object around = spinner.getParent();
+                if ("ipb_indeterminate".equals(name) && around instanceof ViewGroup) {
+                    ViewGroup holder = (ViewGroup) around;
+                    GlassLook.wear(holder, () -> new SpinnerDisc(holder, density));
                 }
             }
         }
+
         // The album's toolbar is clear, and each of its buttons is a bubble of its own: a pane
         // across the whole top for a single button in one corner was mostly empty glass.
         for (View toolbar : GlassLook.all(root, TOOLBAR)) {
@@ -234,13 +299,78 @@ final class GlassMedia {
                 if (on) {
                     GlassLook.wear(child, () -> bubble(density));
                     GlassMotion.pressable(child);
+                    if (child instanceof android.widget.ImageButton) {
+                        sizeIcon((android.widget.ImageButton) child, density);
+                    }
                 } else {
                     GlassLook.giveBack(child);
                     GlassMotion.unpressable(child);
+                    if (child instanceof android.widget.ImageButton) {
+                        unsizeIcon((android.widget.ImageButton) child);
+                    }
                 }
             } else {
                 buttonsOf(child, on, density, depth - 1);
             }
+        }
+    }
+
+    /** Each button's own padding and scaling, before its icon was sized to its bubble. */
+    private static final Map<View, Object[]> iconsSized = new WeakHashMap<>();
+
+    /**
+     * An icon at about half the bubble it sits in, as Material draws one: Sync's own padding left
+     * the icon filling nearly all of the circle drawn round it.
+     */
+    private static void sizeIcon(android.widget.ImageView button, float density) {
+        int width = button.getWidth();
+        int height = button.getHeight();
+        if (width == 0 || height == 0) return;
+        // The bubble is inset from the button's bounds by its edge.
+        int circle = Math.min(width, height) - Math.round(4 * density);
+        int icon = Math.round(circle * 0.5f);
+        int across = Math.max(0, (width - icon) / 2);
+        int down = Math.max(0, (height - icon) / 2);
+        if (button.getPaddingLeft() == across && button.getPaddingTop() == down
+                && button.getScaleType() == android.widget.ImageView.ScaleType.FIT_CENTER) {
+            return;
+        }
+        if (!iconsSized.containsKey(button)) {
+            iconsSized.put(button, new Object[] {new int[] {button.getPaddingLeft(),
+                    button.getPaddingTop(), button.getPaddingRight(), button.getPaddingBottom()},
+                    button.getScaleType()});
+        }
+        button.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        button.setPadding(across, down, across, down);
+    }
+
+    private static void unsizeIcon(android.widget.ImageView button) {
+        Object[] was = iconsSized.remove(button);
+        if (was == null) return;
+        int[] padding = (int[]) was[0];
+        button.setPadding(padding[0], padding[1], padding[2], padding[3]);
+        button.setScaleType((android.widget.ImageView.ScaleType) was[1]);
+    }
+
+    /** How far each view's own side padding was added to, so it is added once. */
+    private static final Map<View, int[]> sidesPadded = new WeakHashMap<>();
+
+    /** Adds this much to a view's padding at each side, in place of what was. */
+    private static void padSides(View view, int left, int right) {
+        int[] was = sidesPadded.get(view);
+        int beforeLeft = was == null ? 0 : was[0];
+        int beforeRight = was == null ? 0 : was[1];
+        if (beforeLeft == left && beforeRight == right) return;
+        view.setPadding(view.getPaddingLeft() - beforeLeft + left, view.getPaddingTop(),
+                view.getPaddingRight() - beforeRight + right, view.getPaddingBottom());
+        if (left == 0 && right == 0) sidesPadded.remove(view);
+        else sidesPadded.put(view, new int[] {left, right});
+        // A seek bar works out where its track is only when its size changes, so new padding on
+        // one already laid out moves nothing until it is given a size again.
+        if (view instanceof SeekBar && view.getWidth() > 0) {
+            int l = view.getLeft(), t = view.getTop(), r = view.getRight(), b = view.getBottom();
+            view.layout(l, t, r - 1, b);
+            view.layout(l, t, r, b);
         }
     }
 
@@ -326,6 +456,29 @@ final class GlassMedia {
         }
     }
 
+    /**
+     * What a video gesture says while it is made, as one of the viewer's glass panes: frosted
+     * where the phone can blur, with the light edge, and never left clear, since its words are
+     * read over moving video.
+     *
+     * @return Whether it was dressed, which it is only in the Glass style with the viewer on.
+     */
+    public static boolean gesturePane(View view) {
+        try {
+            if (!GlassConfig.styled() || !GlassConfig.media) return false;
+            float density = view.getResources().getDisplayMetrics().density;
+            GradientDrawable pane = new GradientDrawable();
+            pane.setCornerRadius(GlassConfig.cornerDp * density);
+            pane.setColor(GlassConfig.mediaFill == 0 ? 0x661C1C1E : GlassConfig.mediaFill);
+            pane.setStroke(Math.max(1, Math.round(density)), EDGE);
+            view.setBackground(pane);
+            Frost.behind(view, true);
+            return true;
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
     private static Drawable pane(float radius, float density, boolean pressable) {
         GradientDrawable pane = new GradientDrawable();
         pane.setCornerRadius(radius);
@@ -358,6 +511,112 @@ final class GlassMedia {
             pane.setStroke(Math.max(1, Math.round(density)), EDGE);
         }
         return pane;
+    }
+
+    /**
+     * A disc of the viewer's glass behind whichever of Sync's loading rings is showing, the
+     * spinner or the download ring, centered on it. Sync's holder for them can fill the screen,
+     * so the disc is a size of its own rather than the holder's, and nothing is drawn once
+     * neither ring is showing.
+     */
+    private static final class SpinnerDisc extends Drawable {
+        private final ViewGroup holder;
+        private final float density;
+        private final android.graphics.Paint paint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        SpinnerDisc(ViewGroup holder, float density) {
+            this.holder = holder;
+            this.density = density;
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            View ring = null;
+            for (int at = 0; at < holder.getChildCount(); at++) {
+                View child = holder.getChildAt(at);
+                if (child instanceof android.widget.ProgressBar && child.getVisibility() == View.VISIBLE
+                        && (ring == null || child.getWidth() > ring.getWidth())) {
+                    ring = child;
+                }
+            }
+            if (ring == null) return;
+            float cx = ring.getX() + ring.getWidth() / 2f;
+            float cy = ring.getY() + ring.getHeight() / 2f;
+            float radius = 26 * density;
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(GlassConfig.mediaFill == 0 ? 0x661C1C1E : GlassConfig.mediaFill);
+            canvas.drawCircle(cx, cy, radius, paint);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, density));
+            paint.setColor(EDGE);
+            canvas.drawCircle(cx, cy, radius - density / 2f, paint);
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) {}
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    /** The size the player's other buttons are laid out at, or 0 before any is. */
+    private static int peer;
+
+    /** The size each details button's bubble was last drawn to match. */
+    private static final Map<View, Integer> sizedTo = new WeakHashMap<>();
+
+    /** The diameter to draw at before any other button has been laid out. */
+    private static final float BUTTON_DP = 35;
+
+    /** A bubble the size of the player's other buttons, centered in a button that is larger. */
+    private static Drawable smallBubble(float density) {
+        Drawable round = bubble(density);
+        Drawable wrapper = new Drawable() {
+            @Override
+            protected void onBoundsChange(android.graphics.Rect bounds) {
+                int wanted = peer > 0 ? peer : Math.round(BUTTON_DP * density);
+                int size = Math.min(wanted, Math.min(bounds.width(), bounds.height()));
+                int left = bounds.centerX() - size / 2;
+                int top = bounds.centerY() - size / 2;
+                round.setBounds(left, top, left + size, top + size);
+            }
+
+            @Override
+            public void draw(android.graphics.Canvas canvas) {
+                round.draw(canvas);
+            }
+
+            @Override
+            protected boolean onStateChange(int[] state) {
+                return round.setState(state);
+            }
+
+            @Override
+            public boolean isStateful() {
+                return true;
+            }
+
+            @Override
+            public void setHotspot(float x, float y) {
+                round.setHotspot(x, y);
+            }
+
+            @Override public void setAlpha(int alpha) { round.setAlpha(alpha); }
+            @Override public void setColorFilter(android.graphics.ColorFilter filter) {
+                round.setColorFilter(filter);
+            }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+        // The ripple inside animates by asking to be drawn again, which has to reach the button.
+        round.setCallback(new Drawable.Callback() {
+            @Override public void invalidateDrawable(Drawable who) { wrapper.invalidateSelf(); }
+            @Override public void scheduleDrawable(Drawable who, Runnable what, long when) {
+                wrapper.scheduleSelf(what, when);
+            }
+            @Override public void unscheduleDrawable(Drawable who, Runnable what) {
+                wrapper.unscheduleSelf(what);
+            }
+        });
+        return wrapper;
     }
 
     private static Drawable bubble(float density) {

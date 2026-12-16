@@ -4941,6 +4941,128 @@ view types in both modes, tablet dual and single pane, the gathered page, search
 carrying all thirteen keys set and a restore putting changed ones back, share, load, reset, and
 the background winning over *AMOLED black*.
 
+**The Glass style has a set of colors of its own, kept beside Stock's rather than over them.**
+`ThemeColours` answers from `sync_up_theme_glass_<mode>_<part>` while `GlassConfig.styled()` is
+true and from the Stock keys otherwise, so choosing a style never rewrites a color and switching
+back gives Theme management exactly as it was. Glass also answers `E`, `L`, and `r` (text,
+secondary text, highlight), which Stock leaves to Sync's own overrides, so nothing of ours is ever
+answered for them there. On *Auto* a Glass part is the wallpaper's, read from
+`android.R.color.system_accent*` and `system_neutral*` from API 31, and 0 below it, which lets
+Sync work it out. Glass panes are drawn in a white fill, so a color chosen for posts and
+comments tints that fill and keeps its alpha; on *Auto* the panes are white as before.
+
+**The glass's hue is its own shade of the palette, not the cards color.** In Glass the *Posts
+and comments* row answers Sync's `gb.i.g` as well, which Sync draws in places that are not panes
+(the *Hot* and *Change view* buttons among them), so a bright Auto there lights those up in dark
+mode. `ThemeColours.glassTint` therefore gives the panes `system_accent1_10` in light mode and
+`system_accent1_500` in dark, while the row's Auto stays a neutral; a color picked on the row
+tints both. In dark mode the pane is the tint at 5 to 24%, so how light the tint is decides how
+bright the panes read behind light text, and `accent1_100` read as too bright.
+
+**A setting written with `putInt` and read with `getString` throws, and the throw was caught.**
+The wash's strength slider wrote an `int`; `SyncUpSettings.number` reads a list's text, so every
+read threw `ClassCastException`, was logged, and fell back to *Subtle*. The slider moved and the
+row's summary changed, and nothing else did. `SyncUpSettings.count` reads either.
+
+**The wash's color is not one of Glass's palette parts, so it has to be in the theme hash.**
+Sync redraws a screen when `gb.i.s()` changes, and Glass's colors are folded into it; the wash
+was not, so picking one changed the page's own wash (which `GlassConfig` follows by listener) and
+left the preview and the row drawn as they were.
+
+**A comment paints its own opaque background, so it was never glass until that was answered.**
+`CommentRow` has no background; its indentation helper (`Lcom/laurencedawson/reddit_sync/ui/views/comments/a;`,
+the method taking a `Canvas`) fills the whole row in `gb.i.f()`, the card color, then shades
+each indent band in a color its private `a(I)I` works out, then draws the bars in `gb.i.P()` and
+Sync's own dividers in `gb.i.t()`. That fill covered the glass pane a comment was given, so a
+comment in Glass was Sync's card grey with a rounded edge, and in dark mode on Auto that grey was
+what read as too bright. The fill's `gb.i.f()` is swapped for `GlassLook.commentFill` there and
+only there, since `f()` is asked all over the app, and each band's color is answered where it
+lands. Logging every view's background in a row is what found it: every one said `none`.
+
+**The helper asks its depth color twice, and only the first is a band.** `a(I)I` gives the shaded
+band before the loop that reads `colorfulComments`, and inside that loop it gives each indent
+line's color, which with the setting off is `gb.i.t()` at alpha `0x55`. Clearing every result of
+`a(I)I` hid the colored lines with the band, so only the calls before that `iget-boolean` are
+answered. Each line is one `drawRect` (an `invoke-virtual/range`) after it, which is swapped for
+`GlassLook.indentLine` over the same registers: Sync's rectangle where glass is off, and an etch
+in the line's color with a glow to its right where it is on.
+
+**One pane per thread is drawn as the list's background, not on the rows.** `ThreadPanes` walks
+the list's children on each draw, groups them by indent, and draws a rounded pane per run and an
+etched line (a dark hairline over a light one) between rows; the rows wear a press ripple and
+nothing else. A top-level comment is the one indented least, and since the first comment under
+the post always is one, the smallest indent a list has shown is kept per list. A comment's
+indent is where `comment_row_info` starts within the row, 36px at the top level and 36px more per
+level at 2.25 density; a *View more* row is a `LoadingTextView`, indented by its padding. A
+list's background is only redrawn when the list redraws, which a fold's translations do not
+cause, so `ThreadPanes.follow` hashes where every row is drawn on each frame and invalidates the
+list when it moves. **The comments list is on Glass's list of views made clear**, which runs
+first each frame and would leave the panes nowhere to be drawn, so it is skipped there while
+threads are chosen.
+
+**A post's flair is a `PostFlairTextView`, and is colored two ways.** `M(String)` is handed
+Reddit's color, tints the box to it at `0x66` and blends the text toward white or black, or uses
+`gb.i.h()` (Sync's flair gray) for none; `I()` builds the box afresh, and the base view calls it
+on its own. On a thread's own post the flair was colored without `M` ever running, so Glass
+notes the color at `M`'s top where it can, dresses at the end of both, and otherwise reads the
+color off the box Sync painted, which needs Android 7 for `GradientDrawable.getColor`.
+
+**The viewer's scrub bar runs along the top of the details pane, inside its rounded corners**,
+so on glass its ends crossed the curve. Its track is padded in by the pane's side inset plus half
+its corner radius, the same at both ends. It sits in `image_gif_seek_wrapper`, a strip over the
+top of `image_bottomsheet` in the coordinator, and the details button (`image_options_button`) is
+144px tall against the others' 78, so a bubble filling it reached up into the bar's row; it is
+drawn at the others' size, centered. **A seek bar only works out its track when its size
+changes**, so padding given to one already laid out moves nothing until it is laid out again at
+another size, which is what `padSides` does. The round buttons there kept Sync's small padding and so filled their bubbles;
+each icon is now about half its bubble's diameter, scaled `FIT_CENTER`, with Sync's padding and
+scaling given back off glass.
+
+**The scrub bar is `GlassScrub`'s, a `LayerDrawable` with Android's three ids.** The background,
+the buffered part (`secondaryProgress`), and the played part each draw a band across the middle of
+their bounds, the last two clipped by `ClipDrawable` to their level. Sync tints all three and the
+knob, so the tints are cleared first, and `setSplitTrack(false)` keeps the track whole under a
+knob that can be seen through. Sync's own track layer is drawn so faint that the unplayed part was
+all but invisible. **A shader is drawn at the paint's own alpha**, so a translucent shape drawn just
+before it with the same paint leaves the next one translucent too; the played fill and the knob
+came out a muted grey until the paint was made opaque again in between.
+
+**The spinners are three different things.** Pull to refresh is androidx's: its circle is the
+one `ImageView` child of each `MonetSwipeRefreshLayout` (`swipeRefresh`,
+`fragment_comments_swipe_refresh_layout`, `fragment_messages_str`), and Sync's `K()` colors it with
+`setBackgroundColor`, which only reaches androidx's own oval, so a disc of ours stays once worn.
+The arc is drawn at 8.75dp, 2.5dp wide, which is where the disc's groove goes. The viewer's
+`ImageProgressBar` holds a Material spinner (`ipb_indeterminate`), a determinate ring
+(`ipb_downloading`), and an icon, in a holder that can fill the screen, so the disc behind them is
+drawn at its own size around whichever ring shows, never as the holder's background shape; that
+first went out as a screen-sized ellipse. Material's `BaseProgressIndicator` keeps its class name
+and renames its setters: `s(int[])` is the indicator's colors and `u(int)` the track's, which the
+glass patch checks for at patch time.
+
+**The video gesture overlay is dressed through `GlassMedia.gesturePane`**, a viewer pane frosted
+where the phone can blur, only where `GlassConfig.styled()` and the viewer's glass are both on;
+Stock keeps Sync's black box.
+
+**Sync's floating button is `MonetFab`, painted in its one method that calls
+`setBackgroundTintList`**: `gb.i.b()` for the fill, `v()` for the icon, `H()` for the ripple.
+`gb.i.c` looks like the button's color in the theme preview and is not; only the preview and a
+progress bar ask it. Glass repaints it at that method's return with `gb.i.F()`, the bar.
+
+**The Glass colors page reuses Sync's own preview row, and its key is the class's name.**
+`ThemePreviewPreference`'s constructor calls `w0` (setKey) with its own simple name, so an
+`android:key` in the XML is replaced and `y("ThemePreviewPreference")` is how a page finds it.
+`PanePreview.begin` runs at index 0 of `SingleThemePreferencePreview.b()` and says which style's
+colors the mock screen is drawn in for that one call: Glass for a screen in a row marked with
+`forGlass`, Stock for every other, so Theme management's preview shows Stock's colors while Glass
+is chosen. `dress` clears it. A Glass row hides everything under the mock screens, since Sync's
+buttons there choose Sync's theme, and calls `b()` on each screen again, which is public.
+`GlassPreview` then lays the wash, the panes, and the floating bar over Sync's coloring. A color
+picked on the page redraws the preview at once.
+
+The style key, the colors, and Theme management's own keys all travel in a
+backup: measured by backing up, changing all three, and restoring. The Style row stands in for
+Theme management on the root and leads to it as *Stock*, which keeps its own keys untouched.
+
 **Two panes add only two things a colour can be set for, and neither is a palette method.** In
 dual pane every other part already takes one of the colours above: the rail takes `G`, its pill
 `N`, the feed `Q` and `g`, the thread pane `g`, and the tabs at its foot `G`. The rail asks for

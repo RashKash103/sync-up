@@ -323,7 +323,8 @@ public final class GlassSheets {
         }
         GradientDrawable pane = new GradientDrawable();
         pane.setCornerRadius((GlassConfig.cornerDp + 8) * density);
-        pane.setColor(dark ? (background & 0x00FFFFFF) | 0xE6000000 : 0xEBFFFFFF);
+        pane.setColor(dark ? (background & 0x00FFFFFF) | 0xE6000000
+                : (GlassLook.tintColor(false) & 0x00FFFFFF) | 0xEB000000);
         int edge = GlassLook.edgeColor(dark);
         if (edge != 0) {
             pane.setStroke(Math.max(1, Math.round(density)), edge);
@@ -347,7 +348,8 @@ public final class GlassSheets {
         }
         GradientDrawable pane = new GradientDrawable();
         pane.setCornerRadius((GlassConfig.cornerDp + 8) * density);
-        pane.setColor(dark ? (background & 0x00FFFFFF) | 0xE6000000 : 0xEBFFFFFF);
+        pane.setColor(dark ? (background & 0x00FFFFFF) | 0xE6000000
+                : (GlassLook.tintColor(false) & 0x00FFFFFF) | 0xEB000000);
         int edge = GlassLook.edgeColor(dark);
         if (edge != 0) {
             pane.setStroke(Math.max(1, Math.round(density)), edge);
