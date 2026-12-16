@@ -679,6 +679,20 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Feed
 
+- <a name="views-per-feed"></a>**Views per feed** — Sync lets a feed have a view of its own
+  (List, Compact, Smaller cards, Small cards, Cards, or Slides) beside the default, but its
+  *Change view* sheet knew nothing of it: it showed the default as chosen even on a feed with a
+  view of its own, and a pick there changed the default for every other feed. And *Customize
+  view* only ever opened the default view's settings, so changing another view's meant making it
+  the default first. Here:
+  - **Change view** is about the feed it is opened on. On a feed with a view of its own, it says
+    *View for r/all*, shows that view as chosen, and a pick changes that feed alone. On any other
+    feed it changes the default, as before.
+  - **Customize view** opens on the view the feed is drawn in, and its page begins with which
+    view's settings it is showing, the default view, the feed's own view (or the default), and
+    every feed with a view of its own, each of which can be changed or reset from the list.
+  - **The View type chips** on that page show any view's settings without making it the default.
+  - Every change applies at once, to the feed underneath as well, with no restart.
 - <a name="keep-your-place-in-a-feed"></a>**Keep your place in a feed** — Sync writes down where a feed was as a row number and
   nothing else, which stops meaning the same post the moment the list it counts into changes.
   It does change: the app throws a cached post away two days after it was written, from inside
@@ -912,7 +926,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     as a pill, the details sheet is a rounded pane floating above the bottom of the screen, the
     buttons over a video and the album's own buttons are round bubbles, and the album's grid is
     rounded tiles. *Viewer panes* makes the panes solid, glass, nearly clear, or takes them away
-    and keeps only the buttons.
+    and keeps only the buttons; the details sheet goes back to glass as it is pulled open, so
+    what is in it can be read over the picture.
   - **Icons that change morph** rather than being swapped: the viewer's button for its details
     is a chevron that turns into an X as the details open, play and pause fold into each other,
     and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*

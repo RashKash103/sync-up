@@ -4999,6 +4999,36 @@ runs along the bottom of the whole screen, and a sliver shows to the right of a 
 second pane. A control build carrying only `Spoof client` and `Enable Android debugging` draws
 both identically.
 
+### A feed's own view, and what Sync's sheet did with it
+
+**A feed's own view is `PerSubViewModeHelper` (`Lb8/c;`)**, a static map from the feed's name in
+lower case to a view (0 List to 5 Slides), saved as one string under `per_sub_views_`
+(`name###mode,...`) in the account's settings, so it travels in a backup. A feed with no entry
+follows the default. `b(name)` answers a feed's view, `c(name)` whether it has its own,
+`h(name, mode)` sets one and `f(name)` takes it away; all four are `public static`. The default is
+`ui_mode_new`, read and written through `UiSingleton` (`com.laurencedawson.reddit_sync.singleton.c`:
+`a().e()` and `a().n(mode)`), which keeps it in a static, so a change applies at once.
+
+**Sync's *Change view* sheet (`Lt9/q;`) is not told which feed it was opened on**, and marks the
+default as chosen (seven reads of `UiSingleton.e()` in `G4`). A pick posts `Lh7/q` on the bus,
+and `VerticalPostsFragment.onUiModeChanged` re-modes the feed with `J3(mode)` and then makes the
+pick the default with `UiSingleton.n`. So a pick on a feed with a view of its own changed the
+default instead, and left the feed's own view untouched. `viewsPerFeedPatch` finds the feed by
+walking the window's fragments for a `VerticalPostsFragment` whose `recyclerView` is shown, and
+asks `B3()` for its name.
+
+**Customize view opens one screen for all six views**, `POST_VIEW_OPTIONS`, and
+`PreferenceWrapperFragment.B3(int)` picks which by reading the default; its `View type` chips
+(`ViewChipGroundPreference`, `Q0` to mark, `P0` to tap) asked to make the tapped view the default.
+Each view's settings keys are its own, apart from three shared by List, Compact, and Smaller
+cards, so showing a view's screen that is not the default's edits it safely. Posting Sync's own
+`Lh7/i0` on the bus (`j9.a.a().i(...)`) has the screen built again.
+
+**A window behind keeps the view it had** until it comes back to the front, where
+`BaseActivity.onResume` re-modes any feed without a view of its own whose view differs from the
+default, and leaves feeds with their own alone; so a feed's own view changed from its page is
+applied with `J3` straight away.
+
 ### Collapsing a comment ghosts because Sync animates it, and the animator is Sync's own
 
 **`CommentsFragment.R()` and `->u0()` swap a custom `ItemAnimator` onto the comments recycler
