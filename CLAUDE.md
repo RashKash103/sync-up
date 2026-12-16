@@ -5105,7 +5105,10 @@ beige theme. The feed's button is `PostsFab`, and **`main_fab_hide` on (autohide
 invisible on a feed too short to scroll**, which reads as the button being gone. The floating bar
 rounds the button and gives its actions round ends only beside a bar; `FloatingBar.alone`, hooked
 on the same `MonetFab` method, does it on screens with no bar (the inbox), once the button is laid
-out.
+out. As the bar slides away the button follows it by the bar's own height, which took a lone
+button off the screen but left a surface of actions standing above it cut off at the bottom edge;
+`lineUpTheButton` adds the surface's height above the button in proportion to how far the bar has
+gone, so the stack leaves and comes back whole.
 
 **The Glass colors page reuses Sync's own preview row, and its key is the class's name.**
 `ThemePreviewPreference`'s constructor calls `w0` (setKey) with its own simple name, so an

@@ -784,6 +784,16 @@ public final class FloatingBar {
         }
         float middle = bar.getY() + shell.getTop() + shell.getTranslationY() + shell.getHeight() / 2f;
         float down = middle - button.getHeight() / 2f - button.getTop();
+        // As the bar slides away the button goes with it, which takes a button off the screen
+        // but left a surface of actions standing above it cut off at the bottom edge. The
+        // button goes further by as much of the surface's height above it as the bar has gone,
+        // so the whole stack leaves with the bar and comes back with it.
+        View actions = ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS);
+        if (actions != null && actions.getVisibility() == View.VISIBLE && bar.getHeight() > 0) {
+            float gone = Math.max(0f, Math.min(1f, bar.getTranslationY() / bar.getHeight()));
+            float above = Math.max(0f, actions.getHeight() - button.getHeight());
+            down += gone * above;
+        }
         int right = ((View) button.getParent()).getWidth() - its.side;
         float across = right - button.getRight();
         if (button.getTranslationY() != down) {
