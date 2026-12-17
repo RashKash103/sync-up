@@ -394,7 +394,7 @@ public final class FloatingBar {
         if (FROSTED.equals(glass)) {
             if (!Frost.can()) return clear;
             // Over a blur, a step clearer than the same choice without one.
-            return Math.max(0x60, clear - (SEE_THROUGH - OVER_A_BLUR));
+            return Math.max(0x30, clear - (SEE_THROUGH - OVER_A_BLUR));
         }
         return CLEAR.equals(glass) ? clear : 0xFF;
     }
@@ -409,18 +409,20 @@ public final class FloatingBar {
             if (!app.morphe.extension.syncforreddit.ui.glass.GlassConfig.styled()) {
                 return SEE_THROUGH;
             }
+            // Wide steps: kept between 60% and 92%, the first version's, every choice read
+            // much the same over a feed.
             if (t7.s.e()) {
                 switch (SyncUpSettings.word("sync_up_look_dark_opacity", "dim")) {
-                    case "dimmest": return 0x99;
-                    case "balanced": return 0xDC;
-                    case "bright": return 0xEB;
-                    default: return SEE_THROUGH;
+                    case "dimmest": return 0x40;
+                    case "balanced": return 0xB3;
+                    case "bright": return 0xE6;
+                    default: return 0x80;
                 }
             }
             switch (SyncUpSettings.word("sync_up_look_opacity", "medium")) {
-                case "light": return 0x99;
-                case "strong": return 0xEB;
-                default: return SEE_THROUGH;
+                case "light": return 0x40;
+                case "strong": return 0xE6;
+                default: return 0x99;
             }
         } catch (Throwable ex) {
             return SEE_THROUGH;

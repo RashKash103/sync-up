@@ -33,23 +33,44 @@ final class Wave extends Drawable {
     private final float y;
     private final float width;
     private final int color;
+    private final int peak;
+    /** How much the band thickens toward a disc near the start, as a share of its radius. */
+    private final float fill;
     private float progress;
 
-    private Wave(float x, float y, int color, float width) {
+    private Wave(float x, float y, int color, float width, int peak, float fill) {
         this.x = x;
         this.y = y;
         this.color = color;
         this.width = width;
+        this.peak = peak;
+        this.fill = fill;
     }
 
     /** Sends a ripple across the card from this point, in the card's own coordinates. */
     static void across(View card, float x, float y, int color) {
+        send(card, x, y, color, 36, PEAK, MS, 0.8f);
+    }
+
+    /**
+     * The heavier ripple a post sends out as it is opened: a band nearly three times as wide,
+     * a little stronger, so it reads as something with weight rather than a tap. A second long,
+     * since the post slides in over it.
+     */
+    static void heavy(View card, float x, float y, int color) {
+        // A broad ring from the start rather than a disc: as a disc, a band this wide filled the
+        // whole card with a flat wash of color before it moved.
+        send(card, x, y, color, 96, 80, 1000, 0.25f);
+    }
+
+    private static void send(View card, float x, float y, int color, float widthDp, int peak,
+                             long ms, float fill) {
         float density = card.getResources().getDisplayMetrics().density;
-        Wave wave = new Wave(x, y, color, 36 * density);
+        Wave wave = new Wave(x, y, color, widthDp * density, peak, fill);
         wave.setBounds(0, 0, card.getWidth(), card.getHeight());
         card.getOverlay().add(wave);
         ValueAnimator running = ValueAnimator.ofFloat(0f, 1f);
-        running.setDuration(Math.round(MS * GlassConfig.speed));
+        running.setDuration(Math.round(ms * GlassConfig.speed));
         running.setInterpolator(new DecelerateInterpolator(1.2f));
         running.addUpdateListener(animation -> {
             wave.progress = (float) animation.getAnimatedValue();
@@ -74,10 +95,10 @@ final class Wave extends Drawable {
         float radius = Math.max(1f, reach * progress);
         // Strongest as it leaves the button, and gone by the time it reaches the far corner.
         float fade = 1f - progress;
-        int strength = Math.round(PEAK * fade * fade);
+        int strength = Math.round(peak * fade * fade);
         // Solid at first, as the disc that grows out of the button, then hollowing into a band
         // as it carries across the card.
-        float band = width + radius * 0.8f * fade * fade;
+        float band = width + radius * fill * fade * fade;
         band(canvas, x, y, radius, band, strength);
         // The same band coming back off each edge, from the button's reflection in it. Each is
         // only inside the card once the band has reached that edge.

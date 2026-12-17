@@ -35,6 +35,7 @@ final class Aurora extends Drawable {
         this.background = background;
         int strength = dark ? GlassConfig.washDark : GlassConfig.washLight;
         accent = vivid(accent, dark);
+        GlassTilt.drawing(this);
         this.pools = new int[] {
                 withAlpha(accent, strength),
                 withAlpha(turn(accent, 50), Math.max(0, strength - 0x10)),
@@ -51,9 +52,23 @@ final class Aurora extends Drawable {
         }
         float width = bounds.width();
         float height = bounds.height();
+        // Against the tilt, by a little, and the far pools further than the near: the wash is
+        // behind the glass, so it seems to move the other way as the phone turns.
+        float shiftX = -GlassTilt.across * width * 0.22f;
+        float shiftY = -GlassTilt.down * height * 0.12f;
+        // And the wash turns a little about the middle of the screen, so its direction follows
+        // the tilt: the pools sit near the corners, so a small turn carries them a long way.
+        double turn = Math.toRadians(GlassTilt.across * 40f + GlassTilt.down * 15f);
+        float cos = (float) Math.cos(turn);
+        float sin = (float) Math.sin(turn);
+        float middleX = bounds.left + width / 2f;
+        float middleY = bounds.top + height / 2f;
         for (int at = 0; at < AT.length; at++) {
-            float x = bounds.left + width * AT[at][0];
-            float y = bounds.top + height * AT[at][1];
+            float depth = 0.7f + 0.3f * at;
+            float px = bounds.left + width * AT[at][0] - middleX;
+            float py = bounds.top + height * AT[at][1] - middleY;
+            float x = middleX + px * cos - py * sin + shiftX * depth;
+            float y = middleY + px * sin + py * cos + shiftY * depth;
             float reach = Math.max(1f, width * AT[at][2]);
             paint.setShader(new RadialGradient(x, y, reach,
                     pools[at], pools[at] & 0x00FFFFFF, Shader.TileMode.CLAMP));

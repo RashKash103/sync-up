@@ -40,7 +40,7 @@ private const val LIST =
 
 /** Matches the extension. */
 private val GLASSES = listOf(
-    "off" to "Off",
+    "off" to "Solid",
     "clear" to "See-through",
     "frosted" to "Frosted (Android 17 QPR2 and later)",
 )
@@ -94,7 +94,7 @@ private val floatingBarSettingsPatch = resourcePatch(
             }
             document.createElement(LIST).let { row ->
                 row.setAttribute("android:key", "${KEY}_glass")
-                row.setAttribute("android:title", "Glass behind the bar and the floating button")
+                row.setAttribute("android:title", "Bar background")
                 row.setAttribute("android:summary", "%s")
                 row.setAttribute("android:entries", "@array/${KEY}_glass_entries")
                 row.setAttribute("android:entryValues", "@array/${KEY}_glass_values")

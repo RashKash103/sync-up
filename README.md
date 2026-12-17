@@ -911,15 +911,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - **How the button sits** is *Beside the bar*, a sibling 8dp from it, or *Joined to the bar*,
     one pill holding both, with the button as a slightly raised disc inside its end and any extra
     actions in a row beside it, inside the same pill.
-  - **Glass behind the bar and the floating button** is *Off*, *See-through*, or *Frosted*.
-    See-through lets the feed show through both. Frosted blurs it as well, on Android 17 QPR2 and
-    later, and is see-through on anything older. It applies to the ordinary bar too, without the
-    floating one. In the Glass style, how see-through the bar and the button are follows the
-    Glass opacity chosen for light or dark mode, so *Milky* makes them nearly solid.
-  - **Floating bar size** is *Regular*, *Smaller*, or *Smallest*, which makes the bar and the
-    button beside it shorter while the icons keep their size. The bar never gets so short that a
-    label shown under an icon runs into it. The floating button's extra actions draw their icons
-    at the bar's own icon size.
+  - **Bar background** is *Solid*, *See-through*, or *Frosted*, for the bar and the floating
+    button. See-through lets the feed show through both. Frosted blurs it as well, on Android 17
+    QPR2 and later, and is see-through on anything older. It applies to the ordinary bar too,
+    without the floating one. In the Glass style, how see-through the bar and the button are
+    follows the Glass opacity chosen for light or dark mode, from about a quarter of their color
+    to nearly solid, and the same row is on the Glass page.
+  - **Floating bar size** is *Regular*, *Smaller*, or *Smallest*, which makes the bar shorter
+    while its icons keep their size. A bar showing labels under its icons keeps its own height,
+    since Material's spacing around them would push each label into its icon. The floating
+    button's extra actions draw their icons at the bar's own icon size.
+  - **Floating button size** is *Same as the bar*, which it is unless changed, or *Regular*,
+    *Smaller*, or *Smallest* of its own. Joined to the bar, it never outgrows the bar holding it.
 
   Every row takes effect as it is chosen, without restarting the app.
 - <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
@@ -971,12 +974,15 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     saving a post or a comment sends a ripple across it from the button, in the button's new
     color, which comes back faintly off the card's edges. In place of Sync's flash, which was cut
     off at the edges of the row of buttons, a vote grows as a soft disc of its color and carries on
-    across the whole card. A vote is shown the moment it is tapped, with its ripple and its haptic,
+    across the whole card. Opening a post sends a heavier wave across its card from the tap, in the
+  highlight color, in place of the card's own gray flash. A vote is shown the moment it is tapped, with its ripple and its haptic,
     rather than once Sync's flash has played; where it fails, Sync puts the arrow back.
 
   The page turns each of those parts on or off, and offers the corners (from nearly square to
   round), the spacing between panes, the light edge, how posts arrive, how fast, how
-  far a press sinks, and the ripples. The wash's color is one of Sync's own color rows, with the
+  far a press sinks, and the ripples. *Tilt*, off unless turned on, lets the wash drift and turn as
+  the phone is tilted, so the glass seems to float above it; the sensor is only listened
+  to while the app is in front. The wash's color is one of Sync's own color rows, with the
   eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
   and later. Every choice takes effect as it is made, and dark mode is followed.
 

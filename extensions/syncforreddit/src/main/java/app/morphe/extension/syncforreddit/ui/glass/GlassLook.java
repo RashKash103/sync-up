@@ -207,6 +207,8 @@ public final class GlassLook {
             @Override
             public void onActivityResumed(@NonNull Activity activity) {
                 follow(activity);
+                inFront = new java.lang.ref.WeakReference<>(activity);
+                GlassTilt.resumed(activity);
             }
 
             @Override
@@ -216,7 +218,9 @@ public final class GlassLook {
             public void onActivityStarted(@NonNull Activity activity) {}
 
             @Override
-            public void onActivityPaused(@NonNull Activity activity) {}
+            public void onActivityPaused(@NonNull Activity activity) {
+                GlassTilt.paused(activity);
+            }
 
             @Override
             public void onActivityStopped(@NonNull Activity activity) {}
@@ -267,7 +271,7 @@ public final class GlassLook {
         return GlassConfig.motion;
     }
 
-    private static boolean on() {
+    static boolean on() {
         return GlassConfig.on;
     }
 
@@ -282,6 +286,16 @@ public final class GlassLook {
     /** The glass's fill in a mode. */
     static int fillColor(boolean dark) {
         return Palette.fill(dark);
+    }
+
+    /** The screen in front, for anything that starts or stops with a setting. */
+    @Nullable
+    static java.lang.ref.WeakReference<Activity> inFront;
+
+    /** Asked when a setting changes: starts or stops what depends on it for the screen in front. */
+    static void settingsChanged() {
+        Activity front = inFront == null ? null : inFront.get();
+        if (front != null) GlassTilt.resumed(front);
     }
 
     /** A glass pane's fill and edge, for things of ours drawn outside Sync's views. */
@@ -1094,6 +1108,7 @@ public final class GlassLook {
 
     /** Gives a row the shape of a pane of glass, inset from the sides and from its neighbours. */
     private static void card(View row, Palette palette, float density, boolean comment) {
+        if (!comment) quietTheRipple(row);
         // The card a post is drawn in has a background of its own, under the glass. In some view
         // types the card is the row itself, which then wears the glass instead.
         View inner = row.findViewById(id(POST_CARD));
@@ -1230,6 +1245,116 @@ public final class GlassLook {
             if (row.getClipToOutline()) row.setClipToOutline(false);
             Frost.behind(row, false);
         }
+    }
+
+    /** The card ripples made clear, so they can be given their color back. */
+    private static final Map<android.graphics.drawable.RippleDrawable, Boolean> quieted =
+            new WeakHashMap<>();
+
+    /**
+     * Opening a post sends a heavy wave across its card, so the card's own press ripple, a
+     * flat gray flash, is made clear while ripples are on: the press sinks the card, and the
+     * wave is what answers the tap.
+     */
+    private static void quietTheRipple(View row) {
+        boolean quiet = on() && GlassConfig.motion && GlassConfig.waves;
+        for (View card : new View[] {row, row.findViewById(id(POST_CARD))}) {
+            if (card == null) continue;
+            android.graphics.drawable.RippleDrawable ripple = rippleIn(card.getForeground());
+            if (ripple == null) continue;
+            if (quiet && !quieted.containsKey(ripple)) {
+                quieted.put(ripple, true);
+                ripple.setColor(ColorStateList.valueOf(Color.TRANSPARENT));
+            } else if (!quiet && quieted.remove(ripple) != null) {
+                ripple.setColor(ColorStateList.valueOf(t7.s.e() ? 0x33FFFFFF : 0x1F000000));
+            }
+        }
+    }
+
+    @Nullable
+    private static android.graphics.drawable.RippleDrawable rippleIn(@Nullable Drawable drawable) {
+        if (drawable instanceof android.graphics.drawable.RippleDrawable) {
+            return (android.graphics.drawable.RippleDrawable) drawable;
+        }
+        // Material's card wraps its ripple in an inset of its own.
+        if (drawable instanceof android.graphics.drawable.DrawableWrapper) {
+            return rippleIn(((android.graphics.drawable.DrawableWrapper) drawable).getDrawable());
+        }
+        if (drawable instanceof android.graphics.drawable.LayerDrawable) {
+            android.graphics.drawable.LayerDrawable layers =
+                    (android.graphics.drawable.LayerDrawable) drawable;
+            for (int at = 0; at < layers.getNumberOfLayers(); at++) {
+                android.graphics.drawable.RippleDrawable found = rippleIn(layers.getDrawable(at));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Called as Sync opens a post from a feed: sends a heavy wave across the post's card from
+     * where it was tapped, in the highlight color.
+     */
+    public static void opening(@Nullable android.content.Context context) {
+        try {
+            if (!on() || !GlassConfig.motion || !GlassConfig.waves) return;
+            Activity activity = activityOf(context);
+            float[] touch = GlassTouch.recent();
+            if (activity == null || touch == null || activity.getWindow() == null) return;
+            View row = rowAt(activity.getWindow().getDecorView(), touch[0], touch[1]);
+            if (row == null) return;
+            int[] at = new int[2];
+            row.getLocationOnScreen(at);
+            // In the highlight color, as a vote's is in the vote's.
+            int color;
+            try {
+                color = gb.i.r(t7.s.e());
+            } catch (Throwable ex) {
+                color = Color.WHITE;
+            }
+            Wave.heavy(row, touch[0] - at[0], touch[1] - at[1], color);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "glass: could not send a post's wave: " + ex);
+        }
+    }
+
+    @Nullable
+    private static Activity activityOf(@Nullable android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof Activity) return (Activity) context;
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /** The row of a list under a point on the screen. */
+    @Nullable
+    private static View rowAt(View view, float x, float y) {
+        if (!view.isShown()) return null;
+        int[] at = new int[2];
+        view.getLocationOnScreen(at);
+        if (x < at[0] || y < at[1] || x > at[0] + view.getWidth() || y > at[1] + view.getHeight()) {
+            return null;
+        }
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        boolean list = group.getClass().getName().endsWith("RecyclerView");
+        for (int child = group.getChildCount() - 1; child >= 0; child--) {
+            View inside = group.getChildAt(child);
+            if (list) {
+                int[] where = new int[2];
+                inside.getLocationOnScreen(where);
+                if (inside.isShown() && x >= where[0] && y >= where[1]
+                        && x <= where[0] + inside.getWidth()
+                        && y <= where[1] + inside.getHeight()) {
+                    return inside;
+                }
+                continue;
+            }
+            View found = rowAt(inside, x, y);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static void uncard(View row) {

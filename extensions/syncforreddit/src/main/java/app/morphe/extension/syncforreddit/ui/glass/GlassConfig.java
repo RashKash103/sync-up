@@ -84,6 +84,8 @@ public final class GlassConfig {
     static float speed;
     static boolean press;
     static boolean waves;
+    /** Whether the wash drifts as the phone is tilted. Off unless chosen. */
+    static boolean tilt;
     static boolean morphs;
     static float pressedScale;
 
@@ -174,6 +176,7 @@ public final class GlassConfig {
         }
         press = SyncUpSettings.flag(PREFIX + "_press", true);
         waves = SyncUpSettings.flag(PREFIX + "_waves", true);
+        tilt = SyncUpSettings.flag(PREFIX + "_tilt", false);
         morphs = SyncUpSettings.flag(PREFIX + "_morphs", true);
         switch (SyncUpSettings.word(PREFIX + "_depth", "normal")) {
             case "subtle": pressedScale = 0.98f; break;
@@ -182,6 +185,11 @@ public final class GlassConfig {
         }
         generation++;
         listen();
+        try {
+            GlassLook.settingsChanged();
+        } catch (Throwable ignored) {
+            // Nothing in front yet.
+        }
         // The colors page's preview shows the glass at the opacity chosen beneath it.
         try {
             app.morphe.extension.syncforreddit.ui.theme.PanePreview.redrawGlass();

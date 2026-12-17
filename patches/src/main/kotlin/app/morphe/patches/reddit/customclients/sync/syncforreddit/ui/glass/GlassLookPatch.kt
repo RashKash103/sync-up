@@ -3,6 +3,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.glass
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -143,6 +144,20 @@ private const val STYLE_TITLE = "Style"
 private const val COLORS_SCREEN_ID = "8602"
 private const val COLORS_REFERENCE = "SYNC_UP_GLASS_COLORS"
 private const val COLORS_XML = "cat_sync_up_glass_colors"
+
+/**
+ * A copy of the floating bar's Bar background row, on the Glass page, since in the Glass style
+ * it says whether the bar takes the Glass opacity at all. Its own words, the same as the bar's:
+ * the two patches do not depend on each other, and the page hides the copy where the floating
+ * bar is not in the build.
+ */
+private const val BAR_KEY = "sync_up_bar_glass"
+private const val BAR_CATEGORY = "sync_up_look_bar_category"
+private val BAR_CHOICES = listOf(
+    "off" to "Solid",
+    "clear" to "See-through",
+    "frosted" to "Frosted (Android 17 QPR2 and later)",
+)
 private const val COLORS_TITLE = "Glass colors"
 private const val PREVIEW_ROW = "com.laurencedawson.reddit_sync.ui.preferences.custom.ThemePreviewPreference"
 private const val SCREEN_REFERENCE = "SYNC_UP_GLASS"
@@ -252,6 +267,9 @@ private val PAGE = listOf(
             true),
         Switch("${KEY}_waves", "Ripples",
             "Voting or saving sends a ripple across the post, which comes back off its edges", true),
+        Switch("${KEY}_tilt", "Tilt",
+            "The wash drifts and turns as the phone is tilted, so the glass seems to float above it",
+            false),
         Choice("${KEY}_depth", "How far a press sinks", listOf(
             "subtle" to "A little", "normal" to "Some", "deep" to "A lot"), "normal"),
     ),
@@ -320,6 +338,8 @@ private val glassLookSettingsPatch = resourcePatch(
                 array("${it.key}_entries", it.choices.map { choice -> choice.second })
                 array("${it.key}_values", it.choices.map { choice -> choice.first })
             }
+            array("${KEY}_bar_glass_entries", BAR_CHOICES.map { it.second })
+            array("${KEY}_bar_glass_values", BAR_CHOICES.map { it.first })
         }
 
         // Built line by line: an indented template is trimmed after what goes into it, which
@@ -399,6 +419,22 @@ private val glassLookSettingsPatch = resourcePatch(
                 rows.forEach { category.add(it) }
                 screen.appendChild(category)
             }
+            val bar = document.createElement("PreferenceCategory")
+            bar.setAttribute("android:key", BAR_CATEGORY)
+            document.createElement(CATEGORY_HEADER).let { header ->
+                header.setAttribute("app:categoryTitle", "Bottom bar")
+                bar.appendChild(header)
+            }
+            document.createElement(LIST).apply {
+                setAttribute("android:key", BAR_KEY)
+                setAttribute("android:title", "Bar background")
+                setAttribute("android:summary", "%s")
+                setAttribute("android:entries", "@array/${KEY}_bar_glass_entries")
+                setAttribute("android:entryValues", "@array/${KEY}_bar_glass_values")
+                setAttribute("android:defaultValue", "off")
+                bar.appendChild(this)
+            }
+            screen.appendChild(bar)
         }
 
         // Sync's Theme management row on the root becomes the Style row, in the same place
@@ -543,6 +579,7 @@ val glassLookPatch = bytecodePatch(
 
     execute {
         requireExtensionMethods(
+            "$EXTENSION_CLASS_DESCRIPTOR->opening(Landroid/content/Context;)V",
             "$SCREEN->screenFor(I)Lpa/d;",
             "$SCREEN->titleFor(I)Ljava/lang/String;",
             "$EXTENSION_CLASS_DESCRIPTOR->$WATCH_METHOD",
@@ -657,6 +694,32 @@ val glassLookPatch = bytecodePatch(
         )
 
         // The floating button, in the bottom bar's color, straight after Sync colors it.
+        // As Sync opens a post from a feed, past its own check that the tap was not a bounce: a
+        // heavy wave goes out across the post's card from the tap. Placed before the method first
+        // reads its context, into the register that read is about to fill.
+        // CommentsPresenterImpl logs the same words in a method of the same shape, so the feed's
+        // own presenter is told apart by the tag it writes with them.
+        Fingerprint(
+            strings = listOf("PostsPresenterImpl", "Opening comments: "),
+            parameters = listOf("Lxa/d;"),
+            returnType = "V",
+        ).method.apply {
+            val read = implementation!!.instructions.indexOfFirst {
+                it.opcode == Opcode.IGET_OBJECT && (it as com.android.tools.smali.dexlib2.iface
+                    .instruction.ReferenceInstruction).reference.toString()
+                    .endsWith(":Landroid/content/Context;")
+            }
+            if (read < 0) throw PatchException("Opening a post reads no context")
+            val instruction = getInstruction<com.android.tools.smali.dexlib2.iface.instruction
+                .TwoRegisterInstruction>(read)
+            val field = (instruction as com.android.tools.smali.dexlib2.iface.instruction
+                .ReferenceInstruction).reference.toString()
+            addInstructions(read, """
+                iget-object v${instruction.registerA}, v${instruction.registerB}, $field
+                invoke-static { v${instruction.registerA} }, $EXTENSION_CLASS_DESCRIPTOR->opening(Landroid/content/Context;)V
+            """)
+        }
+
         fabIsColoredFingerprint.method.callBeforeEachReturn(
             "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->fab(Landroid/view/View;)V",
         )

@@ -38,7 +38,7 @@ DOMAIN = {
     "sync_up_style": (STR, ["stock", "glass"]),
     **{f"sync_up_look_{k}": (B, [True, False]) for k in [
         "feed", "comments", "header", "settings", "media", "sheets", "dialogs", "writing",
-        "edge", "frosted", "motion", "arrive", "press", "morphs"]},
+        "edge", "frosted", "motion", "arrive", "press", "morphs", "waves", "tilt"]},
     "sync_up_look_comment_panes": (STR, ["thread", "comment"]),
     "sync_up_look_media_panes": (STR, ["solid", "glass", "clear", "none"]),
     "sync_up_look_corners": (STR, ["square", "small", "medium", "large", "extra_large"]),
