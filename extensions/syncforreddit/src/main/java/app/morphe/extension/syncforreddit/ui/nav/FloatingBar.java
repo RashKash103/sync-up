@@ -1597,7 +1597,10 @@ public final class FloatingBar {
             }
             GradientDrawable pill = new GradientDrawable();
             pill.setColor(color);
-            pill.setCornerRadius(rail.getWidth() > 0 ? rail.getWidth() / 2f : 40 * density);
+            // Rounded as the narrow rail is, however wide it is dragged: half a wide rail's
+            // width would curve its top and bottom away over what it holds.
+            pill.setCornerRadius(rail.getWidth() > 0
+                    ? Math.min(rail.getWidth() / 2f, 40 * density) : 40 * density);
             rail.setBackground(pill);
             rail.setElevation(LIFT_DP * density);
             rail.setClipToOutline(true);

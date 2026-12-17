@@ -120,7 +120,7 @@ public final class Problems {
                 "Sending a message or comment failed",
                 "Uploading a picture failed",
                 "A settings screen is wrong",
-                "The bottom bar or floating button is wrong",
+                "The bottom bar, floating button, or panes are wrong",
                 "Sync Ultra features are not unlocked",
         });
 

@@ -1353,6 +1353,28 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   from the moment they open. Keeping one pill still over both would take permission to
   draw over other apps.
 
+- <a name="resizable-panes"></a>**Resizable panes** — In tablet mode, three dots mark what can
+  be dragged. They are faint at rest, brighten while held, and fade back a moment after they are
+  let go. With two panes, a narrow gap opens between them with the dots in it: drag them to make
+  the feed or the post wider. The edge follows the finger on a tight spring, catching up with a
+  fast move a moment later. Near the middle, where Sync has the split, a ghost of the handle lights
+  up there, a band in the app's highlight with the dots inside it, and letting go snaps the edge
+  to it. That split is always allowed, however narrow it leaves a pane on a dense screen. The width is kept for landscape and portrait apart, so turning the
+  device puts back the split chosen for that way round. Each pane stays wide enough to draw in:
+  the feed at least 320dp beside the side bar, and the post at least 320dp.
+
+  A second set of dots beside the side bar widens it. From 160dp wide it is Material's expanded
+  side bar: each button's name beside its icon, and the chosen button's pill running under both.
+  Near Sync's own width, the same ghost shows where its edge would go back to.
+  The icons, the avatar, and the floating button stay in the column they stand in when the side
+  bar is narrow. Let go narrower than that, it goes back to Sync's own width. With two panes, a
+  wider side bar takes its room from the post rather than the feed.
+
+  Double-tapping either set of dots puts back what Sync had. Each set has a switch of its own,
+  under Settings → Tablet in a *Pane widths* category: *Drag to resize the panes* and *Drag to
+  widen the side bar*. Turning one off takes its dots away and gives back what Sync had there:
+  the halves and the thin line between the panes, or the side bar at Sync's width.
+
 #### Text
 
 - <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in

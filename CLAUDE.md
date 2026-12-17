@@ -5205,6 +5205,43 @@ narrower than the other.
 own at first, which left out the preview, *Share theme*, *Load theme*, and *Reset*.
 `GatheredSettings.page` naming `MONET_ADVANCED` and the screen's file is the whole of it.
 
+### Two panes are two weights, and the handle is laid over them
+
+**Sync's tablet screen is `activity_main_tablet.xml`: an `InsetTabletLinearLayout` holding the
+side bar and the feed in one `FrameLayout`, and `TabletSecondPaneFrameLayout` beside it, both
+`match_parent` and weighted one.** So the split is always the middle, and with both children
+asking for the whole width, weights work backwards; `PaneSplit` sets both widths to 0 before
+giving its own weights. The second pane is `GONE` in single pane, and the first then takes
+everything whatever its weight. Nothing of Sync's can take a drag at the seam, so the handle is a
+view of ours added to the content frame the layout sits in, placed over the second pane's left
+edge each frame. **The layout's constructor jumps straight to its return where *Advanced insets*
+is off**, so the hook sits right after the superclass's constructor rather than before the
+return, which is jumped over. The share is kept per orientation in the account's settings, so it
+travels in a backup (measured: written, changed, restored with *Settings restored*).
+
+**The side bar is widened by giving it a width and moving the feed's margin by as much**, and
+its names are `TextView`s of ours added first in each `NavigationRailItemView`, so the pill they
+draw when chosen sits behind Material's icon. Material's own pill is hidden (`INVISIBLE`, which
+it never sets itself, so `VISIBLE` gives it back) and its color is read by drawing its drawable
+into a bitmap: the copied drawable drew its pill offset from where its bounds said. The inbox
+shares the feed's coordinator, and Sync hides the feed's button there, so the side bar's copy of
+it is left out while `fragment_messages_str` is shown. Sync's thin line between the panes is a
+bare `View` inside the feed's frame, not the first pane's own child. **Do not cancel the frame while a handle is
+held**: the layout listener returns false when it changes a margin, which is right once and left
+every move of a drag a frame behind, which read as the drag lagging. A drag also never holds the
+edge at a snap point; it follows the finger on a spring and lights where it would land. **Start
+an animation once per change of state, never once per move.** A real finger sends moves faster
+than a `ViewPropertyAnimator` starts, so `animate()` called on every move restarted the fade
+before its first frame and the highlight only appeared once the finger stopped. A script of
+`input motionevent` with pauses in it cannot show this; a loop of moves with no pause can.
+
+**Never take a view out of its parent from `onViewDetachedFromWindow`.** The parent is walking
+its children to detach them as that is called, and a child taken out of the walk leaves a hole
+it then calls into: `NullPointerException` in `ViewGroup.dispatchDetachedFromWindow`, from
+`handleRelaunchActivity`, which took the app down on every fold. The handles are siblings of the
+tablet screen in the content frame, so they are let go of there and taken off a message later.
+Reproduce a fold with `wm size` while the app is open.
+
 ### A comment's width is worked out from the screen, which is wrong on every tablet layout
 
 **`CommentsHtmlTextView.J` sizes a comment's text as `t7.y0.b()` less the row's paddings, and
