@@ -57,6 +57,8 @@ public final class FloatingBar {
     /** How the button sits with the bar: beside it, or joined into it. Matches the patch. */
     static final String SITS = "sync_up_bar_button";
     static final String JOINED = "joined";
+    /** The button in a row of its own above the bar's end, drawn as the bar is. */
+    static final String ABOVE = "above";
     /** How tall the floating bar is drawn, as a share of Material's own. Matches the patch. */
     static final String SIZE = "sync_up_bar_size";
     /** How big the floating button is: the bar's height, or a size of its own. */
@@ -274,7 +276,7 @@ public final class FloatingBar {
      */
     public static boolean holdsTheActions(View button) {
         try {
-            return floating() && SyncUpSettings.flag(BESIDE, true) && joined()
+            return floating() && SyncUpSettings.flag(BESIDE, true) && (joined() || above())
                     && restingAt.containsKey(button);
         } catch (Throwable ex) {
             return false;
@@ -283,6 +285,23 @@ public final class FloatingBar {
 
     private static boolean joined() {
         return JOINED.equals(SyncUpSettings.word(SITS, "beside"));
+    }
+
+    /** Whether the button sits in a row of its own above the bar. */
+    private static boolean above() {
+        return ABOVE.equals(SyncUpSettings.word(SITS, "beside"));
+    }
+
+    /**
+     * How round a button or its row is: round at both ends, or where it sits above the bar and
+     * the bar is rounded rather than a pill, the bar's own corners, so the two are one shape.
+     */
+    private static float cornerOf(View view) {
+        float half = Math.min(view.getWidth(), view.getHeight()) / 2f;
+        if (above() && "rounded".equals(SyncUpSettings.word(SHAPE, "pill"))) {
+            return Math.min(half, ROUNDED_DP * density(view));
+        }
+        return half;
     }
 
     /** Sync's Autohide FAB: whether the button is meant to leave as the feed scrolls. */
@@ -595,7 +614,7 @@ public final class FloatingBar {
             // inset; beside it, the bar keeps its own height whatever size the button is.
             shellHeight = joined ? Math.max(rowHeight, buttonHeight + 2 * pad) : rowHeight;
         }
-        if (button != null) {
+        if (button != null && !above()) {
             if (its.room < 0) {
                 its.room = showing(button) ? 1f : 0f;
                 its.roomWanted = its.room;
@@ -974,8 +993,7 @@ public final class FloatingBar {
     private static final ViewOutlineProvider ROUND_ENDS_UNSHADED = new ViewOutlineProvider() {
         @Override
         public void getOutline(View view, Outline outline) {
-            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
-                    Math.min(view.getWidth(), view.getHeight()) / 2f);
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerOf(view));
             outline.setAlpha(0f);
         }
     };
@@ -984,8 +1002,7 @@ public final class FloatingBar {
     private static final ViewOutlineProvider ROUND_ENDS = new ViewOutlineProvider() {
         @Override
         public void getOutline(View view, Outline outline) {
-            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
-                    Math.min(view.getWidth(), view.getHeight()) / 2f);
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerOf(view));
         }
     };
 
@@ -1177,7 +1194,7 @@ public final class FloatingBar {
     private static final ViewOutlineProvider ROUND_UNSHADED = new ViewOutlineProvider() {
         @Override
         public void getOutline(View view, Outline outline) {
-            outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerOf(view));
             outline.setAlpha(0f);
         }
     };
@@ -1186,7 +1203,7 @@ public final class FloatingBar {
     private static final ViewOutlineProvider ROUND = new ViewOutlineProvider() {
         @Override
         public void getOutline(View view, Outline outline) {
-            outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerOf(view));
         }
     };
 
@@ -1330,6 +1347,12 @@ public final class FloatingBar {
         boolean staysPut = !autohides();
         float barY = staysPut ? bar.getY() - bar.getTranslationY() : bar.getY();
         float middle = barY + shell.getTop() + shell.getTranslationY() + shell.getHeight() / 2f;
+        boolean high = above();
+        if (high) {
+            // Above the bar's end, the gap between them that a button beside it has.
+            middle = barY + shell.getTop() + shell.getTranslationY() - GAP_DP * density(bar)
+                    - button.getHeight() / 2f;
+        }
         float down = middle - button.getHeight() / 2f - button.getTop();
         // As the bar slides away the button goes with it, which takes a button off the screen
         // but left a surface of actions standing above it cut off at the bottom edge. The
@@ -1341,6 +1364,19 @@ public final class FloatingBar {
             float gone = Math.max(0f, Math.min(1f, bar.getTranslationY() / bar.getHeight()));
             float above = Math.max(0f, actions.getHeight() - button.getHeight());
             down += gone * above;
+        }
+        // Above the bar, the row stands its own height and a gap higher, so it is taken that
+        // much further as the bar slides away, and leaves the screen with it.
+        if (high && !staysPut && bar.getHeight() > 0) {
+            float gone = Math.max(0f, Math.min(1f, bar.getTranslationY() / bar.getHeight()));
+            down += gone * (button.getHeight() + GAP_DP * density(bar));
+        }
+        // A change of shape or of where it sits is read by the outlines, which are only asked
+        // again when told to.
+        String shapeNow = high + "/" + SyncUpSettings.word(SHAPE, "pill");
+        if (!shapeNow.equals(shapes.put(button, shapeNow))) {
+            button.invalidateOutline();
+            if (actions != null) actions.invalidateOutline();
         }
         int right = ((View) button.getParent()).getWidth() - its.side - its.pad;
         float across = right - button.getRight();
@@ -1449,6 +1485,9 @@ public final class FloatingBar {
             }
         }
     }
+
+    /** What each button's outline was last drawn for. */
+    private static final Map<View, String> shapes = new WeakHashMap<>();
 
     /** Gives the floating button back the place its layout gave it. */
     private static void putTheButtonBack(FrameLayout bar) {

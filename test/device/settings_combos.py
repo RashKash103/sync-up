@@ -53,7 +53,7 @@ DOMAIN = {
     "sync_up_bar_glass": (STR, ["off", "clear", "frosted"]),
     "sync_up_bar_shape": (STR, ["pill", "rounded"]),
     "sync_up_bar_beside": (B, [True, False]),
-    "sync_up_bar_button": (STR, ["beside", "joined"]),
+    "sync_up_bar_button": (STR, ["beside", "joined", "above"]),
     "sync_up_bar_button_rail": (B, [True, False]),
     "sync_up_panes_resize": (B, [True, False]),
     "sync_up_panes_rail_resize": (B, [True, False]),

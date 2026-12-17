@@ -123,10 +123,11 @@ private val floatingBarSettingsPatch = resourcePatch(
             }
             document.createElement(CHECK_BOX).let { row ->
                 row.setAttribute("android:key", "${KEY}_beside")
-                row.setAttribute("android:title", "Floating button beside the bar")
+                row.setAttribute("android:title", "Floating button with the bar")
                 row.setAttribute(
                     "android:summary",
-                    "Puts Sync's floating button at the end of the floating bar, level with it",
+                    "Draws Sync's floating button as part of the floating bar, in its color " +
+                        "and glass, where chosen below",
                 )
                 row.setAttribute("android:defaultValue", "true")
                 row.setAttribute("android:dependency", "${KEY}_floating")
@@ -184,8 +185,9 @@ private val floatingBarSettingsPatch = resourcePatch(
             array("${KEY}_button_size_entries",
                 listOf("Same as the bar", "Regular", "Smaller", "Smallest"))
             array("${KEY}_button_size_values", listOf("bar", "regular", "smaller", "smallest"))
-            array("${KEY}_button_entries", listOf("Beside the bar", "Joined to the bar"))
-            array("${KEY}_button_values", listOf("beside", "joined"))
+            array("${KEY}_button_entries",
+                listOf("Beside the bar", "Joined to the bar", "Above the bar"))
+            array("${KEY}_button_values", listOf("beside", "joined", "above"))
             array("${KEY}_shape_values", listOf("pill", "rounded"))
             array("${KEY}_glass_entries", GLASSES.map { it.second })
             array("${KEY}_glass_values", GLASSES.map { it.first })

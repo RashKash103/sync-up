@@ -905,17 +905,21 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     as tall as what it holds rather than running the whole height of the screen, and Sync's
     *Navigation rail item position* (Settings → Tablet) moves the whole pill to the top, middle,
     or foot of the screen, with its buttons kept together under the avatar.
-  - **Floating button beside the bar**, on unless turned off, puts Sync's floating button at the
-    end of the floating bar as a round button level with it, and it goes away and comes back with
-    the bar. The bar gives the button its room while the button is showing and grows into that
-    room while Sync has hidden it. Where the button carries more actions, they rise from it in
-    the same glass, rounded at both ends. The button and its actions are made as tall as the bar
-    and drawn in the bar's own color, icon color, glass, and shadow, so the two read as one set,
-    in every style. The button is
-    round on every screen, the inbox included, and its actions leave and return with the bar.
-  - **How the button sits** is *Beside the bar*, a sibling 8dp from it, or *Joined to the
-    bar*, one pill holding both, with the button as a slightly raised disc inside its end and any
-    extra actions in a row beside it, inside the same pill.
+  - **Floating button with the bar**, on unless turned off, draws Sync's floating button as part
+    of the floating bar, where *How the button sits* says, and it goes away and comes back with
+    the bar. The button and its actions are made as tall as the bar and drawn in the bar's own
+    color, icon color, glass, and shadow, so the two read as one set, in every style. The button
+    keeps that look on every screen, the inbox included.
+  - **How the button sits** is one of three:
+    - *Beside the bar*: a round sibling 8dp from its end, level with it. The bar gives the button
+      its room while the button is showing and grows into that room while Sync has hidden it.
+      Any extra actions rise from it in the same glass, rounded at both ends.
+    - *Joined to the bar*: one pill holding both, with the button as a slightly raised disc
+      inside its end and any extra actions in a row beside it, inside the same pill.
+    - *Above the bar*: a row of its own 8dp above the bar's end, with any extra actions laid out
+      beside the button, while the bar keeps its full length. The row is the bar's height and
+      the bar's shape, so with *Rounded* chosen it has the bar's softer corners rather than
+      round ends.
   - **Floating button in the side bar**, on unless turned off, puts the button at the top of the
     floating side bar in tablet mode, under the avatar, with any extra actions in the same
     rounded column below it, and the side bar grows to hold them. On a foldable that is the
