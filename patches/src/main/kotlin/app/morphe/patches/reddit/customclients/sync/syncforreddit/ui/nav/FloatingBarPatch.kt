@@ -122,6 +122,16 @@ private val floatingBarSettingsPatch = resourcePatch(
                 row.setAttribute("android:dependency", "${KEY}_floating")
                 category.appendChild(row)
             }
+            document.createElement(LIST).let { row ->
+                row.setAttribute("android:key", "${KEY}_button")
+                row.setAttribute("android:title", "How the button sits")
+                row.setAttribute("android:summary", "%s")
+                row.setAttribute("android:entries", "@array/${KEY}_button_entries")
+                row.setAttribute("android:entryValues", "@array/${KEY}_button_values")
+                row.setAttribute("android:defaultValue", "beside")
+                row.setAttribute("android:dependency", "${KEY}_beside")
+                category.appendChild(row)
+            }
             above.parentNode.insertBefore(category, above.nextSibling)
         }
 
@@ -138,6 +148,8 @@ private val floatingBarSettingsPatch = resourcePatch(
                 resources.appendChild(array)
             }
             array("${KEY}_shape_entries", listOf("Pill", "Rounded"))
+            array("${KEY}_button_entries", listOf("Beside the bar", "Joined to the bar"))
+            array("${KEY}_button_values", listOf("beside", "joined"))
             array("${KEY}_shape_values", listOf("pill", "rounded"))
             array("${KEY}_glass_entries", GLASSES.map { it.second })
             array("${KEY}_glass_values", GLASSES.map { it.first })

@@ -5110,6 +5110,22 @@ button off the screen but left a surface of actions standing above it cut off at
 `lineUpTheButton` adds the surface's height above the button in proportion to how far the bar has
 gone, so the stack leaves and comes back whole.
 
+**The button is matched to the bar by its size, color, and shadow.** Material's row of icons with
+labels is about 60dp tall and Sync's button 48dp, so a matched pair meant growing the button.
+`setCustomSize` was removed by R8, but Material's size method `FloatingActionButton.u(I)I` returns
+the field `v` (the custom size) wherever it is not zero, so the floating bar writes `v` by
+reflection and asks for a layout, and gives the original back when the bar is off. The surface of
+extra actions builds its parts at the button's size, so its rebuild key carries the button's
+height. *Joined* puts the button above the see-through shell: at its elevation or below it, the
+shell is drawn over it and the disc and its icon come out faint, so a see-through joined button
+is lifted with an outline drawn at zero opacity (`ROUND_UNSHADED`), which keeps it above and casts
+nothing. Beside the bar, the button keeps the shell's shadow even when see-through, since the
+shell keeps its own and the pair otherwise read as two materials. Joined, the actions are laid out in a row
+inside the pill rather than in a column over the button, which stood up out of the bar as a second
+shape (`FloatingBar.holdsTheActions`, asked by `ExtraFabActions.vertical`). The surface is rebuilt
+after the bar first makes room, so `lineUpTheButton` places the bar again whenever the surface's
+width changes; without that the bar's icons ran under the actions.
+
 **The Glass colors page reuses Sync's own preview row, and its key is the class's name.**
 `ThemePreviewPreference`'s constructor calls `w0` (setKey) with its own simple name, so an
 `android:key` in the XML is replaced and `y("ThemePreviewPreference")` is how a page finds it.

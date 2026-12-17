@@ -6,6 +6,7 @@ import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.animation.StateListAnimator;
 import android.animation.ValueAnimator;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.drawable.ColorDrawable;
@@ -52,6 +53,9 @@ public final class FloatingBar {
     static final String GLASS = "sync_up_bar_glass";
     static final String SHAPE = "sync_up_bar_shape";
     static final String BESIDE = "sync_up_bar_beside";
+    /** How the button sits with the bar: beside it, or joined into it. Matches the patch. */
+    static final String SITS = "sync_up_bar_button";
+    static final String JOINED = "joined";
 
     /** The corners of the rounded shape, where it is not a pill. */
     private static final float ROUNDED_DP = 22;
@@ -75,7 +79,10 @@ public final class FloatingBar {
 
     /** The floating button's size where it has not been laid out yet, and the gap beside it. */
     private static final int BUTTON_DP = 56;
-    private static final int GAP_DP = 10;
+    /** The gap between the bar and the button beside it, as Material spaces a toolbar's button. */
+    private static final int GAP_DP = 8;
+    /** How far the button is inset inside the end of the bar it is joined into. */
+    private static final int JOIN_PAD_DP = 6;
 
     /** How long the floating bar takes to make room for the button or take it back. */
     private static final long ROOM_MS = 220;
@@ -109,6 +116,10 @@ public final class FloatingBar {
         boolean underTheHandle;
         /** How far in from the sides the floating bar was last put. */
         int side;
+        /** How far the button is inset in the bar's end where the two are joined, or nothing. */
+        int pad;
+        /** How wide the surface of actions was when the bar last made room for it. */
+        int actionsWidth;
         /**
          * How much of the button's room the floating bar is leaving, from nothing to all of it,
          * and how much it is on its way to. Unknown until the button is first seen.
@@ -156,6 +167,120 @@ public final class FloatingBar {
         }
     }
 
+    /** The color Sync last painted a bar, which the button beside it is given to match. */
+    private static int barColor;
+
+    /** How tall the last floating bar's row was, which a button on a screen with no bar takes. */
+    private static int rowHeightSeen;
+
+    /** Each button's own custom size before it was matched to the bar, to be given back. */
+    private static final Map<View, Integer> sizes = new WeakHashMap<>();
+
+    /**
+     * Material's custom size for its floating button. Its setter was removed by the minifier as
+     * unused, but the field is there, and its size method answers it wherever it is not nothing,
+     * so writing it and asking for a layout is what the setter did.
+     */
+    @Nullable
+    private static java.lang.reflect.Field customSize;
+    private static boolean lookedForCustomSize;
+
+    @Nullable
+    private static java.lang.reflect.Field customSizeOf(View button) {
+        if (lookedForCustomSize) return customSize;
+        lookedForCustomSize = true;
+        for (Class<?> type = button.getClass(); type != null; type = type.getSuperclass()) {
+            if (!type.getName().equals(
+                    "com.google.android.material.floatingactionbutton.FloatingActionButton")) {
+                continue;
+            }
+            try {
+                java.lang.reflect.Field field = type.getDeclaredField("v");
+                if (field.getType() == int.class) {
+                    field.setAccessible(true);
+                    customSize = field;
+                }
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "floating bar: no custom size on the button: " + ex);
+            }
+        }
+        return customSize;
+    }
+
+    private static void sizeTheButton(View button, int size) {
+        java.lang.reflect.Field field = customSizeOf(button);
+        if (field == null || size <= 0) return;
+        try {
+            int now = field.getInt(button);
+            if (!sizes.containsKey(button)) sizes.put(button, now);
+            if (now != size) {
+                field.setInt(button, size);
+                button.requestLayout();
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "floating bar: could not size the button: " + ex);
+        }
+    }
+
+    private static void giveBackTheSize(View button) {
+        Integer had = sizes.remove(button);
+        java.lang.reflect.Field field = customSize;
+        if (had == null || field == null) return;
+        try {
+            field.setInt(button, had);
+            button.requestLayout();
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "floating bar: could not give the button its size: " + ex);
+        }
+    }
+
+    /**
+     * Whether a button's actions are laid out along the floating bar, inside it: where the
+     * button is joined into a bar it has been lined up with.
+     */
+    public static boolean holdsTheActions(View button) {
+        try {
+            return floating() && SyncUpSettings.flag(BESIDE, true) && joined()
+                    && restingAt.containsKey(button);
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    private static boolean joined() {
+        return JOINED.equals(SyncUpSettings.word(SITS, "beside"));
+    }
+
+    /** Whether a button is dressed as the bar's sibling: beside a bar, or alone but rounded. */
+    private static boolean matched(View button) {
+        return floating() && SyncUpSettings.flag(BESIDE, true)
+                && (restingAt.containsKey(button) || Boolean.TRUE.equals(roundedAlone.get(button)));
+    }
+
+    /**
+     * The color the button and its actions are drawn in: the bar's own, so the two read as one
+     * material, or where they are joined a disc a little toward the icon's color, so the button
+     * still stands out of the bar it sits in.
+     */
+    private static int matchedFill(View button) {
+        int bar = barColor | 0xFF000000;
+        if (!joined()) return bar;
+        int icon = Color.BLACK;
+        if (button instanceof android.widget.ImageView) {
+            ColorStateList tint = ((android.widget.ImageView) button).getImageTintList();
+            if (tint != null) icon = tint.getDefaultColor();
+        }
+        float share = 0.12f;
+        int r = Math.round(Color.red(bar) + (Color.red(icon) - Color.red(bar)) * share);
+        int g = Math.round(Color.green(bar) + (Color.green(icon) - Color.green(bar)) * share);
+        int b = Math.round(Color.blue(bar) + (Color.blue(icon) - Color.blue(bar)) * share);
+        return Color.rgb(r, g, b);
+    }
+
+    /** What each matched button's tint and each surface's color were, to be given back. */
+    private static final Map<View, ColorStateList> tints = new WeakHashMap<>();
+    private static final Map<View, Integer> surfaceColors = new WeakHashMap<>();
+
     private static boolean floating() {
         return SyncUpSettings.flag(FLOATING, false);
     }
@@ -191,6 +316,7 @@ public final class FloatingBar {
             return;
         }
         int color = withKept(its.color);
+        barColor = its.color;
         if (floating()) {
             if (its.blurred) {
                 its.blurred = Frost.behind(bar, false);
@@ -273,7 +399,26 @@ public final class FloatingBar {
                 (width - Math.round(WIDEST_DP * density)) / 2);
         int below = Math.round(BELOW_DP * density);
         View button = buttonBeside(bar);
+        boolean joined = button != null && joined();
+        int pad = joined ? Math.round(JOIN_PAD_DP * density) : 0;
         int end = side;
+        // The shell is as tall as the button beside it, or as the button and the inset around it
+        // where the two are joined, so the two read as one size rather than a pill next to a
+        // larger circle. The row of icons is centered in it.
+        int rowHeight = row.getHeight();
+        int shellHeight = rowHeight;
+        if (button != null) {
+            // The button is made as tall as the row, or as the row less the inset where it sits
+            // inside the bar, so the two are one height rather than a pill beside a smaller
+            // circle.
+            if (rowHeight > 0) {
+                rowHeightSeen = rowHeight;
+                sizeTheButton(button, rowHeight - 2 * pad);
+            }
+            int buttonHeight = button.getHeight() > 0
+                    ? button.getHeight() : Math.round(BUTTON_DP * density);
+            shellHeight = Math.max(rowHeight, buttonHeight + 2 * pad);
+        }
         if (button != null) {
             if (its.room < 0) {
                 its.room = showing(button) ? 1f : 0f;
@@ -288,21 +433,29 @@ public final class FloatingBar {
                     across = actions.getWidth();
                 }
             }
-            end = side + Math.round((across + GAP_DP * density) * its.room);
+            float beyond = joined ? across + 2 * pad : across + GAP_DP * density;
+            end = side + Math.round(beyond * its.room);
         }
         its.side = side;
+        its.pad = pad;
         // Material centers the row, and caps how wide each button may be, so the row is often
         // narrower than the room it is given. So both sides are given the same margin, which
         // keeps the row centered in a band as wide as the floating bar, and the band is moved
         // across to where the floating bar goes, row and shell together.
         int each = (side + end) / 2;
         float across = (side - end) / 2f;
-        margins(row, each, each, below);
+        int rowBelow = below + Math.max(0, (shellHeight - rowHeight) / 2);
+        margins(row, each, each, rowBelow);
         row.setTranslationX(across);
-        shell.setTranslationX(across);
+        // Joined, the shell runs the whole width and holds the button at its end; beside, it
+        // runs only as far as the row's band.
+        int shellLeft = joined ? side : each;
+        int shellRight = joined ? side : each;
+        float shellAcross = joined ? 0f : across;
+        shell.setTranslationX(shellAcross);
 
-        int height = row.getHeight();
-        if (height <= 0) {
+        int height = shellHeight;
+        if (rowHeight <= 0) {
             return;
         }
         // The pill is lifted above the gesture handle and can reach past the top of the bar,
@@ -315,25 +468,28 @@ public final class FloatingBar {
         if (row.getTranslationY() != overhang) {
             row.setTranslationY(overhang);
         }
-        float radius = "rounded".equals(SyncUpSettings.word(SHAPE, "pill"))
-                ? Math.min(height / 2f, ROUNDED_DP * density) : height / 2f;
+        boolean rounded = "rounded".equals(SyncUpSettings.word(SHAPE, "pill"));
+        float radius = rounded ? Math.min(height / 2f, ROUNDED_DP * density) : height / 2f;
         shape.setCornerRadius(radius);
+        float rowRadius = rounded ? Math.min(rowHeight / 2f, ROUNDED_DP * density)
+                : rowHeight / 2f;
         // The row of buttons has a faint square background of its own, which showed as square
         // corners over the pill wherever there was something dark behind it.
         if (!(row.getOutlineProvider() instanceof Rounded)
-                || ((Rounded) row.getOutlineProvider()).radius != radius) {
-            row.setOutlineProvider(new Rounded(radius));
+                || ((Rounded) row.getOutlineProvider()).radius != rowRadius) {
+            row.setOutlineProvider(new Rounded(rowRadius));
             row.setClipToOutline(true);
         }
         FrameLayout.LayoutParams wanted = (FrameLayout.LayoutParams) shell.getLayoutParams();
         ViewGroup.LayoutParams rows = row.getLayoutParams();
         int gravity = rows instanceof FrameLayout.LayoutParams
                 ? ((FrameLayout.LayoutParams) rows).gravity : wanted.gravity;
-        if (wanted.height != height || wanted.leftMargin != each || wanted.rightMargin != each
+        if (wanted.height != height || wanted.leftMargin != shellLeft
+                || wanted.rightMargin != shellRight
                 || wanted.bottomMargin != below || wanted.gravity != gravity) {
             wanted.height = height;
-            wanted.leftMargin = each;
-            wanted.rightMargin = each;
+            wanted.leftMargin = shellLeft;
+            wanted.rightMargin = shellRight;
             wanted.bottomMargin = below;
             wanted.gravity = gravity;
             shell.setLayoutParams(wanted);
@@ -505,17 +661,41 @@ public final class FloatingBar {
         if (actions == null) return;
         Drawable behind = actions.getBackground();
         int want = kept();
+        if (behind instanceof GradientDrawable && matched(button) && barColor != 0) {
+            int fill = matchedFill(button);
+            Integer set = surfaceColors.get(actions);
+            if (set == null || set != fill) {
+                ((GradientDrawable) behind).setColor(fill);
+                surfaceColors.put(actions, fill);
+            }
+        }
         if (behind != null && behind.getAlpha() != want) {
             behind.setAlpha(want);
         }
-        if (actions.getOutlineProvider() != ROUND_ENDS) {
-            actions.setOutlineProvider(ROUND_ENDS);
+        // As the button: the bar's height beside it, and above the bar with no shadow where
+        // the two are joined, since the stack rises out of the bar's end.
+        float over = !matched(button) ? (want < 0xFF ? 0f : actions.getElevation())
+                : LIFT_DP * density(button) * (joined() ? 1.5f : 1f);
+        if (actions.getElevation() != over) {
+            actions.setElevation(over);
+        }
+        ViewOutlineProvider ends = matched(button) && joined() && want < 0xFF
+                ? ROUND_ENDS_UNSHADED : ROUND_ENDS;
+        if (actions.getOutlineProvider() != ends) {
+            actions.setOutlineProvider(ends);
             actions.setClipToOutline(true);
         }
-        if (want < 0xFF && actions.getElevation() != 0) {
-            actions.setElevation(0);
-        }
     }
+
+    /** The same, casting no shadow. */
+    private static final ViewOutlineProvider ROUND_ENDS_UNSHADED = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                    Math.min(view.getWidth(), view.getHeight()) / 2f);
+            outline.setAlpha(0f);
+        }
+    };
 
     /** Rounded at both ends, along whichever side is the longer. */
     private static final ViewOutlineProvider ROUND_ENDS = new ViewOutlineProvider() {
@@ -546,8 +726,37 @@ public final class FloatingBar {
                             button.getStateListAnimator()});
                     button.setStateListAnimator(null);
                 }
-                if (button.getElevation() != 0 || button.getTranslationZ() != 0) {
-                    button.setElevation(0);
+                // Joined, it still has to be above the bar it sits in, or the see-through bar is
+                // drawn over it; it is lifted with an outline drawn at no opacity, which keeps it
+                // above and casts nothing.
+                // Beside the bar it keeps the bar's own height and shadow, so the two see-through
+                // shapes are the same material; the bar keeps its shadow too.
+                boolean sibling = matched(button) && !joined();
+                float over = !matched(button) ? 0f
+                        : LIFT_DP * density(button) * (joined() ? 1.5f : 1f);
+                if (button.getElevation() != over || button.getTranslationZ() != 0) {
+                    button.setElevation(over);
+                    button.setTranslationZ(0);
+                }
+                ViewOutlineProvider shape = over > 0 && !sibling ? ROUND_UNSHADED : ROUND;
+                if (restingAt.containsKey(button) || roundedAlone.containsKey(button)) {
+                    if (button.getOutlineProvider() != shape) button.setOutlineProvider(shape);
+                }
+            } else if (matched(button)) {
+                if (button.getOutlineProvider() == ROUND_UNSHADED) {
+                    button.setOutlineProvider(ROUND);
+                }
+                // As high as the bar, so the two cast the same shadow, and a little higher where
+                // the button is a disc inside it: lower, the bar was drawn over it, and through a
+                // see-through bar the disc and its icon came out faint.
+                if (!lifts.containsKey(button)) {
+                    lifts.put(button, new Object[] {button.getElevation(),
+                            button.getStateListAnimator()});
+                    button.setStateListAnimator(null);
+                }
+                float lift = LIFT_DP * density(button) * (joined() ? 1.5f : 1f);
+                if (button.getElevation() != lift || button.getTranslationZ() != 0) {
+                    button.setElevation(lift);
                     button.setTranslationZ(0);
                 }
             } else {
@@ -556,6 +765,16 @@ public final class FloatingBar {
                     button.setElevation((Float) lift[0]);
                     button.setStateListAnimator((StateListAnimator) lift[1]);
                 }
+            }
+            if (matched(button) && barColor != 0) {
+                int fill = matchedFill(button);
+                ColorStateList now = button.getBackgroundTintList();
+                if (!tints.containsKey(button)) tints.put(button, now);
+                if (now == null || now.getDefaultColor() != fill) {
+                    button.setBackgroundTintList(ColorStateList.valueOf(fill));
+                }
+            } else {
+                giveBackTheTint(button);
             }
             boolean blur = blurs();
             Boolean was = buttons.get(button);
@@ -631,11 +850,15 @@ public final class FloatingBar {
         boolean wanted = floating() && SyncUpSettings.flag(BESIDE, true) && !hasBar(button);
         boolean was = Boolean.TRUE.equals(roundedAlone.get(button));
         if (wanted) {
-            if (button.getOutlineProvider() != ROUND) {
+            if (button.getOutlineProvider() != ROUND && button.getOutlineProvider() != ROUND_UNSHADED) {
                 button.setOutlineProvider(ROUND);
                 button.setClipToOutline(true);
             }
             roundedAlone.put(button, true);
+            if (rowHeightSeen > 0) {
+                int pad = joined() ? Math.round(JOIN_PAD_DP * density(button)) : 0;
+                sizeTheButton(button, rowHeightSeen - 2 * pad);
+            }
             glaze(button);
         } else if (was) {
             roundedAlone.remove(button);
@@ -659,8 +882,19 @@ public final class FloatingBar {
             }
             Boolean blurred = buttons.remove(button);
             if (Boolean.TRUE.equals(blurred)) Frost.behind(button, false);
+            giveBackTheTint(button);
+            giveBackTheSize(button);
         }
     }
+
+    /** A circle as wide as the view that clips it but casts no shadow. */
+    private static final ViewOutlineProvider ROUND_UNSHADED = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            outline.setAlpha(0f);
+        }
+    };
 
     /** A circle as wide as the view. */
     private static final ViewOutlineProvider ROUND = new ViewOutlineProvider() {
@@ -715,6 +949,20 @@ public final class FloatingBar {
     private static void lineUpTheButton(FrameLayout bar, Its its) {
         View shell = its.shell;
         View button = buttonBeside(bar);
+        // The surface of actions is built after the bar first makes room, and again whenever
+        // what it holds changes, and laid along the bar it needs room as wide as itself: the
+        // room is made again when its width changes, or the bar's icons ran under it.
+        if (button != null && bar.getParent() instanceof ViewGroup) {
+            View actions = ((ViewGroup) bar.getParent()).findViewWithTag(MORE_ACTIONS);
+            int wide = actions == null ? 0 : actions.getWidth();
+            if (wide != its.actionsWidth) {
+                its.actionsWidth = wide;
+                ViewGroup row = rowOf(bar);
+                if (row != null) {
+                    place(bar, row, its);
+                }
+            }
+        }
         if (button == null && !restingAt.isEmpty()) {
             putTheButtonBack(bar);
             if (its.room > 0) {
@@ -794,7 +1042,7 @@ public final class FloatingBar {
             float above = Math.max(0f, actions.getHeight() - button.getHeight());
             down += gone * above;
         }
-        int right = ((View) button.getParent()).getWidth() - its.side;
+        int right = ((View) button.getParent()).getWidth() - its.side - its.pad;
         float across = right - button.getRight();
         if (button.getTranslationY() != down) {
             button.setTranslationY(down);
@@ -859,6 +1107,24 @@ public final class FloatingBar {
         making.start();
     }
 
+    /**
+     * Gives a button back the tint Sync gave it, and its actions their color. The surface of
+     * actions is built in the button's tint, so it is built again in it the next time Sync paints.
+     */
+    private static void giveBackTheTint(View button) {
+        if (!tints.containsKey(button)) return;
+        ColorStateList had = tints.remove(button);
+        button.setBackgroundTintList(had);
+        if (button.getParent() instanceof ViewGroup) {
+            View actions = ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS);
+            Drawable behind = actions == null ? null : actions.getBackground();
+            if (surfaceColors.remove(actions) != null && had != null
+                    && behind instanceof GradientDrawable) {
+                ((GradientDrawable) behind).setColor(had.getDefaultColor());
+            }
+        }
+    }
+
     /** Gives the floating button back the place its layout gave it. */
     private static void putTheButtonBack(FrameLayout bar) {
         if (!(bar.getParent() instanceof ViewGroup)) {
@@ -873,6 +1139,13 @@ public final class FloatingBar {
                 child.setTranslationY(was[1]);
                 child.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
                 child.setClipToOutline(false);
+                giveBackTheTint(child);
+                giveBackTheSize(child);
+                Object[] lift = lifts.remove(child);
+                if (lift != null) {
+                    child.setElevation((Float) lift[0]);
+                    child.setStateListAnimator((StateListAnimator) lift[1]);
+                }
             }
         }
     }

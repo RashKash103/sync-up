@@ -195,9 +195,11 @@ public final class ExtraFabActions {
         }
 
         List<Integer> wanted = chosen();
+        // The button's size too: its parts are built at its size, and the floating bar can
+        // change it to match the bar beside it.
         String now = wanted + "+" + mainAction() + "/"
-                + SyncUpSettings.number(ORIENTATION, VERTICAL)
-                + "/" + SyncUpSettings.flag(SEPARATORS, true);
+                + vertical(fab)
+                + "/" + SyncUpSettings.flag(SEPARATORS, true) + "/" + fab.getHeight();
         Its its = of(fab);
         if (now.equals(its.built) && parent.findViewWithTag(TAG) != null) {
             return;
@@ -255,9 +257,21 @@ public final class ExtraFabActions {
         return actions;
     }
 
+    /**
+     * Whether the actions stand in a column over the button. Where the button is joined into a
+     * floating bar they are laid out in a row along the bar instead, inside the same pill:
+     * a column there stood up out of the bar as a second shape.
+     */
+    private static boolean vertical(View fab) {
+        if (app.morphe.extension.syncforreddit.ui.nav.FloatingBar.holdsTheActions(fab)) {
+            return false;
+        }
+        return SyncUpSettings.number(ORIENTATION, VERTICAL) == VERTICAL;
+    }
+
     private static LinearLayout build(View fab, List<Integer> actions) {
         Context context = fab.getContext();
-        boolean vertical = SyncUpSettings.number(ORIENTATION, VERTICAL) == VERTICAL;
+        boolean vertical = vertical(fab);
         boolean separators = SyncUpSettings.flag(SEPARATORS, true);
 
         Its its = of(fab);
@@ -657,7 +671,7 @@ public final class ExtraFabActions {
             fillIn(fab, surface);
         }
 
-        boolean vertical = SyncUpSettings.number(ORIENTATION, VERTICAL) == VERTICAL;
+        boolean vertical = vertical(fab);
         float x = vertical
                 ? fab.getX() + (fab.getWidth() - surface.getWidth()) / 2f
                 : fab.getX() + fab.getWidth() - surface.getWidth();

@@ -905,7 +905,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     end of the floating bar as a round button level with it, and it goes away and comes back with
     the bar. The bar gives the button its room while the button is showing and grows into that
     room while Sync has hidden it. Where the button carries more actions, they rise from it in
-    the same glass, rounded at both ends.
+    the same glass, rounded at both ends. The button and its actions are made as tall as the bar
+    and drawn in the bar's own color, glass, and shadow, so the two read as one set. The button is
+    round on every screen, the inbox included, and its actions leave and return with the bar.
+  - **How the button sits** is *Beside the bar*, a sibling 8dp from it, or *Joined to the bar*,
+    one pill holding both, with the button as a slightly raised disc inside its end and any extra
+    actions in a row beside it, inside the same pill.
   - **Glass behind the bar and the floating button** is *Off*, *See-through*, or *Frosted*.
     See-through lets the feed show through both. Frosted blurs it as well, on Android 17 QPR2 and
     later, and is see-through on anything older. It applies to the ordinary bar too, without the
