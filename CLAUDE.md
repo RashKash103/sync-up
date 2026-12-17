@@ -5131,7 +5131,11 @@ width changes; without that the bar's icons ran under the actions.
 from the bar sliding in and out, so on a slow scroll up the bar came back with an empty space at
 its end and the button grew into it a moment later. Beside the bar, `keepShown` holds it visible
 at full size (and opaque where no surface of actions stands in for it), so the two leave and
-arrive together. `lineUpTheButton` also moves the surface of actions by as much as it moves the
+arrive together. **Only with Autohide FAB on** (`main_fab_hide`, `Settings.mainFabAutohide`): with it off the
+reader has asked for a button that never leaves, so the button is lined up with where the bar
+rests (`bar.getY()` less its translation) rather than where it is drawn, and stays on the screen
+while the bar slides away, beside the bar and joined to it alike. Making it travel with the bar
+regardless broke that setting. `lineUpTheButton` also moves the surface of actions by as much as it moves the
 button in the same frame: the surface is placed by a listener of its own, which can run first and
 place it where the button was, a step behind while the bar slides in.
 

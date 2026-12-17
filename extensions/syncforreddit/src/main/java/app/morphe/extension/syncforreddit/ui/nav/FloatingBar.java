@@ -251,6 +251,17 @@ public final class FloatingBar {
         return JOINED.equals(SyncUpSettings.word(SITS, "beside"));
     }
 
+    /** Sync's Autohide FAB: whether the button is meant to leave as the feed scrolls. */
+    private static boolean autohides() {
+        try {
+            com.laurencedawson.reddit_sync.singleton.SettingsSingleton.Settings settings =
+                    com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x();
+            return settings == null || settings.mainFabAutohide;
+        } catch (Throwable ex) {
+            return true;
+        }
+    }
+
     private static void keepShown(View button) {
         if (button.getVisibility() != View.VISIBLE) {
             button.setVisibility(View.VISIBLE);
@@ -1055,14 +1066,20 @@ public final class FloatingBar {
             button.setOutlineProvider(ROUND);
             button.setClipToOutline(true);
         }
-        float middle = bar.getY() + shell.getTop() + shell.getTranslationY() + shell.getHeight() / 2f;
+        // With Autohide FAB off the button stays where it is while the bar slides away, so it is
+        // lined up with where the bar rests rather than where it is drawn; with it on the two
+        // leave and come back together.
+        boolean staysPut = !autohides();
+        float barY = staysPut ? bar.getY() - bar.getTranslationY() : bar.getY();
+        float middle = barY + shell.getTop() + shell.getTranslationY() + shell.getHeight() / 2f;
         float down = middle - button.getHeight() / 2f - button.getTop();
         // As the bar slides away the button goes with it, which takes a button off the screen
         // but left a surface of actions standing above it cut off at the bottom edge. The
         // button goes further by as much of the surface's height above it as the bar has gone,
         // so the whole stack leaves with the bar and comes back with it.
         View actions = ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS);
-        if (actions != null && actions.getVisibility() == View.VISIBLE && bar.getHeight() > 0) {
+        if (!staysPut && actions != null && actions.getVisibility() == View.VISIBLE
+                && bar.getHeight() > 0) {
             float gone = Math.max(0f, Math.min(1f, bar.getTranslationY() / bar.getHeight()));
             float above = Math.max(0f, actions.getHeight() - button.getHeight());
             down += gone * above;
