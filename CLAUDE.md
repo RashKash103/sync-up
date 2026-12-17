@@ -5126,6 +5126,15 @@ shape (`FloatingBar.holdsTheActions`, asked by `ExtraFabActions.vertical`). The 
 after the bar first makes room, so `lineUpTheButton` places the bar again whenever the surface's
 width changes; without that the bar's icons ran under the actions.
 
+**A button beside the floating bar is kept shown, because it travels with the bar.** With
+*Autohide FAB* on, Sync hides and shows its button by a scroll-direction rule of its own, apart
+from the bar sliding in and out, so on a slow scroll up the bar came back with an empty space at
+its end and the button grew into it a moment later. Beside the bar, `keepShown` holds it visible
+at full size (and opaque where no surface of actions stands in for it), so the two leave and
+arrive together. `lineUpTheButton` also moves the surface of actions by as much as it moves the
+button in the same frame: the surface is placed by a listener of its own, which can run first and
+place it where the button was, a step behind while the bar slides in.
+
 **The Glass colors page reuses Sync's own preview row, and its key is the class's name.**
 `ThemePreviewPreference`'s constructor calls `w0` (setKey) with its own simple name, so an
 `android:key` in the XML is replaced and `y("ThemePreviewPreference")` is how a page finds it.

@@ -251,6 +251,23 @@ public final class FloatingBar {
         return JOINED.equals(SyncUpSettings.word(SITS, "beside"));
     }
 
+    private static void keepShown(View button) {
+        if (button.getVisibility() != View.VISIBLE) {
+            button.setVisibility(View.VISIBLE);
+        }
+        if (button.getScaleX() != 1f || button.getScaleY() != 1f) {
+            button.setScaleX(1f);
+            button.setScaleY(1f);
+        }
+        // Material fades it as well as shrinking it. Where the surface of actions stands in for
+        // the button, the button is kept clear on purpose, so it is left as it is.
+        boolean coveredByActions = button.getParent() instanceof ViewGroup
+                && ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS) != null;
+        if (!coveredByActions && button.getAlpha() != 1f) {
+            button.setAlpha(1f);
+        }
+    }
+
     /** Whether a button is dressed as the bar's sibling: beside a bar, or alone but rounded. */
     private static boolean matched(View button) {
         return floating() && SyncUpSettings.flag(BESIDE, true)
@@ -949,6 +966,14 @@ public final class FloatingBar {
     private static void lineUpTheButton(FrameLayout bar, Its its) {
         View shell = its.shell;
         View button = buttonBeside(bar);
+        // Beside the bar the button travels with it, off the screen and back, so Sync's own
+        // hiding of it as the feed scrolls is not needed, and it made the button arrive after
+        // the bar: on a slow scroll up the bar came back with an empty space at its end and the
+        // button grew into it a moment later. It is kept shown at its full size instead, and
+        // the two leave and arrive together.
+        if (button != null && restingAt.containsKey(button) && matched(button)) {
+            keepShown(button);
+        }
         // The surface of actions is built after the bar first makes room, and again whenever
         // what it holds changes, and laid along the bar it needs room as wide as itself: the
         // room is made again when its width changes, or the bar's icons ran under it.
@@ -1045,7 +1070,14 @@ public final class FloatingBar {
         int right = ((View) button.getParent()).getWidth() - its.side - its.pad;
         float across = right - button.getRight();
         if (button.getTranslationY() != down) {
+            float before = button.getTranslationY();
             button.setTranslationY(down);
+            // The surface of actions is placed from the button by a listener of its own, which
+            // can run before this one in a frame and so place it where the button was. Moved by
+            // as much here as well, it stays level with the bar while the bar slides in.
+            if (actions != null) {
+                actions.setY(actions.getY() + (down - before));
+            }
         }
         if (button.getTranslationX() != across) {
             button.setTranslationX(across);
