@@ -5137,6 +5137,14 @@ rests (`bar.getY()` less its translation) rather than where it is drawn, and sta
 while the bar slides away, beside the bar and joined to it alike. Making it travel with the bar
 regardless broke that setting.
 
+**The surface of extra actions is a copy of the button's own Material shape**, made with
+whatever tint the button had when it was copied, so in Stock it kept Sync's button color beside a
+bar of another color (Glass hid this by repainting the button first). The floating bar tints that
+copy as well as a plain shape, and gives the button's and the actions' icons the bar's icon color
+(`gb.i.D()`). **The floating rail is fitted to its buttons each frame** rather than left to wrap:
+it is measured before the buttons of ours are settled, and a wrapping rail kept the height of
+three and cut Settings off below them.
+
 **The floating bar's size shortens Material's row of buttons, and the rest follows it.**
 `FloatingBar.sized` sets the row's layout height to a share of the height Material first gave it,
 never below an icon plus any label shown plus a little room (with labels on, a smaller row put them

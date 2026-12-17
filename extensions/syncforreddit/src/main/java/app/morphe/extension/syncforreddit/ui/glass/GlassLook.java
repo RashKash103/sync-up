@@ -278,6 +278,10 @@ public final class GlassLook {
     /** The generation of the settings everything on the screen was last dressed for. */
     private static int dressedFor = -1;
 
+    /** The palette everything on the screen was last dressed in. */
+    @Nullable
+    private static Palette dressedIn;
+
     /** The glass's hue in a mode, opaque. */
     static int tintColor(boolean dark) {
         return Palette.tint(dark);
@@ -312,6 +316,12 @@ public final class GlassLook {
         return Palette.edge(dark);
     }
 
+    /** Has everything of ours dressed afresh on the next frame, as a change of mode needs. */
+    static void dressAgain() {
+        stale.clear();
+        stale.putAll(given);
+    }
+
     /** One frame's worth: puts on whatever has come off, or takes the look away. */
     private static void dress(Activity activity) {
         if (dressedFor != GlassConfig.generation) {
@@ -336,11 +346,29 @@ public final class GlassLook {
         for (String name : BACKDROPS) {
             for (View backdrop : all(root, name)) {
                 if (palette == null) palette = Palette.of(backdrop, backgrounds);
-                if (on) wear(backdrop, palette.backdrop); else giveBack(backdrop);
+                // A wash of its own for each: one drawing shared between two views takes the
+                // bounds of whichever was drawn last, so in tablet mode the feed's wash stopped
+                // where the post beside it stops, above its tabs, and left a band at the foot.
+                Palette inUse = palette;
+                if (on) wear(backdrop, () -> new Aurora(inUse.background, inUse.accent, inUse.dark));
+                else giveBack(backdrop);
             }
         }
         if (palette == null) {
             return;
+        }
+        if (palette != dressedIn) {
+            // Dark mode or Sync's theme changed under the screen. Sync paints its own views again,
+            // which is noticed by itself, but the wash and every other drawing of ours on a view
+            // Sync leaves alone would keep the old mode's colors, so all of it is dressed again.
+            if (dressedIn != null) {
+                stale.clear();
+                stale.putAll(given);
+                for (Map.Entry<View, Boolean> chip : new java.util.ArrayList<>(chips.entrySet())) {
+                    dressChip(chip.getKey(), chip.getValue());
+                }
+            }
+            dressedIn = palette;
         }
         // Behind the whole screen as well, which in tablet mode is what the rail floats over.
         // Where Sync swipes the screen away to show the one beneath, the wash goes on what is
@@ -355,6 +383,24 @@ public final class GlassLook {
             Palette inUse = palette;
             if (on) wear(washed, () -> new Aurora(inUse.background, inUse.accent, inUse.dark));
             else giveBack(washed);
+            // A subreddit's own window in tablet mode lays its panes out in layouts Sync paints
+            // solid, which covered the wash wherever no pane drew over it: down the rail's
+            // column, and as a band along the foot under the tabs of open posts, where each
+            // pane's contents stop short. Every solid layer between the wash and a pane is
+            // cleared.
+            for (String name : BACKDROPS) {
+                for (View backdrop : all(root, name)) {
+                    for (android.view.ViewParent up = backdrop.getParent();
+                            up instanceof View && up != washed; up = up.getParent()) {
+                        View layer = (View) up;
+                        // Solid, or already cleared here; never a drawing of ours on the layer.
+                        boolean painted = layer.getBackground() instanceof ColorDrawable
+                                || (given.containsKey(layer) && given.get(layer) == null);
+                        if (!painted) continue;
+                        if (on) wear(layer, (Drawable) null); else giveBack(layer);
+                    }
+                }
+            }
         }
         for (String name : CLEAR) {
             // The comments list wears the thread panes instead, where they are chosen.
@@ -1048,6 +1094,13 @@ public final class GlassLook {
         }
     }
 
+    /**
+     * Every chip dressed, and whether it was the chosen one. Sync colors a chip as it binds it,
+     * which a change of dark mode does not always do again, so a mode change left the chips under
+     * a feed's title in the old mode's glass; they are dressed again from here instead.
+     */
+    private static final Map<View, Boolean> chips = new WeakHashMap<>();
+
     private static void dressChip(View view, boolean chosen) {
         try {
             if (!on() || !GlassConfig.header
@@ -1055,6 +1108,7 @@ public final class GlassLook {
                 return;
             }
             com.google.android.material.chip.Chip chip = (com.google.android.material.chip.Chip) view;
+            chips.put(chip, chosen);
             boolean dark = t7.s.e();
             float density = view.getResources().getDisplayMetrics().density;
             int fill = Palette.fill(dark);
@@ -1062,11 +1116,86 @@ public final class GlassLook {
                 fill = (gb.i.m() & 0x00FFFFFF) | (dark ? 0x99000000 : 0xB3000000);
             }
             chip.N(ColorStateList.valueOf(fill));
+            inTheMode(chip, dark);
             GlassMotion.pressable(chip);
             chip.S(ColorStateList.valueOf(Palette.edge(dark)));
             chip.T(Math.max(1f, EDGE_DP * density));
         } catch (Throwable ex) {
             Logger.printInfo(() -> "glass: could not dress a chip: " + ex);
+        }
+    }
+
+    /** Material's surface and text on it, light and dark, which Sync's chips are inflated with. */
+    private static final int LIGHT_SURFACE = 0xFFFFFBFE;
+    private static final int DARK_SURFACE = 0xFF1C1B1F;
+    private static final int LIGHT_ON_SURFACE = 0xFF1C1B1F;
+    private static final int DARK_ON_SURFACE = 0xFFE6E1E5;
+
+    /**
+     * A chip's surface and words in the mode the app is in. Material draws a chip's surface under
+     * its fill, and both it and the words are read from the theme once, as the chip is inflated;
+     * Sync's screens are not built again when the phone changes mode, so after a switch to dark
+     * the glass fill, which is see-through, lay over the light surface with the light theme's
+     * dark words on it. Only Material's own two values are swapped, so a color Sync chose stays.
+     */
+    private static void inTheMode(com.google.android.material.chip.Chip chip, boolean dark) {
+        int words = chip.getCurrentTextColor() | 0xFF000000;
+        int wantedWords = dark ? DARK_ON_SURFACE : LIGHT_ON_SURFACE;
+        if (words != wantedWords && (words == LIGHT_ON_SURFACE || words == DARK_ON_SURFACE)) {
+            chip.setTextColor(wantedWords);
+        }
+        Object drawing = chipDrawingOf(chip);
+        if (!(drawing instanceof Drawable)) return;
+        int surface = dark ? DARK_SURFACE : LIGHT_SURFACE;
+        int other = dark ? LIGHT_SURFACE : DARK_SURFACE;
+        boolean changed = false;
+        for (java.lang.reflect.Field field : drawing.getClass().getDeclaredFields()) {
+            if (field.getType() != ColorStateList.class
+                    || java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                ColorStateList held = (ColorStateList) field.get(drawing);
+                if (held != null && held.getDefaultColor() == other) {
+                    field.set(drawing, ColorStateList.valueOf(surface));
+                    changed = true;
+                }
+            } catch (Throwable ex) {
+                // Left as Sync built it.
+            }
+        }
+        if (changed) {
+            // The color drawn is worked out as the state changes, so the state is changed.
+            Drawable drawn = (Drawable) drawing;
+            int[] state = drawn.getState();
+            drawn.setState(new int[] {android.R.attr.state_window_focused, -1});
+            drawn.setState(state);
+            chip.invalidate();
+        }
+    }
+
+    @Nullable
+    private static java.lang.reflect.Field chipDrawing;
+
+    @Nullable
+    private static Object chipDrawingOf(View chip) {
+        try {
+            if (chipDrawing == null) {
+                for (Class<?> type = chip.getClass(); type != null && chipDrawing == null;
+                        type = type.getSuperclass()) {
+                    for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                        if (field.getType().getName().endsWith("chip.ChipDrawable")) {
+                            field.setAccessible(true);
+                            chipDrawing = field;
+                            break;
+                        }
+                    }
+                }
+            }
+            return chipDrawing == null ? null : chipDrawing.get(chip);
+        } catch (Throwable ex) {
+            return null;
         }
     }
 
@@ -1463,13 +1592,11 @@ public final class GlassLook {
         final int background;
         final boolean dark;
         final int accent;
-        final Drawable backdrop;
 
         private Palette(int background, int accent) {
             this.background = background;
             this.accent = accent;
             this.dark = luminance(background) < 0.4;
-            this.backdrop = new Aurora(background, accent, dark);
         }
 
         /** Built afresh only when Sync's own colors change, which a theme or a mode change does. */

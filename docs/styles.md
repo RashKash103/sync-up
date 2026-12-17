@@ -126,7 +126,7 @@ are in `glass/GlassLookPatch.kt` unless said otherwise.
 
 | Part | How Glass reaches it | Notes |
 | --- | --- | --- |
-| The wash | `GlassLook.dress`: `BACKDROPS` (`coordinator`, `fragment_comments_coordinator`) and `android.R.id.content` wear an `Aurora` | The screen's background with soft pools of the accent. Glass needs something behind it to read as glass. Where Sync's swipe back moves a child of its own (`ac.a`), the wash goes on that child, or it stays put and hides the screen being uncovered. Strength is `sync_up_look_wash_amount`, 0 to 100, read as an `int` |
+| The wash | `GlassLook.dress`: `BACKDROPS` (`coordinator`, `fragment_comments_coordinator`) and `android.R.id.content` wear an `Aurora` | The screen's background with soft pools of the accent. Glass needs something behind it to read as glass. Where Sync's swipe back moves a child of its own (`ac.a`), the wash goes on that child, or it stays put and hides the screen being uncovered. Strength is `sync_up_look_wash_amount`, 0 to 100, read as an `int`. Each coordinator wears an `Aurora` of its own: one drawing shared between the feed and a post beside it took the shorter pane's bounds, and the feed's wash stopped above the post's tabs, a band across the foot in tablet mode. Every solid layer between the wash and a coordinator is cleared too, since a subreddit's own window in tablet mode paints its pane layout solid |
 | Clearing Sync's own backgrounds | `CLEAR` ids worn as `null` | The app bar, toolbars, refresh layouts, and lists. A list that wears something of its own (the thread's panes) must be taken off this list, which runs first each frame and would otherwise win |
 | The status bar band | `statusBandIsColored/IsFaded` fingerprints on `CustomCoordinatorLayout` | Drawn by the coordinator with two `Paint` fields, colored in `n0()` and faded in `l0(float)`; the window's own status bar color is already clear |
 
@@ -158,8 +158,8 @@ are in `glass/GlassLookPatch.kt` unless said otherwise.
 | Part | How | Notes |
 | --- | --- | --- |
 | Header buttons | `BUBBLES` (`menu_search`, `menu_sort`, `menu_more`, `menu_comments_more`) wear a `Bubble` | A `Bubble` is a circle the size of the narrower side; a plain oval stretches to the view's shape |
-| Chips | `ContentChip.l0(Z)` and `.n0(Z)` | **A Material `Chip` ignores a background from outside.** Color it through its own setters (`N` background, `S` stroke color, `T` stroke width) straight after Sync does |
-| The bottom bar and rail | `nav/FloatingBar` (*Floating bottom bar and rail*) | A separate patch with its own glass setting (`sync_up_bar_glass`, *Bar background*, which the Glass page carries a copy of in a *Bottom bar* category, hidden by `GlassScreen` where the bar's own word list is not in the build, since neither patch depends on the other). In Glass, *See-through* keeps 25% to 90% of the bar's color by the Glass opacity: kept between 60% and 92%, every step read alike over a feed. Its color is read off what Sync just painted, so it follows any style's palette. In Glass, how much of that color a see-through or frosted bar keeps follows Glass's opacity for the mode (`FloatingBar.glassStyleKeeps`), since a reader set to *Milky* found the bar still too clear; a new style that has an opacity should be asked there too |
+| Chips | `ContentChip.l0(Z)` and `.n0(Z)` | **A Material `Chip` ignores a background from outside.** Color it through its own setters (`N` background, `S` stroke color, `T` stroke width) straight after Sync does. Every chip dressed is remembered and dressed again when the palette changes, since a change of dark mode does not always have Sync bind its chips again. A see-through fill also needs the chip's own surface and words in the new mode: Material reads both from the theme as the chip is inflated, and Sync's screens are not built again on a switch, so `GlassLook.inTheMode` swaps Material's light and dark values where it finds them |
+| The bottom bar and rail | `nav/FloatingBar` (*Floating bottom bar and rail*) | A separate patch with its own glass setting (`sync_up_bar_glass`, *Bar background*, which the Glass page carries a copy of in a *Bottom bar* category, hidden by `GlassScreen` where the bar's own word list is not in the build, since neither patch depends on the other). In Glass, *See-through* keeps 25% to 90% of the bar's color by the Glass opacity: kept between 60% and 92%, every step read alike over a feed. Its color is read off what Sync just painted, so it follows any style's palette. In Glass, how much of that color a see-through or frosted bar keeps follows Glass's opacity for the mode (`FloatingBar.glassStyleKeeps`), since a reader set to the most solid step found the bar still too clear; a new style that has an opacity should be asked there too. The floating rail is only as tall as its buttons (`FloatingBar.fitRail`, worked out each frame from the buttons showing: the rail is measured before ours are settled, and left to wrap it kept the height of three and cut Settings off). In every style, the floating button and its actions take the bar's fill and its icon color (`gb.i.D()`), including the actions' surface, which is a copy of the button's Material shape and so carries Sync's tint unless it is tinted itself |
 | Bar buttons | `BAR_BUTTONS` | Pressable |
 | The floating button | `MonetFab`'s `setBackgroundTintList` method | Repainted with `gb.i.F()` (the bar's color), and its icon with `gb.i.D()`, the color Sync gives the bottom bar's icons. Set the icon as the image's **tint**, not a color filter: the surface of extra actions over the button reads the tint for its own icons, and a filter left them in Sync's accent, a purple nowhere else in a reader's theme. `gb.i.c` looks like the button's color and is not |
 | The navigation pill | `NavigationPill.color` and `draw` | A view of ours, so the style is asked rather than the pill dressed from outside: in Glass its background is `GlassLook.paneFill` with `paneEdge` as a fine stroke, its icons the text color, and its shadow 2dp (a full one shows through the pane as a dark shape). A pill color chosen in Theme management still wins. The settings preview of the pill asks the same `color`, so it follows |
@@ -194,7 +194,7 @@ are in `glass/GlassLookPatch.kt` unless said otherwise.
 
 | Part | How | Notes |
 | --- | --- | --- |
-| Panes | `GlassMedia.dress`: the actions row, the details sheet | *Viewer panes* chooses solid, glass, nearly clear, or buttons only. The details sheet goes back to glass as it is pulled open, so its words read over the picture |
+| Panes | `GlassMedia.dress`: the actions row, the details sheet | *Viewer panes* chooses solid, glass, nearly clear, or buttons only. The details sheet goes back to glass as it is pulled open, so its words read over the picture. The controls follow the app's mode (`GlassMedia.light`, from `t7.s.e()`): light glass with dark ink on the icons, the words, and the scrub bar, while the album and anything drawn over the picture stay dark. The details pane is a `GlassMedia.Floating`, whose foot is kept above the navigation bar while the sheet only peeks: its real foot is below the screen, which drew it squared off at the screen's edge |
 | Round buttons | `BUBBLES` in `GlassMedia` | Each icon is sized to about half its bubble (`sizeIcon`, `FIT_CENTER`). The details button (`image_options_button`) is 144px tall against the others' 78, so its bubble is drawn the size of a neighbor's, measured on screen |
 | Morphing icons | `GlassMorph`, `MorphIcon` | Pause and play, sound and mute, the chevron to close. No reflections |
 | The scrub bar | `GlassScrub` on `image_gif_seek` | A `LayerDrawable` with Android's three ids: an etched groove, a brighter buffered band, a bright played fill, and a glass bead for the knob. Clear Sync's tints first; `setSplitTrack(false)`. Its track is padded clear of the pane's rounded corners |
@@ -235,8 +235,9 @@ and unread posts look alike.
 - **Tints are their own shades.** Glass's panes take their hue from `glassTint`, not from the cards
   color, because in Glass the cards color also answers `gb.i.g`, which Sync draws in places that
   are not panes. A mid accent there lit up the *Hot* and *Change view* buttons.
-- **Opacity belongs beside the preview.** Glass's *How much shows through* (light) and *How bright
-  the glass is* (dark) sit first in each mode's category on the colors page, and `GlassConfig.read`
+- **Opacity belongs beside the preview.** Glass's *Glass opacity* rows, one per mode and worded on one
+  scale from *Very clear* to *Nearly solid* (a reader could not tell how the old light and dark
+  names related), sit first in each mode's category on the colors page, and `GlassConfig.read`
   redraws the preview on any change, so the choice can be judged as it is made. On the glass page
   they were three hard-to-tell steps away from anything showing them, and a reader on a pale beige
   palette reported them as doing nothing; the steps were widened too, to 25%, 62%, and 92% in
@@ -272,6 +273,12 @@ Each of these cost a round, most of them several.
 
 - **No reflections.** Highlight ovals and top-lit sheens look tacky. Glassiness is translucency,
   a fine edge, a soft shadow, and etched lines.
+- **A view inflated in one mode keeps that mode's theme values.** Sync handles a change of dark
+  mode itself rather than rebuilding the screen, so anything Material read from the theme as the
+  view was built (a chip's surface and words, for one) stays in the old mode. Measured: after a
+  switch to dark, the *Hot*, *Change view*, and *Random* chips held `#FFFBFE` under the glass
+  fill, where a cold start in dark holds `#1C1B1F`. Anything of ours that is see-through shows
+  this, so swap the value rather than trusting the theme.
 - **A shader is drawn at the paint's own alpha.** A translucent shape drawn just before with the
   same `Paint` leaves the next one translucent too. Set the color opaque before a shader.
 - **A background cannot draw outside its view.** A disc behind a small spinner has to be on the
@@ -285,6 +292,12 @@ Each of these cost a round, most of them several.
   rename their setters; reach them through compile-only stubs and check them at patch time.
 - **Sync paints some things opaque as it draws them** (a comment's fill). Find who paints, and
   swap that one call, never the palette method, which is asked everywhere.
+- **One drawable on two views is drawn at whichever's bounds were set last.** Build a drawing per
+  view. A shared wash on two coordinators of different heights stopped short on the taller one.
+- **A change of dark mode repaints only what Sync repaints.** Anything of ours on a view Sync
+  leaves alone keeps the old mode's colors until it is dressed again, so a change of palette
+  marks everything stale (`GlassLook.dressAgain`), and the chips and the viewer are dressed afresh
+  too.
 
 **Reaching things**
 

@@ -888,8 +888,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   button. It stays where it is put rather than moving about.
 
   A row takes effect as it is chosen, without restarting the app. The navigation rail that
-  replaces the bar in tablet mode is covered by the same rows; its fifth item, Settings, has none
-  and is left alone.
+  replaces the bar in tablet mode is covered by the same rows. Its fifth item, Settings, has a row
+  of its own, **Settings (side bar only)**, which is *Show* until changed; the bottom bar has no
+  Settings button for it to reach.
 - <a name="floating-bottom-bar"></a>**Floating bottom bar** — Adds a *Bar style* category under
   *Settings > General*, after the bar's buttons. The bar and its glass are off until turned on.
   - **Floating bar** draws the bottom bar as a rounded bar floating a little above the bottom of
@@ -900,13 +901,17 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     sits in the middle.
   - **Floating bar shape** is *Pill*, fully round at the ends, or *Rounded*, with softer corners.
   - In tablet mode the rail down the side floats the same way, as a pill rounded at both ends and
-    in from the edges of the screen, with the panes beside it moved over to make room.
+    in from the edges of the screen, with the panes beside it moved over to make room. It is only
+    as tall as what it holds rather than running the whole height of the screen, and Sync's
+    *Navigation rail item position* (Settings → Tablet) moves the whole pill to the top, middle,
+    or foot of the screen, with its buttons kept together under the avatar.
   - **Floating button beside the bar**, on unless turned off, puts Sync's floating button at the
     end of the floating bar as a round button level with it, and it goes away and comes back with
     the bar. The bar gives the button its room while the button is showing and grows into that
     room while Sync has hidden it. Where the button carries more actions, they rise from it in
     the same glass, rounded at both ends. The button and its actions are made as tall as the bar
-    and drawn in the bar's own color, glass, and shadow, so the two read as one set. The button is
+    and drawn in the bar's own color, icon color, glass, and shadow, so the two read as one set,
+    in every style. The button is
     round on every screen, the inbox included, and its actions leave and return with the bar.
   - **How the button sits** is *Beside the bar*, a sibling 8dp from it, or *Joined to the bar*,
     one pill holding both, with the button as a slightly raised disc inside its end and any extra
@@ -952,15 +957,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - **Sheets and menus**, and the account switcher behind the avatar, float as rounded panes a
     little in from the edges of the screen, with the chosen row a rounded pill. Each one bubbles
     out of the point that was tapped to open it.
-  - **The viewer and the album** get dark glass, whatever the theme: the row of actions floats
-    as a pill, the details sheet is a rounded pane floating above the bottom of the screen, the
+  - **The viewer and the album** get glass: the row of actions floats as a pill, the details
+    sheet is a rounded pane floating above the bottom of the screen, rounded all round wherever
+    the sheet stands, the
     buttons over a video and the album's own buttons are round bubbles, and the album's grid is
     rounded tiles. *Viewer panes* makes the panes solid, glass, nearly clear, or takes them away
     and keeps only the buttons; the details sheet goes back to glass as it is pulled open, so
     what is in it can be read over the picture. The scrub bar is etched into the glass, a faint
     groove for what is yet to play, a brighter band for what has loaded, and a bright fill for what
     has played, under a knob that is a bead of glass; it stays inside the pane's rounded corners, each icon sits at about half its bubble, and what a video gesture says (seeking,
-    volume, and pausing) appears on a small frosted pane rather than a black box.
+    volume, and pausing) appears on a small frosted pane rather than a black box. The controls
+    follow light and dark mode, light glass with dark icons in light mode, while the album and
+    what is drawn over the picture itself stay dark.
   - **Icons that change morph** rather than being swapped: the viewer's button for its details
     is a chevron that turns into an X as the details open, play and pause fold into each other,
     and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*
@@ -989,9 +997,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Glass has colors of its own, on a *Glass colors* page reached from the glass page, beneath a
   preview drawn as glass, set separately for light and dark mode: the highlight, the text, the
   secondary text, the title of a post already read, the background, posts and comments, chips and their icons, the bars, the
-  selected item, and links. How see-through the glass is (*How much shows through* in light mode,
-  from *See-through* to *Milky*, and *How bright the glass is* in dark mode, from *Dimmest* to
-  *Bright*) and the wash's strength (from 0 to 100%, with presets from *Off* to *Vivid*) and
+  selected item, and links. How see-through the glass is (*Glass opacity*, set for each mode, from *Very
+  clear* to *Nearly solid*, with one step more in dark mode) and the wash's strength (from 0 to 100%, with presets from *Off* to *Vivid*) and
   color are there too, under the preview, which redraws as any of them changes. The glass is tinted with the wallpaper's accent on
   *Auto*: the palest shade in light mode, and a mid shade in dark mode, so posts and comments stay
   dim behind light text. A color chosen for posts and comments tints it instead, keeping the

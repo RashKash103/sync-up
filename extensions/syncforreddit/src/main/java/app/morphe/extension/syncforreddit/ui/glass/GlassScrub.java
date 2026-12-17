@@ -36,8 +36,14 @@ final class GlassScrub {
     /** The track each bar was given, so it is given once. */
     private static final Map<SeekBar, Drawable> given = new WeakHashMap<>();
 
-    static void dress(SeekBar bar, float density) {
-        if (given.containsKey(bar) && bar.getProgressDrawable() == given.get(bar)) return;
+    /** The mode each bar was drawn for. */
+    private static final Map<SeekBar, Boolean> drawnLight = new WeakHashMap<>();
+
+    /** @param light Whether it sits on light glass, where it is drawn in dark ink. */
+    static void dress(SeekBar bar, float density, boolean light) {
+        if (given.containsKey(bar) && bar.getProgressDrawable() == given.get(bar)
+                && Boolean.valueOf(light).equals(drawnLight.get(bar))) return;
+        drawnLight.put(bar, light);
         if (!was.containsKey(bar)) {
             was.put(bar, new Object[] {bar.getProgressDrawable(), bar.getThumb(),
                     bar.getProgressTintList(), bar.getThumbTintList(),
@@ -52,10 +58,10 @@ final class GlassScrub {
         bar.setSplitTrack(false);
 
         LayerDrawable track = new LayerDrawable(new Drawable[] {
-                new Groove(density, Groove.TRACK),
-                new ClipDrawable(new Groove(density, Groove.BUFFERED), Gravity.START,
+                new Groove(density, Groove.TRACK, light),
+                new ClipDrawable(new Groove(density, Groove.BUFFERED, light), Gravity.START,
                         ClipDrawable.HORIZONTAL),
-                new ClipDrawable(new Groove(density, Groove.PLAYED), Gravity.START,
+                new ClipDrawable(new Groove(density, Groove.PLAYED, light), Gravity.START,
                         ClipDrawable.HORIZONTAL),
         });
         track.setId(0, android.R.id.background);
@@ -64,7 +70,7 @@ final class GlassScrub {
         int progress = bar.getProgress();
         int buffered = bar.getSecondaryProgress();
         bar.setProgressDrawable(track);
-        bar.setThumb(new Bead(density));
+        bar.setThumb(new Bead(density, light));
         // The new track is told where it stands, which it learns only as the levels change.
         bar.setProgress(0);
         bar.setProgress(progress);
@@ -76,6 +82,7 @@ final class GlassScrub {
     static void undress(SeekBar bar) {
         Object[] before = was.remove(bar);
         given.remove(bar);
+        drawnLight.remove(bar);
         if (before == null) return;
         int progress = bar.getProgress();
         int buffered = bar.getSecondaryProgress();
@@ -97,13 +104,15 @@ final class GlassScrub {
         static final int PLAYED = 2;
 
         private final int kind;
+        private final boolean light;
         private final float thick;
         private final float hair;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF band = new RectF();
 
-        Groove(float density, int kind) {
+        Groove(float density, int kind, boolean light) {
             this.kind = kind;
+            this.light = light;
             this.thick = 4 * density;
             this.hair = Math.max(1f, density * 0.75f);
         }
@@ -119,29 +128,32 @@ final class GlassScrub {
                 case TRACK:
                     // A groove: a faint glass fill, darker along its top edge and lit along its
                     // bottom, as a cut in the glass catches the light.
-                    paint.setColor(0x2EFFFFFF);
+                    paint.setColor(light ? 0x1F000000 : 0x2EFFFFFF);
                     canvas.drawRoundRect(band, radius, radius, paint);
-                    paint.setColor(0x59000000);
+                    paint.setColor(light ? 0x33000000 : 0x59000000);
                     canvas.drawRect(band.left + radius, band.top, band.right - radius,
                             band.top + hair, paint);
-                    paint.setColor(0x4DFFFFFF);
+                    paint.setColor(light ? 0x80FFFFFF : 0x4DFFFFFF);
                     canvas.drawRect(band.left + radius, band.bottom - hair, band.right - radius,
                             band.bottom, paint);
                     break;
                 case BUFFERED:
-                    paint.setColor(0x4DFFFFFF);
+                    paint.setColor(light ? 0x33000000 : 0x4DFFFFFF);
                     canvas.drawRoundRect(band, radius, radius, paint);
                     break;
                 default:
                     // The played part glows a little beyond itself, then is filled bright.
-                    paint.setColor(0x33FFFFFF);
+                    paint.setColor(light ? 0x1A000000 : 0x33FFFFFF);
                     band.inset(0, -radius);
                     canvas.drawRoundRect(band, radius * 2, radius * 2, paint);
                     band.inset(0, radius);
                     // Opaque again: a shader is drawn at the paint's own alpha.
                     paint.setColor(0xFF000000);
-                    paint.setShader(new LinearGradient(0, band.top, 0, band.bottom,
-                            0xFFFFFFFF, 0xFFE3E8F0, Shader.TileMode.CLAMP));
+                    paint.setShader(light
+                            ? new LinearGradient(0, band.top, 0, band.bottom,
+                                    0xFF3A3940, 0xFF1C1B1F, Shader.TileMode.CLAMP)
+                            : new LinearGradient(0, band.top, 0, band.bottom,
+                                    0xFFFFFFFF, 0xFFE3E8F0, Shader.TileMode.CLAMP));
                     canvas.drawRoundRect(band, radius, radius, paint);
                     break;
             }
@@ -156,10 +168,12 @@ final class GlassScrub {
     static final class Bead extends Drawable {
         private final int size;
         private final float density;
+        private final boolean light;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Bead(float density) {
+        Bead(float density, boolean light) {
             this.density = density;
+            this.light = light;
             this.size = Math.round(18 * density);
         }
 
@@ -185,7 +199,8 @@ final class GlassScrub {
             paint.setShader(null);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(1f, density * 0.75f));
-            paint.setColor(0xB3FFFFFF);
+            // On light glass a white bead needs a dark rim to be seen at all.
+            paint.setColor(light ? 0x47000000 : 0xB3FFFFFF);
             canvas.drawCircle(cx, cy, radius - density * 0.4f, paint);
         }
 

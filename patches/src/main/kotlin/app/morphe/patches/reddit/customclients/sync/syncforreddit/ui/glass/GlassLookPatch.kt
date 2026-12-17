@@ -209,13 +209,16 @@ private fun glassColors(dark: Boolean): List<Row> = listOf(
 /**
  * How see-through the glass is, one choice per mode. Kept on the colors page, first in each
  * mode's category, where the preview above redraws as it changes.
+ *
+ * Both modes are worded on one scale, so a step reads the same in either: a reader could not
+ * tell how *Milky* in light mode related to *Dim* in dark. Dark mode has one step more than light.
  */
 private val OPACITY = mapOf(
-    false to Choice("${KEY}_opacity", "How much shows through", listOf(
-        "light" to "See-through", "medium" to "Balanced", "strong" to "Milky"), "medium"),
-    true to Choice("${KEY}_dark_opacity", "How bright the glass is", listOf(
-        "dimmest" to "Dimmest", "dim" to "Dim", "balanced" to "Balanced",
-        "bright" to "Bright"), "dim"),
+    false to Choice("${KEY}_opacity", "Glass opacity", listOf(
+        "light" to "Very clear", "medium" to "Balanced", "strong" to "Nearly solid"), "medium"),
+    true to Choice("${KEY}_dark_opacity", "Glass opacity", listOf(
+        "dimmest" to "Very clear", "dim" to "Clear", "balanced" to "Balanced",
+        "bright" to "Nearly solid"), "dim"),
 )
 
 /** Every choice, matching what `GlassConfig` reads. */

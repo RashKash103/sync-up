@@ -17,8 +17,9 @@ import java.util.WeakHashMap;
 import app.morphe.extension.syncforreddit.ui.navigation.Frost;
 
 /**
- * The glass look in the picture and video viewer and in the album: dark glass, whatever the
- * theme, since a picture wants a dark frame.
+ * The glass look in the picture and video viewer and in the album. The viewer's controls follow
+ * the app's light or dark mode, since a dark pill in a light app read as something left over from
+ * another theme; the album and anything drawn over the picture itself stay dark.
  *
  * <p>The viewer's row of actions becomes a pill floating over the bottom of the picture, its
  * details sheet a rounded pane, and its loose buttons round bubbles. A video's seek bar sits in a
@@ -29,6 +30,19 @@ import app.morphe.extension.syncforreddit.ui.navigation.Frost;
 public final class GlassMedia {
     private static final int EDGE = 0x2EFFFFFF;
     private static final int RIPPLE = 0x33FFFFFF;
+    private static final int LIGHT_EDGE = 0x24000000;
+    private static final int LIGHT_RIPPLE = 0x1F000000;
+    /** The icons and words on the controls in light mode. */
+    private static final int LIGHT_INK = 0xFF1C1B1F;
+    /** The glass of the controls in light mode, before the opacity chosen for it. */
+    private static final int LIGHT_GLASS = 0x00F4F4F7;
+
+    /** Whether the viewer's controls are drawn light, which they are in the app's light mode. */
+    private static boolean light;
+
+    /** The mode the viewer was last dressed in, so a change of mode dresses it again. */
+    @androidx.annotation.Nullable
+    private static Boolean dressedLight;
     /** Behind a picture in the album's grid, in place of Sync's mid gray. */
     private static final int TILE = 0xFF1A1A1C;
 
@@ -91,6 +105,17 @@ public final class GlassMedia {
     private GlassMedia() {}
 
     static void dress(View root, boolean on, float density) {
+        boolean nowLight;
+        try {
+            nowLight = !t7.s.e();
+        } catch (Throwable ex) {
+            nowLight = false;
+        }
+        light = nowLight;
+        if (dressedLight == null || dressedLight != nowLight) {
+            if (dressedLight != null) GlassLook.dressAgain();
+            dressedLight = nowLight;
+        }
         // The buttons that change their picture, morphing between the two.
         for (View button : GlassLook.all(root, "image_options_button")) {
             GlassMorph.follow(button, MorphIcon.CHEVRON_TO_CLOSE, GlassMorph.CLOSED);
@@ -111,7 +136,9 @@ public final class GlassMedia {
                 if (!frosted.containsKey(actions)) {
                     frosted.put(actions, Frost.behind(actions, true));
                 }
+                ink(actions, true, 6);
             } else {
+                ink(actions, false, 6);
                 unfloat(actions);
                 GlassLook.giveBack(actions);
                 if (frosted.remove(actions) == Boolean.TRUE) {
@@ -152,13 +179,15 @@ public final class GlassMedia {
             int side = Math.round(GlassConfig.sideDp * density);
             if (on) {
                 float radius = (GlassConfig.cornerDp + 8) * density;
-                GlassLook.wear(sheet, () -> new android.graphics.drawable.InsetDrawable(
-                        pane(radius, density, false), side, 0, side, side));
+                GlassLook.wear(sheet, () -> new Floating(pane(radius, density, false), side));
                 pad(sheet, side);
                 readable(sheet, density);
+                keepInSight(sheet);
+                ink(sheet, true, 12);
             } else {
                 GlassLook.giveBack(sheet);
                 pad(sheet, 0);
+                ink(sheet, false, 12);
             }
         }
         // The other buttons' bubbles, as laid out, which the details button's is drawn to match.
@@ -177,7 +206,7 @@ public final class GlassMedia {
                     // The details button is twice as tall as the others, and a bubble filling it
                     // reached up into the scrub bar's row. Its bubble is drawn the size of theirs.
                     boolean details = "image_options_button".equals(name);
-                    GlassLook.wear(button, () -> details ? smallBubble(density) : bubble(density));
+                    GlassLook.wear(button, () -> details ? smallBubble(density) : bubble(density, true));
                     // Sized again whenever the others' size is known or changes.
                     Drawable worn = button.getBackground();
                     if (details && worn != null && !Integer.valueOf(peer).equals(sizedTo.get(button))) {
@@ -219,7 +248,7 @@ public final class GlassMedia {
             }
             // The bar itself as glass: an etched track, the knob a bead of glass.
             if (seek instanceof SeekBar) {
-                if (on) GlassScrub.dress((SeekBar) seek, density);
+                if (on) GlassScrub.dress((SeekBar) seek, density, light);
                 else GlassScrub.undress((SeekBar) seek);
             }
         }
@@ -297,7 +326,7 @@ public final class GlassMedia {
             String name = child.getClass().getName();
             if (child instanceof android.widget.ImageButton || name.contains("ActionMenuItemView")) {
                 if (on) {
-                    GlassLook.wear(child, () -> bubble(density));
+                    GlassLook.wear(child, () -> bubble(density, false));
                     GlassMotion.pressable(child);
                     if (child instanceof android.widget.ImageButton) {
                         sizeIcon((android.widget.ImageButton) child, density);
@@ -436,23 +465,24 @@ public final class GlassMedia {
      * as it is pulled open, following the drag rather than jumping.
      */
     private static void readable(View sheet, float density) {
-        if (!(sheet.getBackground() instanceof android.graphics.drawable.InsetDrawable)) return;
-        Drawable inner = ((android.graphics.drawable.InsetDrawable) sheet.getBackground()).getDrawable();
+        if (!(sheet.getBackground() instanceof Floating)) return;
+        Drawable inner = ((Floating) sheet.getBackground()).inner;
         if (!(inner instanceof GradientDrawable)) return;
         int closed = GlassConfig.mediaFill;
         int open = (closed >>> 24) >= (OPEN_FILL >>> 24) ? closed : OPEN_FILL;
         if (closed == open) return;
         float at = Math.max(0f, openness(sheet));
         int alpha = Math.round((closed >>> 24) + ((open >>> 24) - (closed >>> 24)) * at);
-        int fill = (alpha << 24) | (open & 0x00FFFFFF);
+        int fill = paneFill((alpha << 24) | (open & 0x00FFFFFF));
+        int edge = light ? LIGHT_EDGE : EDGE;
         GradientDrawable pane = (GradientDrawable) inner;
         Integer had = filled.get(pane);
         if (had == null || had != fill) {
             filled.put(pane, fill);
             pane.setColor(fill);
             pane.setStroke(Math.max(1, Math.round(density)),
-                    (Math.round((EDGE >>> 24) * Math.max(at, closed == 0 ? 0f : 1f)) << 24)
-                            | (EDGE & 0x00FFFFFF));
+                    (Math.round((edge >>> 24) * Math.max(at, closed == 0 ? 0f : 1f)) << 24)
+                            | (edge & 0x00FFFFFF));
         }
     }
 
@@ -482,15 +512,15 @@ public final class GlassMedia {
     private static Drawable pane(float radius, float density, boolean pressable) {
         GradientDrawable pane = new GradientDrawable();
         pane.setCornerRadius(radius);
-        pane.setColor(GlassConfig.mediaFill);
+        pane.setColor(paneFill(GlassConfig.mediaFill));
         if (GlassConfig.mediaFill != 0) {
-            pane.setStroke(Math.max(1, Math.round(density)), EDGE);
+            pane.setStroke(Math.max(1, Math.round(density)), light ? LIGHT_EDGE : EDGE);
         }
         if (!pressable) return pane;
         GradientDrawable mask = new GradientDrawable();
         mask.setCornerRadius(radius);
         mask.setColor(Color.WHITE);
-        return new RippleDrawable(ColorStateList.valueOf(RIPPLE), pane, mask);
+        return new RippleDrawable(ColorStateList.valueOf(light ? LIGHT_RIPPLE : RIPPLE), pane, mask);
     }
 
     private static Drawable topPane(float radius, float density) {
@@ -569,7 +599,7 @@ public final class GlassMedia {
 
     /** A bubble the size of the player's other buttons, centered in a button that is larger. */
     private static Drawable smallBubble(float density) {
-        Drawable round = bubble(density);
+        Drawable round = bubble(density, true);
         Drawable wrapper = new Drawable() {
             @Override
             protected void onBoundsChange(android.graphics.Rect bounds) {
@@ -619,10 +649,175 @@ public final class GlassMedia {
         return wrapper;
     }
 
-    private static Drawable bubble(float density) {
+    /** @param themed Whether it follows the app's mode, as the viewer's controls do. */
+    private static Drawable bubble(float density, boolean themed) {
         // Kept even where the panes are not, so the buttons can still be seen over a picture.
         int fill = GlassConfig.mediaFill == 0 ? 0x661C1C1E : GlassConfig.mediaFill;
-        Bubble round = new Bubble(fill, EDGE, Math.max(1f, density), 2 * density, 22 * density);
-        return new RippleDrawable(ColorStateList.valueOf(RIPPLE), round, null);
+        boolean lit = themed && light;
+        Bubble round = new Bubble(lit ? lightened(fill) : fill, lit ? LIGHT_EDGE : EDGE,
+                Math.max(1f, density), 2 * density, 22 * density);
+        return new RippleDrawable(ColorStateList.valueOf(lit ? LIGHT_RIPPLE : RIPPLE), round, null);
+    }
+
+    /** A dark glass fill as light glass, a little more opaque, since dark ink is read through it. */
+    private static int lightened(int fill) {
+        int alpha = Math.min(0xF2, (fill >>> 24) * 2);
+        return (alpha << 24) | LIGHT_GLASS;
+    }
+
+    /** The fill for the viewer's panes, in the app's mode. */
+    private static int paneFill(int fill) {
+        return light && fill != 0 ? lightened(fill) : fill;
+    }
+
+    /** What each text and icon in the controls had before it was inked, to be given back. */
+    private static final Map<View, Object> inked = new WeakHashMap<>();
+
+    /**
+     * The controls' words and icons in dark ink while they are light glass, and as Sync drew them
+     * otherwise. Only words Sync drew light are inked, so a link or a flair keeps its color, and
+     * only icons that are not pictures: a thumbnail or an avatar in the details is left alone.
+     */
+    private static void ink(View view, boolean on, int depth) {
+        boolean wanted = on && light;
+        if (view instanceof android.widget.TextView) {
+            android.widget.TextView text = (android.widget.TextView) view;
+            if (wanted) {
+                if (!inked.containsKey(text)) {
+                    ColorStateList had = text.getTextColors();
+                    if (luminance(had.getDefaultColor()) < 0.6) return;
+                    inked.put(text, had);
+                }
+                if (text.getCurrentTextColor() != LIGHT_INK) text.setTextColor(LIGHT_INK);
+            } else if (inked.containsKey(text)) {
+                text.setTextColor((ColorStateList) inked.remove(text));
+            }
+            return;
+        }
+        if (view instanceof android.widget.ImageView && inkable(view)) {
+            android.widget.ImageView icon = (android.widget.ImageView) view;
+            if (wanted) {
+                if (!inked.containsKey(icon)) {
+                    ColorStateList had = icon.getImageTintList();
+                    inked.put(icon, had == null ? NO_TINT : had);
+                }
+                ColorStateList dark = ColorStateList.valueOf(LIGHT_INK);
+                if (icon.getImageTintList() == null
+                        || icon.getImageTintList().getDefaultColor() != LIGHT_INK) {
+                    icon.setImageTintList(dark);
+                }
+                if (icon.getDrawable() instanceof MorphIcon) {
+                    ((MorphIcon) icon.getDrawable()).setColor(LIGHT_INK);
+                }
+            } else if (inked.containsKey(icon)) {
+                Object had = inked.remove(icon);
+                ColorStateList tint = had == NO_TINT ? null : (ColorStateList) had;
+                icon.setImageTintList(tint);
+                if (icon.getDrawable() instanceof MorphIcon) {
+                    ((MorphIcon) icon.getDrawable()).setColor(
+                            tint == null ? Color.WHITE : tint.getDefaultColor());
+                }
+            }
+            return;
+        }
+        if (view instanceof ViewGroup && depth > 0) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                ink(group.getChildAt(at), on, depth - 1);
+            }
+        }
+    }
+
+    /** Stands for an icon that had no tint of its own, since a map cannot hold one as null. */
+    private static final Object NO_TINT = new Object();
+
+    /** Whether an image is one of the controls' icons, by its id, rather than a picture. */
+    private static boolean inkable(View view) {
+        if (view.getId() == View.NO_ID) return false;
+        String name;
+        try {
+            name = view.getResources().getResourceEntryName(view.getId());
+        } catch (Throwable ex) {
+            return false;
+        }
+        for (String button : BUBBLES) if (button.equals(name)) return true;
+        for (String button : ACTION_BUTTONS) if (button.equals(name)) return true;
+        return false;
+    }
+
+    private static double luminance(int color) {
+        return (0.2126 * Color.red(color) + 0.7152 * Color.green(color)
+                + 0.0722 * Color.blue(color)) / 255.0;
+    }
+
+    /**
+     * The details pane, floated in from the sides and up from its foot. While the sheet only
+     * peeks, its foot is below the screen, which left the pane squared off at the screen's edge;
+     * the pane's foot is kept above the bottom of the screen instead, so it is rounded all round
+     * wherever the sheet stands.
+     */
+    static final class Floating extends Drawable {
+        final Drawable inner;
+        private final int side;
+        /** How much of the pane is below the screen, which its foot is drawn above. */
+        int hidden;
+
+        Floating(Drawable inner, int side) {
+            this.inner = inner;
+            this.side = side;
+            inner.setCallback(new Drawable.Callback() {
+                @Override public void invalidateDrawable(Drawable who) { invalidateSelf(); }
+                @Override public void scheduleDrawable(Drawable who, Runnable what, long when) {
+                    scheduleSelf(what, when);
+                }
+                @Override public void unscheduleDrawable(Drawable who, Runnable what) {
+                    unscheduleSelf(what);
+                }
+            });
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            // Where the foot is below the screen, the pane stops just above the navigation bar
+            // rather than a side's width above it, which left the buttons hard against its foot.
+            int bottom = hidden > 0 ? bounds.bottom - hidden : bounds.bottom - side;
+            bottom = Math.max(bounds.top, bottom);
+            inner.setBounds(bounds.left + side, bounds.top, bounds.right - side, bottom);
+            inner.draw(canvas);
+        }
+
+        @Override
+        public boolean getPadding(android.graphics.Rect padding) {
+            padding.set(0, 0, 0, 0);
+            return false;
+        }
+
+        @Override public void setAlpha(int alpha) { inner.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) {
+            inner.setColorFilter(filter);
+        }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    /** Keeps the details pane's foot on the screen, above the navigation bar, as the sheet moves. */
+    private static void keepInSight(View sheet) {
+        if (!(sheet.getBackground() instanceof Floating)) return;
+        Floating pane = (Floating) sheet.getBackground();
+        int[] at = new int[2];
+        sheet.getLocationInWindow(at);
+        View root = sheet.getRootView();
+        int below = 0;
+        android.view.WindowInsets insets = root.getRootWindowInsets();
+        if (insets != null) below = insets.getStableInsetBottom();
+        int hidden = Math.max(0, at[1] + sheet.getHeight() - (root.getHeight() - below));
+        // A foot that is on the screen but inside the side's margin is drawn as hidden as well,
+        // so the pane never drops below the navigation bar's top.
+        int side = Math.round(GlassConfig.sideDp * sheet.getResources().getDisplayMetrics().density);
+        if (hidden > 0 && hidden < side) hidden = side;
+        if (hidden != pane.hidden) {
+            pane.hidden = hidden;
+            pane.invalidateSelf();
+        }
     }
 }

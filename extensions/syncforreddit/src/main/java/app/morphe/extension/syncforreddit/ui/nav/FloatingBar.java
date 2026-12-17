@@ -370,6 +370,44 @@ public final class FloatingBar {
         return Color.rgb(r, g, b);
     }
 
+    /** What each matched button's icon tint was, to be given back. */
+    private static final Map<View, ColorStateList> inks = new WeakHashMap<>();
+
+    /**
+     * The button's icon and its actions' icons in the bar's own icon color, as its fill is the
+     * bar's: in Stock, Sync draws them in its accent, which beside a bar of white icons read as
+     * another control. Glass already colors the button this way, before the bar is asked.
+     */
+    private static void inkLikeTheBar(View button) {
+        if (!(button instanceof android.widget.ImageView)) return;
+        int ink;
+        try {
+            ink = gb.i.D();
+        } catch (Throwable ex) {
+            return;
+        }
+        ColorStateList wanted = ColorStateList.valueOf(ink);
+        android.widget.ImageView image = (android.widget.ImageView) button;
+        ColorStateList now = image.getImageTintList();
+        if (!inks.containsKey(button)) inks.put(button, now);
+        if (now == null || now.getDefaultColor() != ink) {
+            image.clearColorFilter();
+            image.setImageTintList(wanted);
+        }
+        View actions = button.getParent() instanceof ViewGroup
+                ? ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS) : null;
+        if (!(actions instanceof ViewGroup)) return;
+        ViewGroup parts = (ViewGroup) actions;
+        for (int at = 0; at < parts.getChildCount(); at++) {
+            View part = parts.getChildAt(at);
+            if (!(part instanceof android.widget.ImageView)) continue;
+            ColorStateList has = ((android.widget.ImageView) part).getImageTintList();
+            if (has == null || has.getDefaultColor() != ink) {
+                ((android.widget.ImageView) part).setImageTintList(wanted);
+            }
+        }
+    }
+
     /** What each matched button's tint and each surface's color were, to be given back. */
     private static final Map<View, ColorStateList> tints = new WeakHashMap<>();
     private static final Map<View, Integer> surfaceColors = new WeakHashMap<>();
@@ -899,11 +937,18 @@ public final class FloatingBar {
         if (actions == null) return;
         Drawable behind = actions.getBackground();
         int want = kept();
-        if (behind instanceof GradientDrawable && matched(button) && barColor != 0) {
+        if (behind != null && matched(button) && barColor != 0) {
             int fill = matchedFill(button);
             Integer set = surfaceColors.get(actions);
             if (set == null || set != fill) {
-                ((GradientDrawable) behind).setColor(fill);
+                // The surface is usually a copy of the button's own Material shape, carrying the
+                // tint Sync gave the button when it was copied: in Stock, Sync's button color,
+                // which left the actions a different color from the bar and the button beside it.
+                if (behind instanceof GradientDrawable) {
+                    ((GradientDrawable) behind).setColor(fill);
+                } else {
+                    behind.setTintList(ColorStateList.valueOf(fill));
+                }
                 surfaceColors.put(actions, fill);
             }
         }
@@ -1011,6 +1056,7 @@ public final class FloatingBar {
                 if (now == null || now.getDefaultColor() != fill) {
                     button.setBackgroundTintList(ColorStateList.valueOf(fill));
                 }
+                inkLikeTheBar(button);
             } else {
                 giveBackTheTint(button);
             }
@@ -1374,12 +1420,30 @@ public final class FloatingBar {
         if (!tints.containsKey(button)) return;
         ColorStateList had = tints.remove(button);
         button.setBackgroundTintList(had);
+        if (inks.containsKey(button) && button instanceof android.widget.ImageView) {
+            ColorStateList ink = inks.remove(button);
+            ((android.widget.ImageView) button).setImageTintList(ink);
+            View actions = button.getParent() instanceof ViewGroup
+                    ? ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS) : null;
+            if (actions instanceof ViewGroup) {
+                ViewGroup parts = (ViewGroup) actions;
+                for (int at = 0; at < parts.getChildCount(); at++) {
+                    View part = parts.getChildAt(at);
+                    if (part instanceof android.widget.ImageView) {
+                        ((android.widget.ImageView) part).setImageTintList(ink);
+                    }
+                }
+            }
+        }
         if (button.getParent() instanceof ViewGroup) {
             View actions = ((ViewGroup) button.getParent()).findViewWithTag(MORE_ACTIONS);
             Drawable behind = actions == null ? null : actions.getBackground();
-            if (surfaceColors.remove(actions) != null && had != null
-                    && behind instanceof GradientDrawable) {
-                ((GradientDrawable) behind).setColor(had.getDefaultColor());
+            if (surfaceColors.remove(actions) != null && had != null) {
+                if (behind instanceof GradientDrawable) {
+                    ((GradientDrawable) behind).setColor(had.getDefaultColor());
+                } else if (behind != null) {
+                    behind.setTintList(had);
+                }
             }
         }
     }
@@ -1477,7 +1541,7 @@ public final class FloatingBar {
                 railWatched.put(view, Boolean.TRUE);
                 view.getViewTreeObserver().addOnPreDrawListener(() -> {
                     settleRail((FrameLayout) view);
-                    return true;
+                    return fitRail((FrameLayout) view);
                 });
             }
         } catch (Throwable ex) {
@@ -1515,7 +1579,8 @@ public final class FloatingBar {
             int inset = Math.round(RAIL_INSET_DP * density);
             if (!railHad.containsKey(rail)) {
                 railHad.put(rail, new int[] {around.leftMargin, around.topMargin,
-                        around.bottomMargin, pushed == null ? 0 : pushed.leftMargin});
+                        around.bottomMargin, pushed == null ? 0 : pushed.leftMargin,
+                        around.height});
             }
             int[] had = railHad.get(rail);
             if (around.leftMargin != had[0] + inset) {
@@ -1541,6 +1606,7 @@ public final class FloatingBar {
                 around.leftMargin = had[0];
                 around.topMargin = had[1];
                 around.bottomMargin = had[2];
+                around.height = had[4];
                 rail.setLayoutParams(around);
                 if (pushed != null) {
                     pushed.leftMargin = had[3];
@@ -1550,7 +1616,119 @@ public final class FloatingBar {
                 rail.setClipToOutline(false);
                 Frost.behind(rail, false);
             }
+            giveBackThePlace(rail);
             rail.setBackgroundColor(color);
+        }
+    }
+
+    /**
+     * The floating rail only as tall as what it holds, from the top: drawn down the whole side, a
+     * pill holding four buttons was mostly empty glass. Worked out from the buttons showing on
+     * every frame, since the rail is measured before the buttons of ours are settled, and a rail
+     * left to wrap its content kept the height of three and cut Settings off below them.
+     *
+     * @return Whether the frame may be drawn, which it may not while the height is being changed.
+     */
+    private static boolean fitRail(FrameLayout rail) {
+        try {
+            if (!floating() || !railHad.containsKey(rail)
+                    || !(rail.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+                return true;
+            }
+            ViewGroup menu = null;
+            View header = null;
+            for (int at = 0; at < rail.getChildCount(); at++) {
+                View child = rail.getChildAt(at);
+                if (child.getClass().getName().contains("NavigationRailMenuView")) {
+                    menu = (ViewGroup) child;
+                } else if (child.getVisibility() == View.VISIBLE) {
+                    header = child;
+                }
+            }
+            if (menu == null || !(menu.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+                return true;
+            }
+            boolean changed = false;
+            // Sync's Navigation rail item position moves the buttons to the middle or the foot of
+            // a rail running the whole height. A floating rail is only as tall as what it holds,
+            // so the buttons are kept under the avatar and the whole pill is moved instead.
+            FrameLayout.LayoutParams buttons = (FrameLayout.LayoutParams) menu.getLayoutParams();
+            if (!placeHad.containsKey(rail)) {
+                placeHad.put(rail, new int[] {buttons.gravity,
+                        ((FrameLayout.LayoutParams) rail.getLayoutParams()).gravity});
+            }
+            // Read from the setting rather than from the buttons, which this has moved to the top.
+            String position = SyncUpSettings.word("rail_gravity", "0");
+            int chosen = "1".equals(position) ? Gravity.CENTER_VERTICAL
+                    : "2".equals(position) ? Gravity.BOTTOM : Gravity.TOP;
+            int across = buttons.gravity == -1 ? Gravity.CENTER_HORIZONTAL
+                    : buttons.gravity & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK;
+            int menuWanted = (across == 0 ? Gravity.CENTER_HORIZONTAL : across) | Gravity.TOP;
+            if (buttons.gravity != menuWanted) {
+                buttons.gravity = menuWanted;
+                menu.setLayoutParams(buttons);
+                changed = true;
+            }
+            FrameLayout.LayoutParams around = (FrameLayout.LayoutParams) rail.getLayoutParams();
+            int had = placeHad.get(rail)[1];
+            int side = had == -1 ? 0 : had & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK;
+            int railWanted = (side == 0 ? Gravity.START : side) | chosen;
+            if (around.gravity != railWanted) {
+                around.gravity = railWanted;
+                rail.setLayoutParams(around);
+                changed = true;
+            }
+            if (changed) return false;
+
+            int count = 0;
+            int each = 0;
+            for (int at = 0; at < menu.getChildCount(); at++) {
+                View item = menu.getChildAt(at);
+                if (item.getVisibility() != View.VISIBLE) continue;
+                count++;
+                if (item.getHeight() > each) each = item.getHeight();
+            }
+            if (count == 0 || each == 0) return true;
+            // As much room below the last button as above the first thing at the top, not
+            // counting the room the rail leaves for the status bar, which a pill below it does
+            // not need at its foot.
+            int above = header != null ? header.getTop() : menu.getTop();
+            int below = Math.max(Math.round(12 * density(rail)), above - rail.getPaddingTop());
+            int wanted = menu.getTop() + count * each + below;
+            View frame = (View) rail.getParent();
+            int room = frame == null ? wanted
+                    : frame.getHeight() - around.topMargin - around.bottomMargin;
+            if (room > 0) wanted = Math.min(wanted, room);
+            if (around.height == wanted) return true;
+            around.height = wanted;
+            rail.setLayoutParams(around);
+            return false;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "floating bar: could not fit the rail: " + ex);
+            return true;
+        }
+    }
+
+    /** Where each rail and its buttons sat before the rail was floated, to be given back. */
+    private static final Map<View, int[]> placeHad = new WeakHashMap<>();
+
+    /** Gives a rail back where Sync put it and its buttons. */
+    private static void giveBackThePlace(FrameLayout rail) {
+        int[] had = placeHad.remove(rail);
+        if (had == null) return;
+        for (int at = 0; at < rail.getChildCount(); at++) {
+            View child = rail.getChildAt(at);
+            if (child.getClass().getName().contains("NavigationRailMenuView")
+                    && child.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams buttons = (FrameLayout.LayoutParams) child.getLayoutParams();
+                buttons.gravity = had[0];
+                child.setLayoutParams(buttons);
+            }
+        }
+        if (rail.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams around = (FrameLayout.LayoutParams) rail.getLayoutParams();
+            around.gravity = had[1];
+            rail.setLayoutParams(around);
         }
     }
 
