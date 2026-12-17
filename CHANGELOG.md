@@ -1,3 +1,18 @@
+## [1.20.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* Glass's opacity is easier to see, and set beside its preview ([51e232d](https://github.com/RashKash103/sync-up/commit/51e232db2d199566c5195cee9729a38170c6805a)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button arrives with the floating bar ([a7f8b44](https://github.com/RashKash103/sync-up/commit/a7f8b449b259ed3b5e1c8b0936ca40b9a5881d5d)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button, sheets, and settings rows in the Glass style ([65d1b80](https://github.com/RashKash103/sync-up/commit/65d1b8039dce9acfcdd29cfc3c028abe9cb7fd10)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button's actions leave the screen whole as the bar hides ([e7667ef](https://github.com/RashKash103/sync-up/commit/e7667efb0901fe9723a0e897e7e8e76fd5a85f18)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The Glass colors preview shows one pane or two ([a8b00fa](https://github.com/RashKash103/sync-up/commit/a8b00fa4b02a5a1187721cb2697d55bf2e3942a0))
+* The navigation pill is glass in the Glass style ([9546756](https://github.com/RashKash103/sync-up/commit/9546756aafaededb65a0d890d758b032a34744af))
+
+### ✨ New Features
+
+* The floating button as the floating bar's sibling, or joined into it ([29a64c2](https://github.com/RashKash103/sync-up/commit/29a64c296d1c11632de5e5571804135840088f3f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
 ## [1.20.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.19.0...v1.20.0-dev.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
