@@ -759,10 +759,26 @@ public final class NavigationPill {
         // and the rest come and go at the far end.
         shell.setGravity(anchorGravity(spec));
         shell.setPadding(pad, pad, pad, pad);
-        shell.setElevation(dp(context, 6));
         GradientDrawable shape = new GradientDrawable();
         shape.setCornerRadius((button + 2 * pad) / 2f);
         shape.setColor(color(true));
+        boolean glassPane = glass()
+                && app.morphe.extension.syncforreddit.ui.theme.ThemeColours.pill(true) == 0;
+        // As glass, a fine edge and a soft shadow: a full one shows through the pane as a dark
+        // shape inside it.
+        shell.setElevation(dp(context, glassPane ? 2 : 6));
+        if (glassPane) {
+            try {
+                int edge = app.morphe.extension.syncforreddit.ui.glass.GlassLook
+                        .paneEdge(t7.s.e());
+                if ((edge >>> 24) != 0) {
+                    shape.setStroke(Math.max(1,
+                            Math.round(context.getResources().getDisplayMetrics().density)), edge);
+                }
+            } catch (Throwable ignored) {
+                // Without an edge.
+            }
+        }
         shell.setBackground(shape);
         Frost.over(shell, shape, color(true));
 
@@ -1413,10 +1429,30 @@ public final class NavigationPill {
         if (chosen != 0) {
             return chosen;
         }
+        // In the Glass style the pill is a pane of glass like the panes around it, with its
+        // icons in the text color, unless a pill color has been chosen.
+        if (glass()) {
+            try {
+                boolean dark = t7.s.e();
+                return background
+                        ? app.morphe.extension.syncforreddit.ui.glass.GlassLook.paneFill(dark)
+                        : gb.i.E(dark);
+            } catch (Throwable ex) {
+                // Sync's own below.
+            }
+        }
         try {
             return background ? gb.i.m() : gb.i.z();
         } catch (Throwable ex) {
             return background ? 0xFF2B2B2B : Color.WHITE;
+        }
+    }
+
+    private static boolean glass() {
+        try {
+            return app.morphe.extension.syncforreddit.ui.glass.GlassConfig.styled();
+        } catch (Throwable ex) {
+            return false;
         }
     }
 

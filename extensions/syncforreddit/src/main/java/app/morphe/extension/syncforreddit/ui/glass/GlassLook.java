@@ -284,6 +284,15 @@ public final class GlassLook {
         return Palette.fill(dark);
     }
 
+    /** A glass pane's fill and edge, for things of ours drawn outside Sync's views. */
+    public static int paneFill(boolean dark) {
+        return Palette.fill(dark);
+    }
+
+    public static int paneEdge(boolean dark) {
+        return Palette.edge(dark);
+    }
+
     /** The light edge's color, or nothing where it is turned off. */
     static int edgeColor(boolean dark) {
         return Palette.edge(dark);
