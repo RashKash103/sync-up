@@ -1,3 +1,9 @@
+## [1.20.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* The floating button stays on the screen with Autohide FAB off ([a6b9ca3](https://github.com/RashKash103/sync-up/commit/a6b9ca3142c44178890aa38e2e7fd7d3fcee19b4)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
 ## [1.20.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
