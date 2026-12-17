@@ -363,6 +363,49 @@ public final class ExtraFabActions {
         return part;
     }
 
+    /**
+     * What the side bar draws for the button where the button is joined to it: the button's own
+     * action first, then each extra action in the order its slots are set in. The icons are
+     * drawn at {@code icon} pixels and tinted {@code tint}.
+     */
+    public static List<View> partsForTheRail(View fab, int size, int icon, ColorStateList tint) {
+        List<View> parts = new ArrayList<>();
+        try {
+            Context context = fab.getContext();
+            int wasIcon = iconPx;
+            iconPx = icon;
+            try {
+                if (fab instanceof ImageView && ((ImageView) fab).getDrawable() != null) {
+                    of(fab).icon = ((ImageView) fab).getDrawable();
+                }
+                parts.add(itsOwn(context, fab, size, tint));
+                List<Integer> chosen = isPatchIncluded() ? chosen() : new ArrayList<>();
+                // Furthest first over the button; here the nearest comes first.
+                for (int at = chosen.size() - 1; at >= 0; at--) {
+                    View part = extra(context, chosen.get(at), size, tint);
+                    if (part != null) parts.add(part);
+                }
+            } finally {
+                iconPx = wasIcon;
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "fab: could not draw the button for the side bar: " + ex);
+        }
+        return parts;
+    }
+
+    /** What the side bar's parts are drawn from, which changes when they have to be drawn again. */
+    public static String railKey(View fab) {
+        try {
+            Drawable icon = fab instanceof ImageView ? ((ImageView) fab).getDrawable() : null;
+            if (icon == null) icon = of(fab).icon;
+            return (isPatchIncluded() ? chosen() + "+" + mainAction() : "-") + "/"
+                    + System.identityHashCode(icon);
+        } catch (Throwable ex) {
+            return "?";
+        }
+    }
+
     private static View extra(Context context, int action, int size, ColorStateList tint) {
         try {
             ImageView part = part(context, size);
@@ -633,9 +676,18 @@ public final class ExtraFabActions {
             rebuild(fab);
         }
 
+        View surface = parent.findViewWithTag(TAG);
+        // Joined to the side bar, the button and its actions are drawn there instead, and
+        // nothing is laid over the button where it stood.
+        if (app.morphe.extension.syncforreddit.ui.nav.RailButton.holds(fab)) {
+            if (surface != null && surface.getVisibility() != View.GONE) {
+                surface.setVisibility(View.GONE);
+            }
+            return;
+        }
+
         showItWhereSyncWillNot(fab);
 
-        View surface = parent.findViewWithTag(TAG);
         if (surface == null || surface.getWidth() == 0 || fab.getWidth() == 0) {
             return;
         }

@@ -53,6 +53,8 @@ DOMAIN = {
     "sync_up_bar_glass": (STR, ["off", "clear", "frosted"]),
     "sync_up_bar_shape": (STR, ["pill", "rounded"]),
     "sync_up_bar_beside": (B, [True, False]),
+    "sync_up_bar_button": (STR, ["beside", "joined"]),
+    "sync_up_bar_button_rail": (B, [True, False]),
     "sync_up_icon_set": (STR, ["stock", "tabler", "lucide", "phosphor", "material", "mdi",
                                "heroicons", "fluent", "bootstrap", "iconoir"]),
     "sync_up_font": (STR, ["sync", "system", "roboto", "google_sans", "inter", "geist",

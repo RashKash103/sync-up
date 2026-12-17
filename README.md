@@ -913,9 +913,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     and drawn in the bar's own color, icon color, glass, and shadow, so the two read as one set,
     in every style. The button is
     round on every screen, the inbox included, and its actions leave and return with the bar.
-  - **How the button sits** is *Beside the bar*, a sibling 8dp from it, or *Joined to the bar*,
-    one pill holding both, with the button as a slightly raised disc inside its end and any extra
-    actions in a row beside it, inside the same pill.
+  - **How the button sits** is *Beside the bar*, a sibling 8dp from it, or *Joined to the
+    bar*, one pill holding both, with the button as a slightly raised disc inside its end and any
+    extra actions in a row beside it, inside the same pill.
+  - **Floating button in the side bar**, on unless turned off, puts the button at the top of the
+    floating side bar in tablet mode, under the avatar, with any extra actions in the same
+    rounded column below it, and the side bar grows to hold them. On a foldable that is the
+    unfolded screen; a tablet always has it. Turned off, the button stays in the feed.
   - **Bar background** is *Solid*, *See-through*, or *Frosted*, for the bar and the floating
     button. See-through lets the feed show through both. Frosted blurs it as well, on Android 17
     QPR2 and later, and is see-through on anything older. It applies to the ordinary bar too,

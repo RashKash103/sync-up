@@ -329,7 +329,7 @@ public final class FloatingBar {
     }
 
     /** The first icon laid out in Material's row of buttons. */
-    private static int iconIn(View view, int depth) {
+    static int iconIn(View view, int depth) {
         if (view instanceof android.widget.ImageView && view.getWidth() > 0
                 && view.getVisibility() == View.VISIBLE) {
             return view.getWidth();
@@ -412,7 +412,7 @@ public final class FloatingBar {
     private static final Map<View, ColorStateList> tints = new WeakHashMap<>();
     private static final Map<View, Integer> surfaceColors = new WeakHashMap<>();
 
-    private static boolean floating() {
+    static boolean floating() {
         return SyncUpSettings.flag(FLOATING, false);
     }
 
@@ -1086,6 +1086,8 @@ public final class FloatingBar {
             if (button == null || alone.containsKey(button)) return;
             ViewTreeObserver.OnPreDrawListener keep = () -> {
                 try {
+                    if (!RailButton.settle(button)) return false;
+                    if (RailButton.holds(button)) return true;
                     dressAlone(button);
                 } catch (Throwable ex) {
                     Logger.printInfo(() -> "floating bar: could not dress a button alone: " + ex);
@@ -1641,7 +1643,7 @@ public final class FloatingBar {
                 View child = rail.getChildAt(at);
                 if (child.getClass().getName().contains("NavigationRailMenuView")) {
                     menu = (ViewGroup) child;
-                } else if (child.getVisibility() == View.VISIBLE) {
+                } else if (child.getVisibility() == View.VISIBLE && header == null) {
                     header = child;
                 }
             }
@@ -1730,6 +1732,22 @@ public final class FloatingBar {
             around.gravity = had[1];
             rail.setLayoutParams(around);
         }
+    }
+
+    /** The floating side bar showing on a screen, if there is one. */
+    @Nullable
+    static View floatingRailIn(View view) {
+        if (view.getClass().getName().endsWith("SyncNavigationRailView")) {
+            return view.isShown() && railHad.containsKey(view) ? view : null;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                View found = floatingRailIn(group.getChildAt(at));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /** The pane laid out beside the rail, which Sync moves in from the left by the rail's width. */

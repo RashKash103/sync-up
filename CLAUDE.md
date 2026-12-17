@@ -5143,7 +5143,14 @@ bar of another color (Glass hid this by repainting the button first). The floati
 copy as well as a plain shape, and gives the button's and the actions' icons the bar's icon color
 (`gb.i.D()`). **The floating rail is fitted to its buttons each frame** rather than left to wrap:
 it is measured before the buttons of ours are settled, and a wrapping rail kept the height of
-three and cut Settings off below them.
+three and cut Settings off below them. **The button in the side bar is a stand-in, not Sync's button moved.** The feed's
+`PostsFab` lives in the feed's coordinator, clipped well short of the rail, and its behaviors
+place and hide it there; `RailButton` leaves it in place at alpha 0 taking no taps, adds a column
+of parts to the rail (the rail is a `FrameLayout`), and pushes the rail's menu down with a top
+margin: Material's rail only moves its menu down to clear the header, never up, so a larger
+margin holds. `ExtraFabActions.over` returns early while `RailButton.holds` the button, or its
+surface and its never-hidden rule fight the stand-in. Note the account's file is the one these
+keys live in: a test helper writing the app-wide file changes nothing the app reads.
 
 **The floating bar's size shortens Material's row of buttons, and the rest follows it.**
 `FloatingBar.sized` sets the row's layout height to a share of the height Material first gave it,

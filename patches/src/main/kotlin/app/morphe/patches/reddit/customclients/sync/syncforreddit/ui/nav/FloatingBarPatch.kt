@@ -152,6 +152,17 @@ private val floatingBarSettingsPatch = resourcePatch(
                 row.setAttribute("android:dependency", "${KEY}_beside")
                 category.appendChild(row)
             }
+            document.createElement(CHECK_BOX).let { row ->
+                row.setAttribute("android:key", "${KEY}_button_rail")
+                row.setAttribute("android:title", "Floating button in the side bar")
+                row.setAttribute(
+                    "android:summary",
+                    "In tablet mode, puts the floating button at the top of the side bar",
+                )
+                row.setAttribute("android:defaultValue", "true")
+                row.setAttribute("android:dependency", "${KEY}_beside")
+                category.appendChild(row)
+            }
             above.parentNode.insertBefore(category, above.nextSibling)
         }
 
