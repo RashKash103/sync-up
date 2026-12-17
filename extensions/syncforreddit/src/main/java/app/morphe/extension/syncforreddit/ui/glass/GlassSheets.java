@@ -56,6 +56,9 @@ public final class GlassSheets {
                 try {
                     rowsOf(sheet, density, 6);
                     fitWords(sheet, 8);
+                    // The sheet slides as it is dragged or scrolled open, which moves where the
+                    // screen cuts it off.
+                    sheet.invalidateOutline();
                 } catch (Throwable ex) {
                     sheet.getViewTreeObserver().removeOnPreDrawListener(this);
                 }
@@ -491,9 +494,43 @@ public final class GlassSheets {
             paddedBy.put(sheet, wanted);
         }
         sheet.setBackground(behind);
+        // Clipped to the pane, and to the part of it on the screen: a sheet taller than the
+        // screen, the subreddit list among them, has its foot off the bottom edge, so its list
+        // ran square into the bottom until it was scrolled to the end. The visible foot is
+        // rounded and held clear of the bottom as the pane's own foot is.
+        float radius = (GlassConfig.cornerDp + 8) * density;
+        int gap = side;
+        sheet.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                int foot = view.getHeight() - paddedFoot(view);
+                int[] where = new int[2];
+                view.getLocationOnScreen(where);
+                // What the window can see, which already leaves out the navigation bar and a
+                // keyboard. Working it out from the display's height less the navigation bar took
+                // the bar off twice on a phone whose display height already leaves it out, and
+                // cut off every sheet's last row as it settled.
+                android.graphics.Rect seen = new android.graphics.Rect();
+                view.getWindowVisibleDisplayFrame(seen);
+                int visible = seen.bottom - gap - where[1];
+                int across = paddedSide(view);
+                outline.setRoundRect(across, 0, view.getWidth() - across,
+                        Math.max(0, Math.min(foot, visible)), radius);
+            }
+        });
         sheet.setClipToOutline(true);
         Frost.behind(sheet, true);
         return sheet;
+    }
+
+    private static int paddedSide(View sheet) {
+        int[] padded = paddedBy.get(sheet);
+        return padded == null ? 0 : padded[0];
+    }
+
+    private static int paddedFoot(View sheet) {
+        int[] padded = paddedBy.get(sheet);
+        return padded == null ? 0 : padded[1];
     }
 
     /** Material's emphasized deceleration. */
