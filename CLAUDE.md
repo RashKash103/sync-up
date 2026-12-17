@@ -5135,7 +5135,17 @@ arrive together. **Only with Autohide FAB on** (`main_fab_hide`, `Settings.mainF
 reader has asked for a button that never leaves, so the button is lined up with where the bar
 rests (`bar.getY()` less its translation) rather than where it is drawn, and stays on the screen
 while the bar slides away, beside the bar and joined to it alike. Making it travel with the bar
-regardless broke that setting. `lineUpTheButton` also moves the surface of actions by as much as it moves the
+regardless broke that setting.
+
+**The floating bar's size shortens Material's row of buttons, and the rest follows it.**
+`FloatingBar.sized` sets the row's layout height to a share of the height Material first gave it,
+never below an icon plus any label shown plus a little room (with labels on, a smaller row put them
+over the icons), and gives the layout height back when the bar is off. **The row sits at the top of the bar's frame**, so a shortened row (and the shell, which
+copies its gravity) rose away from the bottom of the screen; its gravity is set to the bottom while
+it is shortened and given back after. The shell and the button
+take their heights from the row. The actions' icons are drawn at the bar's own icon size, measured
+off the row (`FloatingBar.iconFor`): they were 44% of their part, so they grew when the button grew
+to the bar's height. `lineUpTheButton` also moves the surface of actions by as much as it moves the
 button in the same frame: the surface is placed by a listener of its own, which can run first and
 place it where the button was, a step behind while the bar slides in.
 

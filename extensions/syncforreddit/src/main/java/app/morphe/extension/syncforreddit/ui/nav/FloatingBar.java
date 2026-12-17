@@ -13,6 +13,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -56,6 +57,10 @@ public final class FloatingBar {
     /** How the button sits with the bar: beside it, or joined into it. Matches the patch. */
     static final String SITS = "sync_up_bar_button";
     static final String JOINED = "joined";
+    /** How tall the floating bar is drawn, as a share of Material's own. Matches the patch. */
+    static final String SIZE = "sync_up_bar_size";
+    /** How big the floating button is: the bar's height, or a size of its own. */
+    static final String BUTTON_SIZE = "sync_up_bar_button_size";
 
     /** The corners of the rounded shape, where it is not a pill. */
     private static final float ROUNDED_DP = 22;
@@ -120,6 +125,13 @@ public final class FloatingBar {
         int pad;
         /** How wide the surface of actions was when the bar last made room for it. */
         int actionsWidth;
+        /** Material's own height for the row and its layout's, before the size chosen. */
+        int naturalRow;
+        /** Whether Material shows a label under each icon. */
+        boolean labelled;
+        int rowLayoutHeight = Integer.MIN_VALUE;
+        /** The row's own gravity in the bar, before it was set to the bottom. */
+        int rowGravity = Integer.MIN_VALUE;
         /**
          * How much of the button's room the floating bar is leaving, from nothing to all of it,
          * and how much it is on its way to. Unknown until the button is first seen.
@@ -172,6 +184,28 @@ public final class FloatingBar {
 
     /** How tall the last floating bar's row was, which a button on a screen with no bar takes. */
     private static int rowHeightSeen;
+    /** Material's own height for that row, before any size was chosen. */
+    private static int naturalRowSeen;
+
+    /**
+     * The floating button's size: the bar's own height (less the inset where the button sits
+     * inside the bar), or a share of Material's height for the bar where a size of its own is
+     * chosen. Joined, it never outgrows the bar holding it, and it is never smaller than its
+     * icon with a little room around it.
+     */
+    private static int buttonSize(int rowHeight, int pad, float density) {
+        String chosen = SyncUpSettings.word(BUTTON_SIZE, "bar");
+        int size;
+        if ("bar".equals(chosen) || naturalRowSeen <= 0) {
+            size = rowHeight - 2 * pad;
+        } else {
+            float share = "smaller".equals(chosen) ? 0.85f : "smallest".equals(chosen) ? 0.72f : 1f;
+            size = Math.round(naturalRowSeen * share) - 2 * pad;
+            if (pad > 0) size = Math.min(size, rowHeight - 2 * pad);
+        }
+        int icon = iconSeen > 0 ? iconSeen : Math.round(24 * density);
+        return Math.max(size, icon + Math.round(2 * 8 * density));
+    }
 
     /** Each button's own custom size before it was matched to the bar, to be given back. */
     private static final Map<View, Integer> sizes = new WeakHashMap<>();
@@ -279,6 +313,37 @@ public final class FloatingBar {
         }
     }
 
+    /** How big the floating bar draws its icons, once a bar's row has been laid out. */
+    private static int iconSeen;
+
+    /**
+     * The icon size a floating button's actions should be drawn at to match the bar's icons,
+     * or nothing where the button is not dressed as the bar's sibling.
+     */
+    public static int iconFor(View button) {
+        try {
+            return button != null && matched(button) ? iconSeen : 0;
+        } catch (Throwable ex) {
+            return 0;
+        }
+    }
+
+    /** The first icon laid out in Material's row of buttons. */
+    private static int iconIn(View view, int depth) {
+        if (view instanceof android.widget.ImageView && view.getWidth() > 0
+                && view.getVisibility() == View.VISIBLE) {
+            return view.getWidth();
+        }
+        if (view instanceof ViewGroup && depth > 0) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                int found = iconIn(group.getChildAt(at), depth - 1);
+                if (found > 0) return found;
+            }
+        }
+        return 0;
+    }
+
     /** Whether a button is dressed as the bar's sibling: beside a bar, or alone but rounded. */
     private static boolean matched(View button) {
         return floating() && SyncUpSettings.flag(BESIDE, true)
@@ -325,10 +390,41 @@ public final class FloatingBar {
     /** @return How much of a color to keep for the glass chosen. */
     private static int kept() {
         String glass = glass();
+        int clear = glassStyleKeeps();
         if (FROSTED.equals(glass)) {
-            return Frost.can() ? OVER_A_BLUR : SEE_THROUGH;
+            if (!Frost.can()) return clear;
+            // Over a blur, a step clearer than the same choice without one.
+            return Math.max(0x60, clear - (SEE_THROUGH - OVER_A_BLUR));
         }
-        return CLEAR.equals(glass) ? SEE_THROUGH : 0xFF;
+        return CLEAR.equals(glass) ? clear : 0xFF;
+    }
+
+    /**
+     * How much of its color the see-through bar keeps: in the Glass style, what the Glass
+     * opacity chosen for the mode the app is in says, so the bar and the button are as clear as
+     * the panes around them, and otherwise the bar's own.
+     */
+    private static int glassStyleKeeps() {
+        try {
+            if (!app.morphe.extension.syncforreddit.ui.glass.GlassConfig.styled()) {
+                return SEE_THROUGH;
+            }
+            if (t7.s.e()) {
+                switch (SyncUpSettings.word("sync_up_look_dark_opacity", "dim")) {
+                    case "dimmest": return 0x99;
+                    case "balanced": return 0xDC;
+                    case "bright": return 0xEB;
+                    default: return SEE_THROUGH;
+                }
+            }
+            switch (SyncUpSettings.word("sync_up_look_opacity", "medium")) {
+                case "light": return 0x99;
+                case "strong": return 0xEB;
+                default: return SEE_THROUGH;
+            }
+        } catch (Throwable ex) {
+            return SEE_THROUGH;
+        }
     }
 
     private static int withKept(int color) {
@@ -393,6 +489,13 @@ public final class FloatingBar {
             }
             margins(row, 0, 0, 0);
             row.setTranslationX(0);
+            ViewGroup.LayoutParams rowParams = row.getLayoutParams();
+            if (rowParams != null && its.rowLayoutHeight != Integer.MIN_VALUE
+                    && rowParams.height != its.rowLayoutHeight) {
+                rowParams.height = its.rowLayoutHeight;
+                row.setLayoutParams(rowParams);
+            }
+            giveBackTheGravity(row, its);
             if (its.making != null) {
                 its.making.cancel();
                 its.making = null;
@@ -433,7 +536,7 @@ public final class FloatingBar {
         // The shell is as tall as the button beside it, or as the button and the inset around it
         // where the two are joined, so the two read as one size rather than a pill next to a
         // larger circle. The row of icons is centered in it.
-        int rowHeight = row.getHeight();
+        int rowHeight = sized(row, its);
         int shellHeight = rowHeight;
         if (button != null) {
             // The button is made as tall as the row, or as the row less the inset where it sits
@@ -441,11 +544,16 @@ public final class FloatingBar {
             // circle.
             if (rowHeight > 0) {
                 rowHeightSeen = rowHeight;
-                sizeTheButton(button, rowHeight - 2 * pad);
+                if (its.naturalRow > 0) naturalRowSeen = its.naturalRow;
+                int icon = iconIn(row, 4);
+                if (icon > 0) iconSeen = icon;
+                sizeTheButton(button, buttonSize(rowHeight, pad, density));
             }
             int buttonHeight = button.getHeight() > 0
                     ? button.getHeight() : Math.round(BUTTON_DP * density);
-            shellHeight = Math.max(rowHeight, buttonHeight + 2 * pad);
+            // Joined, the bar holds the button, so it is at least as tall as the button and its
+            // inset; beside it, the bar keeps its own height whatever size the button is.
+            shellHeight = joined ? Math.max(rowHeight, buttonHeight + 2 * pad) : rowHeight;
         }
         if (button != null) {
             if (its.room < 0) {
@@ -522,6 +630,106 @@ public final class FloatingBar {
             wanted.gravity = gravity;
             shell.setLayoutParams(wanted);
         }
+    }
+
+    /**
+     * Makes Material's row of buttons the height the size chosen asks for, a share of the height
+     * Material gives it, with its icons kept as they are; the shell and the button beside it
+     * follow the row. Material's own height is the one first laid out, and is given back.
+     */
+    private static int sized(ViewGroup row, Its its) {
+        ViewGroup.LayoutParams params = row.getLayoutParams();
+        if (params == null) return row.getHeight();
+        if (its.rowLayoutHeight == Integer.MIN_VALUE) {
+            its.rowLayoutHeight = params.height;
+        }
+        float share;
+        switch (SyncUpSettings.word(SIZE, "regular")) {
+            case "smaller": share = 0.85f; break;
+            case "smallest": share = 0.72f; break;
+            default: share = 1f;
+        }
+        if (params.height == its.rowLayoutHeight && row.getHeight() > 0) {
+            its.naturalRow = row.getHeight();
+            its.labelled = labelled(row);
+        }
+        if (share >= 1f || its.naturalRow <= 0) {
+            if (params.height != its.rowLayoutHeight) {
+                params.height = its.rowLayoutHeight;
+                row.setLayoutParams(params);
+            }
+            giveBackTheGravity(row, its);
+            return row.getHeight();
+        }
+        // Never shorter than an icon and any label shown under it, with a little room around
+        // them: with labels shown, a smaller bar put them over the icons.
+        // Material keeps a fixed space above each icon and below each label, so a shorter row
+        // with labels shown pushed every label up over its icon, however little it was shortened.
+        // With labels the row keeps its own height; without them it is never shorter than an
+        // icon with a little room around it.
+        float density = density(row);
+        int icon = iconIn(row, 4);
+        int least = its.labelled ? its.naturalRow
+                : (icon > 0 ? icon : Math.round(24 * density)) + Math.round(2 * 8 * density);
+        int wanted = Math.max(least, Math.round(its.naturalRow * share));
+        // Shortened from its top: the row sits at the top of the bar's frame, so a shorter row,
+        // and the shell that follows its gravity, rose away from the bottom of the screen.
+        if (params instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams framed = (FrameLayout.LayoutParams) params;
+            if (its.rowGravity == Integer.MIN_VALUE) its.rowGravity = framed.gravity;
+            int across = its.rowGravity == -1 ? Gravity.CENTER_HORIZONTAL
+                    : its.rowGravity & Gravity.HORIZONTAL_GRAVITY_MASK;
+            int bottom = across | Gravity.BOTTOM;
+            if (framed.gravity != bottom) {
+                framed.gravity = bottom;
+                framed.height = wanted;
+                row.setLayoutParams(framed);
+            }
+        }
+        if (params.height != wanted) {
+            params.height = wanted;
+            row.setLayoutParams(params);
+        }
+        return wanted;
+    }
+
+    private static void giveBackTheGravity(ViewGroup row, Its its) {
+        if (its.rowGravity == Integer.MIN_VALUE
+                || !(row.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+            return;
+        }
+        FrameLayout.LayoutParams framed = (FrameLayout.LayoutParams) row.getLayoutParams();
+        if (framed.gravity != its.rowGravity) {
+            framed.gravity = its.rowGravity;
+            row.setLayoutParams(framed);
+        }
+        its.rowGravity = Integer.MIN_VALUE;
+    }
+
+    /** Whether Material shows a label under the icons in its row. */
+    private static boolean labelled(ViewGroup row) {
+        return lowestLabel(row, 6) > 0;
+    }
+
+    /** The foot, in the window, of the lowest label shown inside a view. */
+    private static int lowestLabel(View view, int depth) {
+        if (view instanceof android.widget.TextView) {
+            android.widget.TextView label = (android.widget.TextView) view;
+            boolean shown = label.getVisibility() == View.VISIBLE && label.getAlpha() > 0f
+                    && label.getText() != null && label.getText().length() > 0;
+            if (!shown) return 0;
+            int[] at = new int[2];
+            label.getLocationInWindow(at);
+            return at[1] + label.getHeight();
+        }
+        int lowest = 0;
+        if (view instanceof ViewGroup && depth > 0) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                lowest = Math.max(lowest, lowestLabel(group.getChildAt(at), depth - 1));
+            }
+        }
+        return lowest;
     }
 
     private static void margins(View row, int side, int end, int below) {
@@ -885,7 +1093,7 @@ public final class FloatingBar {
             roundedAlone.put(button, true);
             if (rowHeightSeen > 0) {
                 int pad = joined() ? Math.round(JOIN_PAD_DP * density(button)) : 0;
-                sizeTheButton(button, rowHeightSeen - 2 * pad);
+                sizeTheButton(button, buttonSize(rowHeightSeen, pad, density(button)));
             }
             glaze(button);
         } else if (was) {
@@ -1222,6 +1430,9 @@ public final class FloatingBar {
         }
         listeningTo = store;
         SyncUpSettings.whenChanged(PREFIX, () -> Utils.runOnMainThread(FloatingBar::again));
+        // The Glass style's opacity, which a see-through bar follows, and the style itself.
+        SyncUpSettings.whenChanged("sync_up_look_", () -> Utils.runOnMainThread(FloatingBar::again));
+        SyncUpSettings.whenChanged("sync_up_style", () -> Utils.runOnMainThread(FloatingBar::again));
     }
 
     /** The rails seen, against the color Sync last painted each. */

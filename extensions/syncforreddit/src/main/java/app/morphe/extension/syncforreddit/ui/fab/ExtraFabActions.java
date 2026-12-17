@@ -199,7 +199,8 @@ public final class ExtraFabActions {
         // change it to match the bar beside it.
         String now = wanted + "+" + mainAction() + "/"
                 + vertical(fab)
-                + "/" + SyncUpSettings.flag(SEPARATORS, true) + "/" + fab.getHeight();
+                + "/" + SyncUpSettings.flag(SEPARATORS, true) + "/" + fab.getHeight()
+                + "/" + app.morphe.extension.syncforreddit.ui.nav.FloatingBar.iconFor(fab);
         Its its = of(fab);
         if (now.equals(its.built) && parent.findViewWithTag(TAG) != null) {
             return;
@@ -269,8 +270,16 @@ public final class ExtraFabActions {
         return SyncUpSettings.number(ORIENTATION, VERTICAL) == VERTICAL;
     }
 
+    /**
+     * How big the icons are drawn while a surface is built: the floating bar's own icon size
+     * where the button is matched to the bar, so the two rows of icons are one size, or nothing
+     * for the share of the part they have always taken.
+     */
+    private static int iconPx;
+
     private static LinearLayout build(View fab, List<Integer> actions) {
         Context context = fab.getContext();
+        iconPx = app.morphe.extension.syncforreddit.ui.nav.FloatingBar.iconFor(fab);
         boolean vertical = vertical(fab);
         boolean separators = SyncUpSettings.flag(SEPARATORS, true);
 
@@ -375,7 +384,7 @@ public final class ExtraFabActions {
     private static ImageView part(Context context, int size) {
         ImageView part = new ImageView(context);
         part.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-        int padding = (int) (size * 0.28f);
+        int padding = iconPx > 0 && iconPx < size ? (size - iconPx) / 2 : (int) (size * 0.28f);
         part.setPadding(padding, padding, padding, padding);
         part.setScaleType(ImageView.ScaleType.FIT_CENTER);
         part.setClickable(true);

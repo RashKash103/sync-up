@@ -111,6 +111,16 @@ private val floatingBarSettingsPatch = resourcePatch(
                 row.setAttribute("android:dependency", "${KEY}_floating")
                 category.appendChild(row)
             }
+            document.createElement(LIST).let { row ->
+                row.setAttribute("android:key", "${KEY}_size")
+                row.setAttribute("android:title", "Floating bar size")
+                row.setAttribute("android:summary", "%s")
+                row.setAttribute("android:entries", "@array/${KEY}_size_entries")
+                row.setAttribute("android:entryValues", "@array/${KEY}_size_values")
+                row.setAttribute("android:defaultValue", "regular")
+                row.setAttribute("android:dependency", "${KEY}_floating")
+                category.appendChild(row)
+            }
             document.createElement(CHECK_BOX).let { row ->
                 row.setAttribute("android:key", "${KEY}_beside")
                 row.setAttribute("android:title", "Floating button beside the bar")
@@ -120,6 +130,16 @@ private val floatingBarSettingsPatch = resourcePatch(
                 )
                 row.setAttribute("android:defaultValue", "true")
                 row.setAttribute("android:dependency", "${KEY}_floating")
+                category.appendChild(row)
+            }
+            document.createElement(LIST).let { row ->
+                row.setAttribute("android:key", "${KEY}_button_size")
+                row.setAttribute("android:title", "Floating button size")
+                row.setAttribute("android:summary", "%s")
+                row.setAttribute("android:entries", "@array/${KEY}_button_size_entries")
+                row.setAttribute("android:entryValues", "@array/${KEY}_button_size_values")
+                row.setAttribute("android:defaultValue", "bar")
+                row.setAttribute("android:dependency", "${KEY}_beside")
                 category.appendChild(row)
             }
             document.createElement(LIST).let { row ->
@@ -148,6 +168,11 @@ private val floatingBarSettingsPatch = resourcePatch(
                 resources.appendChild(array)
             }
             array("${KEY}_shape_entries", listOf("Pill", "Rounded"))
+            array("${KEY}_size_entries", listOf("Regular", "Smaller", "Smallest"))
+            array("${KEY}_size_values", listOf("regular", "smaller", "smallest"))
+            array("${KEY}_button_size_entries",
+                listOf("Same as the bar", "Regular", "Smaller", "Smallest"))
+            array("${KEY}_button_size_values", listOf("bar", "regular", "smaller", "smallest"))
             array("${KEY}_button_entries", listOf("Beside the bar", "Joined to the bar"))
             array("${KEY}_button_values", listOf("beside", "joined"))
             array("${KEY}_shape_values", listOf("pill", "rounded"))

@@ -914,7 +914,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - **Glass behind the bar and the floating button** is *Off*, *See-through*, or *Frosted*.
     See-through lets the feed show through both. Frosted blurs it as well, on Android 17 QPR2 and
     later, and is see-through on anything older. It applies to the ordinary bar too, without the
-    floating one.
+    floating one. In the Glass style, how see-through the bar and the button are follows the
+    Glass opacity chosen for light or dark mode, so *Milky* makes them nearly solid.
+  - **Floating bar size** is *Regular*, *Smaller*, or *Smallest*, which makes the bar and the
+    button beside it shorter while the icons keep their size. The bar never gets so short that a
+    label shown under an icon runs into it. The floating button's extra actions draw their icons
+    at the bar's own icon size.
 
   Every row takes effect as it is chosen, without restarting the app.
 - <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
