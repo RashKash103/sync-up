@@ -961,14 +961,22 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     sheet is a rounded pane floating above the bottom of the screen, rounded all round wherever
     the sheet stands, the
     buttons over a video and the album's own buttons are round bubbles, and the album's grid is
-    rounded tiles. *Viewer panes* makes the panes solid, glass, nearly clear, or takes them away
-    and keeps only the buttons; the details sheet goes back to glass as it is pulled open, so
+    rounded tiles. *Viewer panes* is *Buttons only* unless changed, which is nearest to Sync's own
+    viewer, and can make the panes solid, glass, or nearly clear instead; the details sheet goes back to glass as it is pulled open, so
     what is in it can be read over the picture. The scrub bar is etched into the glass, a faint
     groove for what is yet to play, a brighter band for what has loaded, and a bright fill for what
     has played, under a knob that is a bead of glass; it stays inside the pane's rounded corners, each icon sits at about half its bubble, and what a video gesture says (seeking,
     volume, and pausing) appears on a small frosted pane rather than a black box. The controls
     follow light and dark mode, light glass with dark icons in light mode, while the album and
-    what is drawn over the picture itself stay dark.
+    what is drawn over the picture itself stay dark. The pane keeps the same gap round the buttons at
+    each end, to its sides and its foot, and its corners are rounded about them, so each sits
+    centered in the curve. With *Buttons only* there is no pane, so the
+    buttons move in only enough to clear the edge of the screen, the time stays light over the
+    video. The scrub bar is white in both modes; the buttons are what show the mode, light circles
+    with dark icons in light mode. On a light pane its unplayed track is gray and its knob has a
+    dark rim, so the white can be seen against the pane. Where the buttons wear their round
+    outlines, the bar is kept 8dp clear of them, so its knob never reaches into their circles:
+    over the video the bar moves up, and on a pane the buttons move down and the pane with them.
   - **Icons that change morph** rather than being swapped: the viewer's button for its details
     is a chevron that turns into an X as the details open, play and pause fold into each other,
     and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*

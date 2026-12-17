@@ -36,14 +36,24 @@ final class GlassScrub {
     /** The track each bar was given, so it is given once. */
     private static final Map<SeekBar, Drawable> given = new WeakHashMap<>();
 
-    /** The mode each bar was drawn for. */
-    private static final Map<SeekBar, Boolean> drawnLight = new WeakHashMap<>();
+    /** The mode and backing each bar was drawn for. */
+    private static final Map<SeekBar, String> drawnLight = new WeakHashMap<>();
 
-    /** @param light Whether it sits on light glass, where it is drawn in dark ink. */
-    static void dress(SeekBar bar, float density, boolean light) {
+    /**
+     * Drawn white whatever the mode, on a pane or over the video; the buttons beside it are what
+     * follow the mode. On a light pane the unplayed track is dark ink and the knob has a dark rim,
+     * so the white reads against it.
+     */
+    static void dress(SeekBar bar, float density, boolean light, boolean onPane) {
+        // The original white in every mode: the buttons show the mode, and the bar need not. Only
+        // on a light pane is the track darkened, and the knob given a dark rim, since white on
+        // near-white could hardly be seen; what has played stays white.
+        int accent = 0;
+        light = light && onPane;
+        String drawn = light + "/" + onPane + "/" + accent;
         if (given.containsKey(bar) && bar.getProgressDrawable() == given.get(bar)
-                && Boolean.valueOf(light).equals(drawnLight.get(bar))) return;
-        drawnLight.put(bar, light);
+                && drawn.equals(drawnLight.get(bar))) return;
+        drawnLight.put(bar, drawn);
         if (!was.containsKey(bar)) {
             was.put(bar, new Object[] {bar.getProgressDrawable(), bar.getThumb(),
                     bar.getProgressTintList(), bar.getThumbTintList(),
@@ -58,10 +68,10 @@ final class GlassScrub {
         bar.setSplitTrack(false);
 
         LayerDrawable track = new LayerDrawable(new Drawable[] {
-                new Groove(density, Groove.TRACK, light),
-                new ClipDrawable(new Groove(density, Groove.BUFFERED, light), Gravity.START,
+                new Groove(density, Groove.TRACK, light, accent),
+                new ClipDrawable(new Groove(density, Groove.BUFFERED, light, accent), Gravity.START,
                         ClipDrawable.HORIZONTAL),
-                new ClipDrawable(new Groove(density, Groove.PLAYED, light), Gravity.START,
+                new ClipDrawable(new Groove(density, Groove.PLAYED, false, accent), Gravity.START,
                         ClipDrawable.HORIZONTAL),
         });
         track.setId(0, android.R.id.background);
@@ -70,7 +80,7 @@ final class GlassScrub {
         int progress = bar.getProgress();
         int buffered = bar.getSecondaryProgress();
         bar.setProgressDrawable(track);
-        bar.setThumb(new Bead(density, light));
+        bar.setThumb(new Bead(density, light, accent));
         // The new track is told where it stands, which it learns only as the levels change.
         bar.setProgress(0);
         bar.setProgress(progress);
@@ -105,14 +115,17 @@ final class GlassScrub {
 
         private final int kind;
         private final boolean light;
+        /** The played part's color over the video, or nothing for the glass fill. */
+        private final int accent;
         private final float thick;
         private final float hair;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF band = new RectF();
 
-        Groove(float density, int kind, boolean light) {
+        Groove(float density, int kind, boolean light, int accent) {
             this.kind = kind;
             this.light = light;
+            this.accent = accent;
             this.thick = 4 * density;
             this.hair = Math.max(1f, density * 0.75f);
         }
@@ -143,10 +156,16 @@ final class GlassScrub {
                     break;
                 default:
                     // The played part glows a little beyond itself, then is filled bright.
-                    paint.setColor(light ? 0x1A000000 : 0x33FFFFFF);
+                    paint.setColor(accent != 0 ? (accent & 0x00FFFFFF) | 0x40000000
+                            : light ? 0x1A000000 : 0x33FFFFFF);
                     band.inset(0, -radius);
                     canvas.drawRoundRect(band, radius * 2, radius * 2, paint);
                     band.inset(0, radius);
+                    if (accent != 0) {
+                        paint.setColor(accent);
+                        canvas.drawRoundRect(band, radius, radius, paint);
+                        break;
+                    }
                     // Opaque again: a shader is drawn at the paint's own alpha.
                     paint.setColor(0xFF000000);
                     paint.setShader(light
@@ -169,11 +188,13 @@ final class GlassScrub {
         private final int size;
         private final float density;
         private final boolean light;
+        private final int accent;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Bead(float density, boolean light) {
+        Bead(float density, boolean light, int accent) {
             this.density = density;
             this.light = light;
+            this.accent = accent;
             this.size = Math.round(18 * density);
         }
 
@@ -190,6 +211,16 @@ final class GlassScrub {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0x40000000);
             canvas.drawCircle(cx, cy + density * 0.75f, radius + density * 0.5f, paint);
+            if (accent != 0) {
+                // Over the video, the highlight color with a white edge, as the played part is.
+                paint.setColor(accent);
+                canvas.drawCircle(cx, cy, radius, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(Math.max(1f, density * 1.5f));
+                paint.setColor(0xF2FFFFFF);
+                canvas.drawCircle(cx, cy, radius - density * 0.75f, paint);
+                return;
+            }
             // Opaque again: a shader is drawn at the paint's own alpha.
             paint.setColor(0xFF000000);
             paint.setShader(new RadialGradient(cx, cy, radius,

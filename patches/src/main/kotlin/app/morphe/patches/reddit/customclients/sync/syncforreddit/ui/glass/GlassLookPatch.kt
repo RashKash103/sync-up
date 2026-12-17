@@ -233,10 +233,10 @@ private val PAGE = listOf(
             "The buttons and chips at the top of a feed, and the chips under a post", true),
         Switch("${KEY}_settings", "Settings", "Each category of a settings page as a card", true),
         Switch("${KEY}_media", "Viewer and album",
-            "Dark glass controls over pictures and videos, and rounded tiles in an album", true),
+            "Glass controls over pictures and videos, and rounded tiles in an album", true),
         Choice("${KEY}_media_panes", "Viewer panes", listOf(
             "solid" to "Solid", "glass" to "Glass", "clear" to "Nearly clear",
-            "none" to "Buttons only"), "glass"),
+            "none" to "Buttons only"), "none"),
         Switch("${KEY}_sheets", "Menus and sheets",
             "Sync's sheets as glass panes floating a little in from the edges", true),
         Switch("${KEY}_dialogs", "Dialogs and pop-ups",

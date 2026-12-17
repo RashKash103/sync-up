@@ -63,6 +63,8 @@ public final class GlassMedia {
     /** A video's seek bar and the strip it sits in. */
     private static final String SEEK_TRACK = "image_gif_seek_wrapper";
     private static final String SEEK = "image_gif_seek";
+    /** How far the bar is lifted clear of the buttons' outlines under it. */
+    private static final int SEEK_LIFT_DP = 8;
 
     /** The viewer's spinner, inside Sync's ImageProgressBar, and the album's. */
     private static final String[] SPINNERS = {"ipb_indeterminate", "fragment_multi_image_progress"};
@@ -176,7 +178,10 @@ public final class GlassMedia {
         // read as reaching for an edge it never meets. It floats instead, rounded all round and
         // in from the sides and the bottom, and its contents are padded by as much.
         for (View sheet : GlassLook.all(root, SHEET)) {
-            int side = Math.round(GlassConfig.sideDp * density);
+            // With buttons only there is no pane to keep the buttons inside or concentric with,
+            // so they are padded in only enough to clear the screen's edge, where Sync lays the
+            // first one out.
+            int side = Math.round(GlassConfig.sideDp * density * (GlassConfig.mediaFill == 0 ? 0.5f : 1f));
             if (on) {
                 float radius = (GlassConfig.cornerDp + 8) * density;
                 GlassLook.wear(sheet, () -> new Floating(pane(radius, density, false), side));
@@ -187,6 +192,8 @@ public final class GlassMedia {
             } else {
                 GlassLook.giveBack(sheet);
                 pad(sheet, 0);
+                even(sheet, 0, 0);
+                drop(sheet, 0);
                 ink(sheet, false, 12);
             }
         }
@@ -236,19 +243,27 @@ public final class GlassMedia {
         for (View track : GlassLook.all(root, SEEK_TRACK)) {
             unfloat(track);
             GlassLook.giveBack(track);
+            // With the buttons in their round outlines, the knob reached down into the top of
+            // their circles, so the bar is lifted clear of them. Sync's own buttons have no
+            // outline and the bar stays where Sync put it.
+            // Over the video it is the bar that moves; on a pane the buttons move down instead.
+            float lift = on && GlassConfig.mediaFill == 0 ? -SEEK_LIFT_DP * density : 0f;
+            if (track.getTranslationY() != lift) track.setTranslationY(lift);
         }
         for (View seek : GlassLook.all(root, SEEK)) {
             // The bar runs along the top of the details pane, inside its rounded corners, so its
             // ends crossed the curve and stood out past the glass. Its track is kept to the
             // straight part of the pane's edge, the same at both ends.
             if (seek instanceof SeekBar) {
-                int inset = on ? Math.round(GlassConfig.sideDp * density
+                int inset = on && GlassConfig.mediaFill != 0 ? Math.round(GlassConfig.sideDp * density
                         + (GlassConfig.cornerDp + 8) * density * 0.5f) : 0;
                 padSides(seek, inset, inset);
             }
             // The bar itself as glass: an etched track, the knob a bead of glass.
             if (seek instanceof SeekBar) {
-                if (on) GlassScrub.dress((SeekBar) seek, density, light);
+                // In the app's mode: on a light pane, dark ink; with buttons only, a band of
+                // light glass of its own, since it sits on the video itself.
+                if (on) GlassScrub.dress((SeekBar) seek, density, light, GlassConfig.mediaFill != 0);
                 else GlassScrub.undress((SeekBar) seek);
             }
         }
@@ -473,8 +488,12 @@ public final class GlassMedia {
         if (closed == open) return;
         float at = Math.max(0f, openness(sheet));
         int alpha = Math.round((closed >>> 24) + ((open >>> 24) - (closed >>> 24)) * at);
-        int fill = paneFill((alpha << 24) | (open & 0x00FFFFFF));
-        int edge = light ? LIGHT_EDGE : EDGE;
+        // With buttons only, the words in the sheet stay light, so the glass it grows as it is
+        // pulled open stays dark in either mode.
+        boolean lit = light && closed != 0;
+        int fill = (alpha << 24) | (open & 0x00FFFFFF);
+        if (lit) fill = paneFill(fill);
+        int edge = lit ? LIGHT_EDGE : EDGE;
         GradientDrawable pane = (GradientDrawable) inner;
         Integer had = filled.get(pane);
         if (had == null || had != fill) {
@@ -681,6 +700,8 @@ public final class GlassMedia {
     private static void ink(View view, boolean on, int depth) {
         boolean wanted = on && light;
         if (view instanceof android.widget.TextView) {
+            // Words only go dark on a pane: with buttons only they are read over the video.
+            if (GlassConfig.mediaFill == 0) wanted = false;
             android.widget.TextView text = (android.widget.TextView) view;
             if (wanted) {
                 if (!inked.containsKey(text)) {
@@ -761,6 +782,11 @@ public final class GlassMedia {
         private final int side;
         /** How much of the pane is below the screen, which its foot is drawn above. */
         int hidden;
+        /**
+         * Where the pane's foot goes so that its lower corners are concentric with the leftmost
+         * button, measured from the top of the sheet, or -1 to leave it where the sheet's is.
+         */
+        int foot = -1;
 
         Floating(Drawable inner, int side) {
             this.inner = inner;
@@ -782,6 +808,7 @@ public final class GlassMedia {
             // Where the foot is below the screen, the pane stops just above the navigation bar
             // rather than a side's width above it, which left the buttons hard against its foot.
             int bottom = hidden > 0 ? bounds.bottom - hidden : bounds.bottom - side;
+            if (foot >= 0) bottom = Math.min(bottom, bounds.top + foot);
             bottom = Math.max(bounds.top, bottom);
             inner.setBounds(bounds.left + side, bounds.top, bounds.right - side, bottom);
             inner.draw(canvas);
@@ -813,11 +840,140 @@ public final class GlassMedia {
         int hidden = Math.max(0, at[1] + sheet.getHeight() - (root.getHeight() - below));
         // A foot that is on the screen but inside the side's margin is drawn as hidden as well,
         // so the pane never drops below the navigation bar's top.
-        int side = Math.round(GlassConfig.sideDp * sheet.getResources().getDisplayMetrics().density);
+        int side = Math.round(GlassConfig.sideDp * sheet.getResources().getDisplayMetrics().density
+                * (GlassConfig.mediaFill == 0 ? 0.5f : 1f));
         if (hidden > 0 && hidden < side) hidden = side;
         if (hidden != pane.hidden) {
             pane.hidden = hidden;
             pane.invalidateSelf();
         }
+        concentric(sheet, pane, side, openness(sheet));
+    }
+
+    /** The pane's corner radius as last set, so it is only set again when it changes. */
+    private static final Map<Drawable, Integer> cornered = new WeakHashMap<>();
+
+    /** What each sheet's sides were padded by, beyond {@link #pad}, to even the gaps out. */
+    private static final Map<View, int[]> evened = new WeakHashMap<>();
+
+    /** The gap between the end buttons and the pane's sides and foot. */
+    private static final float GAP_DP = 10;
+
+    /**
+     * Lays the pane round its end buttons with one gap on every side: from the leftmost button to
+     * the pane's left edge, from the rightmost to its right edge, and from both to its foot while
+     * the sheet only peeks. The corners are the buttons' radius plus that gap, so both end
+     * buttons sit centered in the curves. Sync lays the two ends out at different distances from
+     * the sheet's sides, so each side's padding is worked out on its own.
+     *
+     * @param open How far the sheet is open, from 0 where it peeks, or below 0 where it cannot open.
+     */
+    private static void concentric(View sheet, Floating pane, int side, float open) {
+        if (!(pane.inner instanceof GradientDrawable) || GlassConfig.mediaFill == 0) {
+            even(sheet, 0, 0);
+            drop(sheet, 0);
+            return;
+        }
+        float density = sheet.getResources().getDisplayMetrics().density;
+        // On a pane, the buttons go down rather than the bar up, which would leave the bar on
+        // the pane's top edge; the pane's foot follows them, being worked out from where they are.
+        drop(sheet, Math.round(SEEK_LIFT_DP * density));
+        View first = null;
+        View last = null;
+        int[] at = new int[2];
+        int least = Integer.MAX_VALUE;
+        int most = Integer.MIN_VALUE;
+        for (String name : BUBBLES) {
+            for (View button : GlassLook.all(sheet, name)) {
+                if (!button.isShown() || button.getWidth() == 0) continue;
+                button.getLocationInWindow(at);
+                if (at[0] < least) {
+                    least = at[0];
+                    first = button;
+                }
+                if (at[0] + button.getWidth() > most) {
+                    most = at[0] + button.getWidth();
+                    last = button;
+                }
+            }
+        }
+        int foot = -1;
+        if (first != null && last != null) {
+            int[] sheetAt = new int[2];
+            sheet.getLocationInWindow(sheetAt);
+            int gap = Math.round(GAP_DP * density);
+            int firstRadius = drawnRadius(first, density);
+            int lastRadius = drawnRadius(last, density);
+            first.getLocationInWindow(at);
+            int firstMiddleX = at[0] - sheetAt[0] + first.getWidth() / 2;
+            int middleY = at[1] - sheetAt[1] + first.getHeight() / 2;
+            last.getLocationInWindow(at);
+            int lastMiddleX = at[0] - sheetAt[0] + last.getWidth() / 2;
+            // How far each end is from where it should be, which the padding on that side makes up.
+            int leftOff = (side + gap) - (firstMiddleX - firstRadius);
+            int rightOff = (lastMiddleX + lastRadius) - (sheet.getWidth() - side - gap);
+            int[] had = evened.get(sheet);
+            int left = (had == null ? 0 : had[0]) + leftOff;
+            int right = (had == null ? 0 : had[1]) + rightOff;
+            even(sheet, left, right);
+            int radius = Math.max(firstRadius, lastRadius) + gap;
+            Integer was = cornered.get(pane.inner);
+            if (was == null || was != radius) {
+                cornered.put(pane.inner, radius);
+                ((GradientDrawable) pane.inner).setCornerRadius(radius);
+            }
+            int snug = middleY + firstRadius + gap;
+            int own = sheet.getHeight() - side;
+            foot = open <= 0f ? snug : Math.round(snug + (own - snug) * Math.min(1f, open));
+        }
+        if (foot != pane.foot) {
+            pane.foot = foot;
+            pane.invalidateSelf();
+        }
+    }
+
+    /** The radius a button's bubble is drawn at, as {@link #bubble} and {@link #smallBubble} draw it. */
+    private static int drawnRadius(View button, float density) {
+        int across = Math.min(button.getWidth(), button.getHeight());
+        if ("image_options_button".equals(nameOf(button))) {
+            across = Math.min(across, peer > 0 ? peer : Math.round(BUTTON_DP * density));
+        }
+        return Math.round(Math.max(0f, Math.min(22 * density, across / 2f - 2 * density)));
+    }
+
+    @androidx.annotation.Nullable
+    private static String nameOf(View view) {
+        if (view.getId() == View.NO_ID) return null;
+        try {
+            return view.getResources().getResourceEntryName(view.getId());
+        } catch (Throwable ex) {
+            return null;
+        }
+    }
+
+    /** Pads a sheet's sides by this much beyond what {@link #pad} gave it, in place of what was. */
+    /** What each sheet's top padding was raised by, to clear the bar over its buttons. */
+    private static final Map<View, Integer> dropped = new WeakHashMap<>();
+
+    /** Moves what the sheet holds down by {@code by}, taking back whatever it was moved before. */
+    private static void drop(View sheet, int by) {
+        Integer had = dropped.get(sheet);
+        int before = had == null ? 0 : had;
+        if (before == by) return;
+        sheet.setPadding(sheet.getPaddingLeft(), sheet.getPaddingTop() - before + by,
+                sheet.getPaddingRight(), sheet.getPaddingBottom());
+        if (by == 0) dropped.remove(sheet);
+        else dropped.put(sheet, by);
+    }
+
+    private static void even(View sheet, int left, int right) {
+        int[] had = evened.get(sheet);
+        int beforeLeft = had == null ? 0 : had[0];
+        int beforeRight = had == null ? 0 : had[1];
+        if (Math.abs(left - beforeLeft) < 1 && Math.abs(right - beforeRight) < 1) return;
+        sheet.setPadding(sheet.getPaddingLeft() - beforeLeft + left, sheet.getPaddingTop(),
+                sheet.getPaddingRight() - beforeRight + right, sheet.getPaddingBottom());
+        if (left == 0 && right == 0) evened.remove(sheet);
+        else evened.put(sheet, new int[] {left, right});
     }
 }

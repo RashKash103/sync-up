@@ -143,11 +143,12 @@ public final class GlassConfig {
             case "bright": darkFill = 0x52FFFFFF; break;
             default: darkFill = 0x14FFFFFF;
         }
-        switch (SyncUpSettings.word(PREFIX + "_media_panes", "glass")) {
+        // Buttons only unless chosen, which is nearest to Sync's own viewer.
+        switch (SyncUpSettings.word(PREFIX + "_media_panes", "none")) {
             case "solid": mediaFill = 0xD91C1C1E; break;
+            case "glass": mediaFill = 0x661C1C1E; break;
             case "clear": mediaFill = 0x2E1C1C1E; break;
-            case "none": mediaFill = 0; break;
-            default: mediaFill = 0x661C1C1E;
+            default: mediaFill = 0;
         }
         edge = SyncUpSettings.flag(PREFIX + "_edge", true);
         frosted = SyncUpSettings.flag(PREFIX + "_frosted", false);
