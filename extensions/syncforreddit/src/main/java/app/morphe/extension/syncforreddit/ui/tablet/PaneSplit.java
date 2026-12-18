@@ -52,6 +52,12 @@ public final class PaneSplit {
      * sit as Sync draws them and a handle only shows while it is held. Matches the patch.
      */
     static final String SHOWN = "sync_up_panes_handles_shown";
+    /**
+     * Whether each handle's size is locked, chosen by holding it: a locked handle does not drag
+     * or go back to Sync's size on a double tap until it is held again and unlocked.
+     */
+    static final String LOCKED = "sync_up_panes_locked";
+    static final String RAIL_LOCKED = "sync_up_panes_rail_locked";
     /** The first pane's share of the width, per orientation, once dragged. */
     private static final String SHARE = "sync_up_panes_share_";
     /** How wide the side bar was dragged, in dp, once dragged. */
@@ -99,6 +105,10 @@ public final class PaneSplit {
     private static final float DOTS_APART_DP = 8f;
 
     private static final long DOUBLE_TAP_MS = 300;
+    /** Where Sync's pop-up menus open from their anchor, as its sheets' menus do. */
+    private static final int MENU_GRAVITY = 5;
+    /** How tall the place the lock menu opens from is, around the finger holding the handle. */
+    private static final int MENU_ANCHOR_DP = 48;
 
     /**
      * How close a drag has to be let go to a snap point to land on it. The drag itself follows
@@ -743,12 +753,19 @@ public final class PaneSplit {
         /** Where a drag has the seam: a share of the width, or the side bar's width in pixels. */
         float dragged = Float.NaN;
         private float downX;
+        /** Where in the handle the finger came down, which the lock menu opens beside. */
+        private float downY;
         /** How lit the dots are: dim at rest, bright while held, fading back once let go. */
         private float glow;
         @Nullable
         private android.animation.ValueAnimator lighting;
         private boolean moved;
         private long lastTap;
+        /** Whether this touch has been held long enough to open the lock menu. */
+        private boolean held;
+        /** Whether this touch has already said the size is locked. */
+        private boolean saidLocked;
+        private final Runnable hold = this::openTheLockMenu;
 
         Handle(Context context, LinearLayout root, boolean forRail) {
             super(context);
@@ -807,9 +824,19 @@ public final class PaneSplit {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     light(1f, LIGHT_MS, 0);
-                    dragging = true;
                     moved = false;
+                    held = false;
+                    saidLocked = false;
                     downX = event.getRawX();
+                    removeCallbacks(hold);
+                    downY = event.getY();
+                    postDelayed(hold, ViewConfiguration.getLongPressTimeout());
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    if (locked()) {
+                        invalidate();
+                        return true;
+                    }
+                    dragging = true;
                     if (!springing) {
                         dragged = Float.NaN;
                         pos = Float.NaN;
@@ -819,13 +846,29 @@ public final class PaneSplit {
                     invalidate();
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (held) return true;
                     if (!moved && Math.abs(event.getRawX() - downX) < slop) return true;
                     moved = true;
+                    removeCallbacks(hold);
+                    if (locked()) {
+                        if (!saidLocked) {
+                            saidLocked = true;
+                            say("The size is locked. Hold the handle to unlock it");
+                        }
+                        return true;
+                    }
                     drag(event.getRawX());
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     boolean up = event.getActionMasked() == MotionEvent.ACTION_UP;
+                    removeCallbacks(hold);
+                    if (held || locked()) {
+                        // The menu has the touch, or nothing moves while the size is locked.
+                        dragging = false;
+                        light(0f, FADE_MS, FADE_AFTER_MS);
+                        return true;
+                    }
                     dragging = false;
                     if (up && !moved) {
                         long now = event.getEventTime();
@@ -850,6 +893,94 @@ public final class PaneSplit {
                     return true;
                 default:
                     return super.onTouchEvent(event);
+            }
+        }
+
+        private String lockKey() {
+            return forRail ? RAIL_LOCKED : LOCKED;
+        }
+
+        private boolean locked() {
+            return SyncUpSettings.flag(lockKey(), false);
+        }
+
+        /**
+         * Held without moving: Sync's own pop-up menu, offering to lock the size where it is, or
+         * to unlock it. A drag already under way is let go where it is first.
+         */
+        private void openTheLockMenu() {
+            if (moved || !isAttachedToWindow()) return;
+            held = true;
+            if (dragging) {
+                dragging = false;
+                springing = false;
+                root.requestLayout();
+            }
+            if (!(getParent() instanceof FrameLayout)) return;
+            // The handle runs the height of the panes and is placed by its translation, so the
+            // menu opened from it at the top of the screen. It opens from an empty view laid out
+            // around where the finger is holding instead.
+            FrameLayout over = (FrameLayout) getParent();
+            int around = Math.round(MENU_ANCHOR_DP * density);
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(getWidth(), around,
+                    Gravity.TOP | Gravity.START);
+            at.leftMargin = Math.round(getX());
+            at.topMargin = Math.max(0, Math.round(getY() + downY - around / 2f));
+            if (anchor == null || anchor.getParent() != over) {
+                if (anchor != null && anchor.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) anchor.getParent()).removeView(anchor);
+                }
+                anchor = new View(getContext());
+                anchor.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                over.addView(anchor, at);
+            } else {
+                anchor.setLayoutParams(at);
+            }
+            View from = anchor;
+            from.requestLayout();
+            // Shown once the anchor has been laid out there, or the menu opens from where it was.
+            from.getViewTreeObserver().addOnGlobalLayoutListener(
+                    new ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override
+                        public void onGlobalLayout() {
+                            from.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                            showTheLockMenu(from);
+                        }
+                    });
+        }
+
+        /** Where the lock menu opens from, laid out where the handle is drawn. */
+        @Nullable
+        private View anchor;
+
+        private void showTheLockMenu(View from) {
+            if (!from.isAttachedToWindow()) return;
+            try {
+                boolean was = locked();
+                m.e menu = gb.j.c(from, MENU_GRAVITY);
+                MenuItem toggle = menu.a().add(was ? "Unlock size" : "Lock size");
+                menu.d(chosen -> {
+                    if (chosen == toggle) {
+                        SharedPreferences store = SyncUpSettings.store();
+                        if (store != null) store.edit().putBoolean(lockKey(), !was).apply();
+                        say(was ? "Size unlocked" : "Size locked. Hold the handle again to unlock it");
+                        Logger.printDebug(() -> "panes: " + (was ? "unlocked " : "locked ")
+                                + (forRail ? "the side bar" : "the panes"));
+                    }
+                    return true;
+                });
+                menu.e();
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "panes: could not offer the lock: " + ex);
+            }
+        }
+
+        /** Says something in passing, as Sync does. */
+        private void say(String words) {
+            try {
+                gb.p.d(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said(words));
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "panes: could not say " + words + ": " + ex);
             }
         }
 
@@ -887,7 +1018,7 @@ public final class PaneSplit {
         /** Takes the handle and its ghost off the screen they were laid over, if still there. */
         void takeOff() {
             try {
-                for (View view : new View[] {hint, this}) {
+                for (View view : new View[] {hint, anchor, this}) {
                     if (view != null && view.getParent() instanceof ViewGroup) {
                         ((ViewGroup) view.getParent()).removeView(view);
                     }

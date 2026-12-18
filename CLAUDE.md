@@ -5242,6 +5242,14 @@ it then calls into: `NullPointerException` in `ViewGroup.dispatchDetachedFromWin
 tablet screen in the content frame, so they are let go of there and taken off a message later.
 Reproduce a fold with `wm size` while the app is open.
 
+**A handle's menu opens from where its anchor is laid out, not where it is drawn.** Holding a
+handle still opens Sync's pop-up menu (`gb.j.c`) with *Lock size* or *Unlock size*. The handle
+runs the full height of the panes at y=0 and is moved by its translation, so a menu anchored on
+it opened at the top of the screen, measured as the handle's `getY()` reading 0 with its dots at
+1038. The menu is anchored on an empty view laid out around the finger instead, and is shown
+only after that view's next layout: shown straight away, the view is still at 0,0. The menu
+stays up after the finger lifts, so a second hold sent from a script only closes it.
+
 ### A comment's width is worked out from the screen, which is wrong on every tablet layout
 
 **`CommentsHtmlTextView.J` sizes a comment's text as `t7.y0.b()` less the row's paddings, and

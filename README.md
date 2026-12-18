@@ -1384,6 +1384,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   are not drawn and the panes sit as Sync draws them, thin line and all, but both handles can
   still be dragged where they were. The dots show while one is held and fade once it is let go.
 
+  Holding a handle without moving it opens a menu offering *Lock size*. A locked handle does
+  not drag, and a double tap does not put Sync's size back, until it is held again and
+  *Unlock size* is chosen. Each of the two handles is locked on its own.
+
 #### Text
 
 - <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in
