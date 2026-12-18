@@ -1,3 +1,14 @@
+## [1.20.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.4...v1.20.0-dev.5) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* The floating button and its actions take the color of the bar beside them, not one left over from a screen already gone (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([1ded52a](https://github.com/RashKash103/sync-up/commit/1ded52a6b2be96599da58868aaa78cf8cfcee483))
+
+### ✨ New Features
+
+* A switch to hide the pane handles' dots and gaps, so the panes look as Sync draws them and still drag (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([456b633](https://github.com/RashKash103/sync-up/commit/456b63336d6627316d294ace79153d8de4c85f21))
+* Hold a pane handle to lock its size, and hold it again to unlock it (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([f4e9343](https://github.com/RashKash103/sync-up/commit/f4e9343dcd19ff530887f4ebf38e427a08940aa2))
+
 ## [1.20.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.3...v1.20.0-dev.4) (2026-12-18)
 
 ### 🐛 Bug Fixes
