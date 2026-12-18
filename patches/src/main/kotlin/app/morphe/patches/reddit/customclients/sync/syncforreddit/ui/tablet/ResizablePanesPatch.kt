@@ -27,9 +27,10 @@ private const val CHECK_BOX =
 
 private const val KEY = "sync_up_panes_resize"
 private const val RAIL_KEY = "sync_up_panes_rail_resize"
+private const val SHOWN_KEY = "sync_up_panes_handles_shown"
 
 /**
- * The two switches, one per handle, in a category of their own after Sync's tablet options,
+ * The switches, one per handle and one for whether they are drawn, in a category of their own after Sync's tablet options,
  * since a row inside one of
  * Sync's categories can be hidden with it.
  */
@@ -69,6 +70,12 @@ private val resizablePanesSettingsPatch = resourcePatch(
                     "Drag to widen the side bar",
                     "Drag the dots beside the side bar to show each button's name. Double-tap " +
                         "them to narrow it again.",
+                ),
+                Triple(
+                    SHOWN_KEY,
+                    "Show the handles",
+                    "Draws the dots and a gap beside each handle. Turned off, the panes look as " +
+                        "Sync draws them, and the dots show only while you drag.",
                 ),
             ).forEach { (key, title, summary) ->
                 val row = document.createElement(CHECK_BOX)

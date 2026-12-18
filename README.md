@@ -1380,6 +1380,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   widen the side bar*. Turning one off takes its dots away and gives back what Sync had there:
   the halves and the thin line between the panes, or the side bar at Sync's width.
 
+  A third switch there, *Show the handles*, is on by default. Turned off, the dots and the gaps
+  are not drawn and the panes sit as Sync draws them, thin line and all, but both handles can
+  still be dragged where they were. The dots show while one is held and fade once it is let go.
+
 #### Text
 
 - <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in

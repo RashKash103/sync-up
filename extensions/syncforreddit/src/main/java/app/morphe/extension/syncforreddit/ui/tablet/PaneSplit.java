@@ -47,6 +47,11 @@ public final class PaneSplit {
     static final String RESIZE = "sync_up_panes_resize";
     /** Whether the handle beside the side bar is offered. Matches the patch. */
     static final String RAIL_RESIZE = "sync_up_panes_rail_resize";
+    /**
+     * Whether the handles are drawn at rest: the dots, and the gaps they sit in. Off, the panes
+     * sit as Sync draws them and a handle only shows while it is held. Matches the patch.
+     */
+    static final String SHOWN = "sync_up_panes_handles_shown";
     /** The first pane's share of the width, per orientation, once dragged. */
     private static final String SHARE = "sync_up_panes_share_";
     /** How wide the side bar was dragged, in dp, once dragged. */
@@ -63,6 +68,23 @@ public final class PaneSplit {
     private static final int GUTTER_DP = 12;
     /** The gap beside the side bar its handle sits in. */
     private static final int RAIL_GUTTER_DP = 12;
+    /** How wide the ghost of a handle where a drag would land is, gap or none. */
+    private static final int HINT_WIDE_DP = 12;
+
+    /** Whether the handles and their gaps are drawn at rest. */
+    private static boolean shown() {
+        return SyncUpSettings.flag(SHOWN, true);
+    }
+
+    /** The gap between the panes: none where the handles are hidden. */
+    private static int gutterDp() {
+        return shown() ? GUTTER_DP : 0;
+    }
+
+    /** The gap beside the side bar: none where the handles are hidden. */
+    private static int railGutterDp() {
+        return shown() ? RAIL_GUTTER_DP : 0;
+    }
 
     /** How wide the side bar may be dragged, and from what width it shows its names. */
     private static final int RAIL_WIDEST_DP = 320;
@@ -118,13 +140,45 @@ public final class PaneSplit {
     private static final Map<View, Handle> handles = new WeakHashMap<>();
     private static final Map<View, Handle> railHandles = new WeakHashMap<>();
 
+    /** Every tablet screen watched, so a change of setting can lay each out again. */
+    private static final Map<View, Boolean> roots = new WeakHashMap<>();
+    /** Which settings are being listened to, since changing account changes the file. */
+    @Nullable
+    private static android.content.SharedPreferences listeningTo;
+
     private PaneSplit() {}
+
+    /**
+     * Listens for this patch's settings. The split is only settled as a frame is drawn, and a
+     * switch turned over draws nothing on the screen behind, so it waited for a drag.
+     */
+    private static void listen() {
+        android.content.SharedPreferences store = SyncUpSettings.store();
+        if (store == null || store == listeningTo) return;
+        listeningTo = store;
+        SyncUpSettings.whenChanged("sync_up_panes_", () ->
+                app.morphe.extension.shared.Utils.runOnMainThread(PaneSplit::again));
+    }
+
+    /** Lays every screen out again, and redraws its handles. */
+    private static void again() {
+        for (View root : new java.util.ArrayList<>(roots.keySet())) {
+            if (root == null) continue;
+            root.requestLayout();
+            root.invalidate();
+            for (Map<View, Handle> map : java.util.Arrays.asList(handles, railHandles)) {
+                Handle handle = map.get(root);
+                if (handle != null) handle.invalidate();
+            }
+        }
+    }
 
     /** Called as Sync builds its tablet screen. */
     public static void watch(View view) {
         try {
             if (!(view instanceof LinearLayout)) return;
             LinearLayout root = (LinearLayout) view;
+            roots.put(root, Boolean.TRUE);
             ViewTreeObserver.OnPreDrawListener each = () -> {
                 try {
                     return settle(root);
@@ -263,6 +317,7 @@ public final class PaneSplit {
         if (first == null || second == null || first == second || root.getWidth() == 0) {
             return true;
         }
+        listen();
         float density = density(root);
         boolean offered = SyncUpSettings.flag(RESIZE, true);
         boolean dual = offered && second.getVisibility() == View.VISIBLE;
@@ -276,7 +331,7 @@ public final class PaneSplit {
                     (ViewGroup.MarginLayoutParams) second.getLayoutParams();
             if (!marginHad.containsKey(root)) marginHad.put(root, around.leftMargin);
             int own = marginHad.get(root);
-            int wanted = dual ? own + Math.round(GUTTER_DP * density) : own;
+            int wanted = dual ? own + Math.round(gutterDp() * density) : own;
             if (around.leftMargin != wanted) {
                 around.leftMargin = wanted;
                 second.setLayoutParams(around);
@@ -285,7 +340,7 @@ public final class PaneSplit {
         }
         View line = lineIn(first, density);
         if (line != null) {
-            int shown = dual ? View.INVISIBLE : View.VISIBLE;
+            int shown = dual && shown() ? View.INVISIBLE : View.VISIBLE;
             if (line.getVisibility() != shown) line.setVisibility(shown);
         }
 
@@ -317,7 +372,7 @@ public final class PaneSplit {
                 tall.height = root.getHeight();
                 handle.setLayoutParams(tall);
             }
-            place(handle, seam[0] - origin[0] - GUTTER_DP * density / 2f,
+            place(handle, seam[0] - origin[0] - gutterDp() * density / 2f,
                     top[1] - origin[1] + root.getHeight() / 2f);
         }
 
@@ -386,7 +441,7 @@ public final class PaneSplit {
         // the room Sync leaves past the side bar's own width, made up to a gutter.
         int leftOfRail = rail.getLeft() - first.getPaddingLeft();
         int spare = was[1] - Math.max(0, leftOfRail) - narrow;
-        int room = offered ? Math.max(0, Math.round(RAIL_GUTTER_DP * density) - spare) : 0;
+        int room = offered ? Math.max(0, Math.round(railGutterDp() * density) - spare) : 0;
         boolean changed = false;
         int widthWanted = added == 0 ? was[0] : width;
         if (size.width != widthWanted) {
@@ -427,9 +482,9 @@ public final class PaneSplit {
                                    float wanted, float density) {
         float widest = RAIL_WIDEST_DP * density;
         float across = dual
-                ? root.getWidth() - (GUTTER_DP + SECOND_AT_LEAST_DP) * density
+                ? root.getWidth() - (gutterDp() + SECOND_AT_LEAST_DP) * density
                 : first.getWidth();
-        float room = narrow + across - was[1] - (RAIL_GUTTER_DP + FEED_AT_LEAST_DP) * density;
+        float room = narrow + across - was[1] - (railGutterDp() + FEED_AT_LEAST_DP) * density;
         widest = Math.min(widest, room);
         if (widest < narrow) return narrow;
         return Math.max(narrow, Math.min(widest, wanted));
@@ -723,7 +778,8 @@ public final class PaneSplit {
             float apart = DOTS_APART_DP * density;
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
-            if (!forRail) {
+            boolean atRest = shown();
+            if (!forRail && atRest) {
                 // The gap itself, in the app's background, so the panes read as two.
                 try {
                     paint.setColor(gutterColor());
@@ -736,7 +792,10 @@ public final class PaneSplit {
                 }
             }
             int ink = ink();
-            int alpha = Math.round(RESTING_ALPHA + (HELD_ALPHA - RESTING_ALPHA) * glow);
+            // Hidden, the dots are drawn only as the handle is held, and fade out once let go.
+            int resting = atRest ? RESTING_ALPHA : 0;
+            int alpha = Math.round(resting + (HELD_ALPHA - resting) * glow);
+            if (alpha == 0) return;
             paint.setColor((ink & 0x00FFFFFF) | (alpha << 24));
             for (int at = -1; at <= 1; at++) {
                 canvas.drawCircle(cx, cy + at * apart, radius, paint);
@@ -989,7 +1048,7 @@ public final class PaneSplit {
                 }
                 return;
             }
-            float wide = (forRail ? RAIL_GUTTER_DP : GUTTER_DP) * density;
+            float wide = HINT_WIDE_DP * density;
             if (hint == null) {
                 hint = new Ghost(getContext(), density, ink());
                 hint.setAlpha(0f);
@@ -1011,13 +1070,13 @@ public final class PaneSplit {
                 ViewGroup rail = railIn(root.getChildAt(0));
                 if (rail == null) return;
                 rail.getLocationInWindow(at);
-                middle = at[0] - origin[0] + snapTo + wide / 2f;
+                middle = at[0] - origin[0] + snapTo + railGutterDp() * density / 2f;
                 top = at[1] - origin[1];
                 tall = rail.getHeight();
             } else {
                 root.getLocationInWindow(at);
                 float across = root.getWidth() - root.getPaddingLeft() - root.getPaddingRight();
-                float gutter = GUTTER_DP * density;
+                float gutter = gutterDp() * density;
                 // The snap point is held in pixels along the width, as the spring is.
                 middle = at[0] - origin[0] + root.getPaddingLeft()
                         + snapTo / Math.max(1f, across) * (across - gutter) + gutter / 2f;
