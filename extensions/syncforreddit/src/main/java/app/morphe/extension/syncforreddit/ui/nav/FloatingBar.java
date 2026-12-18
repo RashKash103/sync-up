@@ -111,6 +111,8 @@ public final class FloatingBar {
     private static final class Its {
         /** The color Sync last painted the bar. */
         int color;
+        /** The color the button beside this bar, and its actions, are filled with. */
+        int fill;
         @Nullable
         View shell;
         @Nullable
@@ -181,8 +183,22 @@ public final class FloatingBar {
         }
     }
 
-    /** The color Sync last painted a bar, which the button beside it is given to match. */
+    /**
+     * The color the last bar on a screen was settled in, for a button on a screen with no bar of
+     * its own. A button beside a bar takes that bar's own, from {@link #fills}: this is one value
+     * for every bar, and a bar left over from a screen thrown away in dark mode once wrote its
+     * dark color here and filled a light screen's button with it (issue #78).
+     */
     private static int barColor;
+
+    /** Each button beside a bar, against the fill that bar settled on. */
+    private static final Map<View, Integer> fills = new WeakHashMap<>();
+
+    /** @return The fill for this button: its own bar's, or the last bar's where it has none. */
+    private static int fillFor(View button) {
+        Integer own = fills.get(button);
+        return own != null ? own : barColor;
+    }
 
     /** How tall the last floating bar's row was, which a button on a screen with no bar takes. */
     private static int rowHeightSeen;
@@ -375,7 +391,7 @@ public final class FloatingBar {
      * still stands out of the bar it sits in.
      */
     private static int matchedFill(View button) {
-        int bar = barColor | 0xFF000000;
+        int bar = fillFor(button) | 0xFF000000;
         if (!joined()) return bar;
         int icon = Color.BLACK;
         if (button instanceof android.widget.ImageView) {
@@ -499,7 +515,13 @@ public final class FloatingBar {
             return;
         }
         int color = withKept(its.color);
-        barColor = its.color;
+        its.fill = its.color;
+        // A bar no longer in a window belongs to a screen that has gone, and its color may be
+        // from before a change of dark mode. One still being built is not in a window yet either,
+        // but it has no parent then, and nothing else has set the color.
+        if (bar.isAttachedToWindow() || bar.getParent() == null || barColor == 0) {
+            barColor = its.fill;
+        }
         if (floating()) {
             if (its.blurred) {
                 its.blurred = Frost.behind(bar, false);
@@ -923,6 +945,7 @@ public final class FloatingBar {
             View child = around.getChildAt(at);
             if (child != null && child.getClass().getSimpleName().equals(THE_BUTTON)) {
                 its.buttonFound = true;
+                fills.put(child, its.fill);
                 // Its own record: a button glazed first by something else, such as alone(),
                 // would otherwise never be watched, and a surface of actions rebuilt after the
                 // first frame kept Sync's square corners and its opaque color.
@@ -956,7 +979,7 @@ public final class FloatingBar {
         if (actions == null) return;
         Drawable behind = actions.getBackground();
         int want = kept();
-        if (behind != null && matched(button) && barColor != 0) {
+        if (behind != null && matched(button) && fillFor(button) != 0) {
             int fill = matchedFill(button);
             Integer set = surfaceColors.get(actions);
             if (set == null || set != fill) {
@@ -1066,7 +1089,7 @@ public final class FloatingBar {
                     button.setStateListAnimator((StateListAnimator) lift[1]);
                 }
             }
-            if (matched(button) && barColor != 0) {
+            if (matched(button) && fillFor(button) != 0) {
                 int fill = matchedFill(button);
                 ColorStateList now = button.getBackgroundTintList();
                 if (!tints.containsKey(button)) tints.put(button, now);
