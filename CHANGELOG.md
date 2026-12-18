@@ -1,3 +1,19 @@
+## [1.20.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.3...v1.20.0-dev.4) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* A sheet taller than the screen keeps its rounded foot ([e2d606a](https://github.com/RashKash103/sync-up/commit/e2d606a5e4ce48c0a5dcf18c3a5dee625a45daa5)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
+### ✨ New Features
+
+* A heavy wave as a post opens, Tilt, and Bar background on the Glass page ([cb005d8](https://github.com/RashKash103/sync-up/commit/cb005d83a7f8ca2919a6eec8719cc181a33c8af2)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* A side bar sized to its buttons and placed where Sync puts its rail, Settings on it as a choice, every color following a switch of mode, and the video controls in the app's mode (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b3aa3ac](https://github.com/RashKash103/sync-up/commit/b3aa3ac18a31650ef2ff8e524320ef9dd19378ce))
+* Resizable panes and a side bar that widens to show its names, in tablet mode (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([84df77b](https://github.com/RashKash103/sync-up/commit/84df77b766983d988fe56bd6ebd3b8291885e96e))
+* Sizes for the floating bar and button, matching icons, and glass as opaque as the panes ([3a94894](https://github.com/RashKash103/sync-up/commit/3a948949047ccf2e14f7048a866dba7d53136422)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button above the bar, in a row drawn as the bar is (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b42d3c6](https://github.com/RashKash103/sync-up/commit/b42d3c65771613063373dd63ac65fad4d94e6cd3))
+* The floating button in the side bar in tablet mode, as a switch of its own (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([f4b0917](https://github.com/RashKash103/sync-up/commit/f4b091771556559baf97217a4a357e4003ccbb31))
+* The video controls evenly spaced in a pane rounded about them, Buttons only by default, and the scrub bar clear of the buttons (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([721d761](https://github.com/RashKash103/sync-up/commit/721d761d44c61dd9da862a558bd7dad1d68e1877))
+
 ## [1.20.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2026-12-17)
 
 ### 🐛 Bug Fixes
