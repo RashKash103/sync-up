@@ -1,3 +1,9 @@
+## [1.20.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.6...v1.20.0-dev.7) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* Closed threads, subreddit windows, and the viewer are let go of, rather than kept in memory until the app runs out and crashes ([44c646f](https://github.com/RashKash103/sync-up/commit/44c646f072dfad2e6c1812737e79c20c3a55c633))
+
 ## [1.20.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.5...v1.20.0-dev.6) (2026-12-19)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.20.0-dev.6",
+  "version": "1.20.0-dev.7",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -899,6 +899,33 @@
     {
       "name": "Fix revealing spoilers",
       "description": "Opens a spoiler where it sits when it is tapped, which Sync otherwise answers with \"Missing post information\".",
+      "default": true,
+      "category": "1. Essentials",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix running out of memory",
+      "description": "Lets a thread's screen go once it is closed. Each one used to stay in memory, so a long session filled it and the app crashed.",
       "default": true,
       "category": "1. Essentials",
       "compatiblePackages": [
