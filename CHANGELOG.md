@@ -1,3 +1,11 @@
+## [1.20.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.5...v1.20.0-dev.6) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* A see-through floating button's shadow is drawn evenly, rather than as a lighter cut-cornered shape inside it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([0a99609](https://github.com/RashKash103/sync-up/commit/0a99609d410617e01612ecd437683b262639662a))
+* The floating button stays beside the floating bar while the feed refreshes, rather than flickering up to where Sync keeps it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([a285e9b](https://github.com/RashKash103/sync-up/commit/a285e9b3b8d4b99add1af593a6982f48cc4817d7))
+* The floating button's icon stays full size beside the floating bar, and the button no longer switches between its own background and the bar's (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([c67661e](https://github.com/RashKash103/sync-up/commit/c67661ed90b8ef28e26bcc3ef53fd46b1b2ae170))
+
 ## [1.20.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.4...v1.20.0-dev.5) (2026-12-18)
 
 ### 🐛 Bug Fixes
