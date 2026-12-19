@@ -853,7 +853,7 @@ public final class FloatingBar {
         row.addOnLayoutChangeListener(again);
         // Sync colors the navigation bar again from several places as a screen settles, so it is
         // kept to on every frame while the bar floats. Both checks are a field read.
-        bar.getViewTreeObserver().addOnPreDrawListener(() -> {
+        bar.getViewTreeObserver().addOnPreDrawListener(new LastEveryFrame(bar, () -> {
             // Only while the bar is there to be seen: Sync builds it in tablet mode as well and
             // takes it away, and where the reader has turned the bottom bar off, and a screen
             // with the rail down its side has nothing to float.
@@ -872,8 +872,38 @@ public final class FloatingBar {
             if (!its.buttonFound) {
                 dressTheButton(bar, its);
             }
+        }));
+    }
+
+    /**
+     * A pre-draw listener that puts itself back at the end of the list each time it runs, so
+     * that next frame it is asked after everything else.
+     *
+     * <p>The button is lined up with the bar by its translation, and Sync sets that translation
+     * too, during the same pre-draw pass. On a refresh it was measured doing so after ours had
+     * run, putting the button back where Sync keeps it, about the bar's height higher; which of
+     * the two came last changed from frame to frame, so the button flickered between the two
+     * places. Asked last, ours has the final word on every frame.
+     */
+    private static final class LastEveryFrame implements ViewTreeObserver.OnPreDrawListener {
+        private final View view;
+        private final Runnable each;
+
+        LastEveryFrame(View view, Runnable each) {
+            this.view = view;
+            this.each = each;
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            each.run();
+            ViewTreeObserver observer = view.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnPreDrawListener(this);
+                observer.addOnPreDrawListener(this);
+            }
             return true;
-        });
+        }
     }
 
     /** What the screen asks of the system to lay itself out under the gesture handle. */
