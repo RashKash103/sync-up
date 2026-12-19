@@ -1,3 +1,9 @@
+## [1.20.0-dev.8](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.7...v1.20.0-dev.8) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* A Glass thread no longer redraws for as long as it is open, which ran the battery down ([f6e0326](https://github.com/RashKash103/sync-up/commit/f6e0326a180c8bef2eab74ba4507df15b01d0726))
+
 ## [1.20.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.6...v1.20.0-dev.7) (2026-12-19)
 
 ### 🐛 Bug Fixes

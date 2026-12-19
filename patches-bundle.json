@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T03:20:03",
-  "description": "## [1.20.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.6...v1.20.0-dev.7) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* Closed threads, subreddit windows, and the viewer are let go of, rather than kept in memory until the app runs out and crashes ([44c646f](https://github.com/RashKash103/sync-up/commit/44c646f072dfad2e6c1812737e79c20c3a55c633))",
-  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.7/patches-1.20.0-dev.7.mpp",
+  "created_at": "2026-12-19T16:46:38",
+  "description": "## [1.20.0-dev.8](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.7...v1.20.0-dev.8) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* A Glass thread no longer redraws for as long as it is open, which ran the battery down ([f6e0326](https://github.com/RashKash103/sync-up/commit/f6e0326a180c8bef2eab74ba4507df15b01d0726))",
+  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.8/patches-1.20.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.20.0-dev.7"
+  "version": "1.20.0-dev.8"
 }
