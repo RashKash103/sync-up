@@ -1108,6 +1108,8 @@ public final class FloatingBar {
             int want = kept();
             if (behind != null && behind.getAlpha() != want) {
                 behind.setAlpha(want);
+                // The shadow follows how see-through the button is, so it is asked again.
+                button.invalidateOutline();
             }
             // A shadow is drawn under the whole of a view, so through a see-through button it
             // shows as a darker shape inside it. The button gives its height up while it is
@@ -1291,11 +1293,24 @@ public final class FloatingBar {
         }
     };
 
-    /** A circle as wide as the view. */
+    /**
+     * A circle as wide as the view, whose shadow is as see-through as the button is.
+     *
+     * <p>An outline that says nothing of its opacity is taken for an opaque one, and Android
+     * then leaves out the part of the shadow the button would cover. Through a see-through
+     * button that left a lighter, cut-cornered shape inside the disc, where the shadow had been
+     * left out. Saying how see-through the button is has the whole shadow drawn, evenly, as the
+     * bar's own outline does: the bar's is a {@link GradientDrawable}'s, which reports the
+     * opacity of its fill.
+     */
     private static final ViewOutlineProvider ROUND = new ViewOutlineProvider() {
         @Override
         public void getOutline(View view, Outline outline) {
             outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerOf(view));
+            Drawable behind = view.getBackground();
+            if (behind != null && behind.getAlpha() < 0xFF) {
+                outline.setAlpha(behind.getAlpha() / 255f);
+            }
         }
     };
 
