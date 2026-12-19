@@ -46,11 +46,11 @@ public final class RailButton {
     private static final int INSET_DP = 12;
 
     /** The side bar each button is drawn in, while it is. */
-    private static final Map<View, View> railOf = new WeakHashMap<>();
+    private static final Map<View, View> railOf = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** What each side bar's parts were drawn from, to draw them again when that changes. */
-    private static final Map<View, String> builtFor = new WeakHashMap<>();
+    private static final Map<View, String> builtFor = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** The top margin each side bar's buttons had before they were moved down. */
-    private static final Map<View, Integer> menuHad = new WeakHashMap<>();
+    private static final Map<View, Integer> menuHad = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private RailButton() {}
 

@@ -147,7 +147,7 @@ public final class Haptics {
     private static long lastAt;
 
     /** Each pull-to-refresh's state: whether it is past the point where letting go refreshes. */
-    private static final Map<View, Boolean> PULLED_FAR_ENOUGH = new WeakHashMap<>();
+    private static final Map<View, Boolean> PULLED_FAR_ENOUGH = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 

@@ -57,10 +57,10 @@ public final class PanePreview {
     private static Boolean twoPanes;
 
     /** Each mock screen that has been dressed, and whether it is the dark one. */
-    private static final Map<View, Boolean> screens = new WeakHashMap<>();
+    private static final Map<View, Boolean> screens = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** What was added to or changed on each mock screen, so it can be undone. */
-    private static final Map<View, Undo> done = new WeakHashMap<>();
+    private static final Map<View, Undo> done = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static final class Undo {
         final List<View> added = new ArrayList<>();
@@ -189,7 +189,7 @@ public final class PanePreview {
 
     /** The preview rows that show Glass rather than Stock, and the mock screens in them. */
     private static final Map<Object, Boolean> glassRows = new WeakHashMap<>();
-    private static final Map<View, Boolean> glassScreens = new WeakHashMap<>();
+    private static final Map<View, Boolean> glassScreens = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Makes a preview row show the Glass style's colors, whichever style is chosen. */
     public static void forGlass(@Nullable Object preference) {
@@ -289,10 +289,10 @@ public final class PanePreview {
     private static final int STACKED_HEIGHT = 210;
 
     /** What the preview's own row of two looked like before it was stacked. */
-    private static final Map<View, int[]> rows = new WeakHashMap<>();
+    private static final Map<View, int[]> rows = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** And each view in it: its width, height, and weight. */
-    private static final Map<View, float[]> sizes = new WeakHashMap<>();
+    private static final Map<View, float[]> sizes = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Stacks the light and dark mock screens one above the other for two panes, each as wide as

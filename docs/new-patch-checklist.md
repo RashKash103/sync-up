@@ -39,6 +39,9 @@ Tick an item off only once you have checked it, not when you believe it holds.
   register after Sync may have reused it.
 - [ ] **Nothing names okio.** It is in the app under another name.
 - [ ] **No toasts.** Use `Logger.printInfo`, not `printException`.
+- [ ] **A weak map keyed by a view, a screen, or a window is a `ScreenMap`**, and a
+      `SyncUpSettings.whenChanged` listener that holds a view passes the view as its owner.
+      Otherwise a value that leads back to its key keeps the screen in memory for good.
 - [ ] **`./gradlew :extensions:syncforreddit:lintRelease` passes.** The app runs from API 23, and
   only lint catches a call that does not exist there.
 

@@ -358,7 +358,7 @@ abstract class PillTarget {
      * only ever asks where the laid-out rows are.
      */
     static final class Feed extends PillTarget {
-        private static final Map<View, ValueAnimator> moving = new WeakHashMap<>();
+        private static final Map<View, ValueAnimator> moving = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
         /** How long a move that reached the end of the loaded posts waits for more. */
         private static final long WAIT_FOR_POSTS_MS = 4000;
@@ -376,13 +376,13 @@ abstract class PillTarget {
          * Lists found to have nothing above them that collapses, so that being at the top of
          * one is not taken for a header still to be put away.
          */
-        private static final Map<View, Boolean> NO_HEADER = new WeakHashMap<>();
+        private static final Map<View, Boolean> NO_HEADER = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
         /**
          * Where each list is scrolled to with its first post at the top, learnt as the first
          * step down lands there or as Up finds nothing above it.
          */
-        private static final Map<View, Integer> FIRST_AT = new WeakHashMap<>();
+        private static final Map<View, Integer> FIRST_AT = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
         private final RecyclerView list;
 

@@ -27,7 +27,7 @@ final class GlassMorph {
     static final String[] MUTED = {"ic_volume_mute_white_24dp", "ic_volume_off_white_24dp",
             "outline_volume_off_24"};
 
-    private static final Map<ImageView, MorphIcon> icons = new WeakHashMap<>();
+    private static final Map<ImageView, MorphIcon> icons = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private GlassMorph() {}
 

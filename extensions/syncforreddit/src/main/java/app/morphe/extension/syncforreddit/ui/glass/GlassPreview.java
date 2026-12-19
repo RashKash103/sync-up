@@ -65,9 +65,9 @@ final class GlassPreview {
     }
 
     /** What the button's and the bar's layouts were before they were moved, to start from. */
-    private static final Map<View, RelativeLayout.LayoutParams> fabWas = new WeakHashMap<>();
-    private static final Map<View, RelativeLayout.LayoutParams> barWas = new WeakHashMap<>();
-    private static final Map<View, Integer> barPaddingWas = new WeakHashMap<>();
+    private static final Map<View, RelativeLayout.LayoutParams> fabWas = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, RelativeLayout.LayoutParams> barWas = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Integer> barPaddingWas = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * The floating button as Glass draws it: a circle of the same glass as the bar, where Sync's

@@ -272,7 +272,7 @@ public final class IconSets {
     // ------------------------------------------------------------------------------------------
 
     /** What each bar button last was: chosen or not. */
-    private static final Map<View, Boolean> wasChosen = new WeakHashMap<>();
+    private static final Map<View, Boolean> wasChosen = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Has a bar button's icon pop as it is chosen: it shrinks and springs back, which is what

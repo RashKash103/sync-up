@@ -31,8 +31,6 @@ import java.util.WeakHashMap;
  * level's.
  */
 final class ThreadPanes extends android.graphics.drawable.Drawable {
-    /** The list this draws behind. */
-    private final ViewGroup list;
     private final GlassLook.Palette palette;
     private final float density;
 
@@ -43,13 +41,17 @@ final class ThreadPanes extends android.graphics.drawable.Drawable {
     private final RectF pane = new RectF();
 
     /** The smallest indent each list has shown, which is the top level's. */
-    private static final Map<View, Integer> topLevel = new WeakHashMap<>();
+    private static final Map<View, Integer> topLevel = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** What each list was last drawn from, so a frame that moves nothing draws nothing anew. */
-    private static final Map<View, Integer> drawnFrom = new WeakHashMap<>();
+    private static final Map<View, Integer> drawnFrom = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
-    ThreadPanes(ViewGroup list, GlassLook.Palette palette, float density) {
-        this.list = list;
+    /**
+     * Holds no view: the drawing is kept in a weak map keyed by the list it is drawn behind, and a
+     * value that held its own key would keep the list, and its screen, in memory for good. The
+     * list is the drawing's callback, which Android holds weakly.
+     */
+    ThreadPanes(GlassLook.Palette palette, float density) {
         this.palette = palette;
         this.density = density;
         fill.setStyle(Paint.Style.FILL);
@@ -117,6 +119,8 @@ final class ThreadPanes extends android.graphics.drawable.Drawable {
 
     @Override
     public void draw(@NonNull Canvas canvas) {
+        if (!(getCallback() instanceof ViewGroup)) return;
+        ViewGroup list = (ViewGroup) getCallback();
         List<View> rows = new ArrayList<>();
         for (int at = 0; at < list.getChildCount(); at++) {
             View row = list.getChildAt(at);

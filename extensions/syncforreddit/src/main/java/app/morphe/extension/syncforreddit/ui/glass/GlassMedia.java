@@ -70,7 +70,7 @@ public final class GlassMedia {
     private static final String[] SPINNERS = {"ipb_indeterminate", "fragment_multi_image_progress"};
 
     /** The spinners already given glass, which Sync colors once as they are made. */
-    private static final Map<View, Boolean> spun = new WeakHashMap<>();
+    private static final Map<View, Boolean> spun = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** The album's toolbar and grid. */
     private static final String TOOLBAR = "toolbar";
     private static final String TILE_WRAPPER = "image_view_wrapper";
@@ -79,13 +79,13 @@ public final class GlassMedia {
     private static final float BELOW_DP = 12;
 
     /** What each floated view's layout asked for, to be given back. */
-    private static final Map<View, int[]> margins = new WeakHashMap<>();
+    private static final Map<View, int[]> margins = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Which floated views have been asked to blur behind them. */
-    private static final Map<View, Boolean> frosted = new WeakHashMap<>();
+    private static final Map<View, Boolean> frosted = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The least of each sheet that has been seen showing, which is how far it peeks. */
-    private static final Map<View, Integer> peeks = new WeakHashMap<>();
+    private static final Map<View, Integer> peeks = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** @return How far open a sheet is, from 0 where it peeks to 1 where it is all showing. */
     private static float openness(View sheet) {
@@ -360,7 +360,7 @@ public final class GlassMedia {
     }
 
     /** Each button's own padding and scaling, before its icon was sized to its bubble. */
-    private static final Map<View, Object[]> iconsSized = new WeakHashMap<>();
+    private static final Map<View, Object[]> iconsSized = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * An icon at about half the bubble it sits in, as Material draws one: Sync's own padding left
@@ -397,7 +397,7 @@ public final class GlassMedia {
     }
 
     /** How far each view's own side padding was added to, so it is added once. */
-    private static final Map<View, int[]> sidesPadded = new WeakHashMap<>();
+    private static final Map<View, int[]> sidesPadded = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Adds this much to a view's padding at each side, in place of what was. */
     private static void padSides(View view, int left, int right) {
@@ -419,7 +419,7 @@ public final class GlassMedia {
     }
 
     /** How far each view's own padding was added to, so it is added once. */
-    private static final Map<View, Integer> padded = new WeakHashMap<>();
+    private static final Map<View, Integer> padded = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Adds this much to a view's padding at the sides and the foot, in place of what was. */
     private static void pad(View view, int by) {
@@ -611,7 +611,7 @@ public final class GlassMedia {
     private static int peer;
 
     /** The size each details button's bubble was last drawn to match. */
-    private static final Map<View, Integer> sizedTo = new WeakHashMap<>();
+    private static final Map<View, Integer> sizedTo = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The diameter to draw at before any other button has been laid out. */
     private static final float BUTTON_DP = 35;
@@ -690,7 +690,7 @@ public final class GlassMedia {
     }
 
     /** What each text and icon in the controls had before it was inked, to be given back. */
-    private static final Map<View, Object> inked = new WeakHashMap<>();
+    private static final Map<View, Object> inked = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * The controls' words and icons in dark ink while they are light glass, and as Sync drew them
@@ -854,7 +854,7 @@ public final class GlassMedia {
     private static final Map<Drawable, Integer> cornered = new WeakHashMap<>();
 
     /** What each sheet's sides were padded by, beyond {@link #pad}, to even the gaps out. */
-    private static final Map<View, int[]> evened = new WeakHashMap<>();
+    private static final Map<View, int[]> evened = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The gap between the end buttons and the pane's sides and foot. */
     private static final float GAP_DP = 10;
@@ -953,7 +953,7 @@ public final class GlassMedia {
 
     /** Pads a sheet's sides by this much beyond what {@link #pad} gave it, in place of what was. */
     /** What each sheet's top padding was raised by, to clear the bar over its buttons. */
-    private static final Map<View, Integer> dropped = new WeakHashMap<>();
+    private static final Map<View, Integer> dropped = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Moves what the sheet holds down by {@code by}, taking back whatever it was moved before. */
     private static void drop(View sheet, int by) {

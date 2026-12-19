@@ -324,6 +324,27 @@ typed reference, both of which have happened here.
 
 ### Smali gotchas
 
+- **A weak map whose value leads back to its key never lets go of it.** `WeakHashMap` holds its
+  values strongly, so a listener holding the view, a record of the view's parent, or a saved
+  background that holds its view keeps the key, and its whole screen, in memory for good. Every
+  thread and subreddit window opened stayed alive this way until the heap (512MB on a Fold)
+  filled and the app crashed, wherever it next asked for memory: a reader's log showed
+  `OutOfMemoryError` in ExoPlayer, Crashlytics, and a touch, none of which was the cause.
+  **Use `ui/ScreenMap` for every weak map keyed by a view, a screen, or a window**: it forgets a
+  screen's entries as Android destroys it. A listener handed to `SyncUpSettings.whenChanged`
+  lives for the process, so one that holds a view uses the form taking the view as its owner.
+- **Sync leaks every thread on its own**, through `TTSView`: its `TextToSpeech` is made with the
+  screen and only ever stopped, and the speech service's binder keeps the connection, the engine
+  and the screen. Shutting it down is not enough, since the service lets go when it chooses, so
+  `releaseSpeechPatch` makes it with the application's context and a listener that forgets
+  Sync's once used, and shuts it down as the screen is destroyed.
+- **Measure a leak with a heap dump, not with memory figures.** `dumpsys meminfo <pkg>` counts
+  `Activities:`; open and close a screen a few times, then `am dumpheap -g <pkg> <file>` (the
+  `-g` collects first) and count again. A build carrying `Enable Android debugging` can be dumped.
+  `hprof-conv` turns it into the standard form, and a breadth-first walk from the GC roots that
+  skips `Reference.referent` names every chain holding a closed screen; anything else (the heap
+  size, the place an `OutOfMemoryError` was thrown) only says that something is held.
+
 Errors found the hard way, all of which compiled cleanly and failed at patch or run time:
 
 - **Field references need a colon**: `->fieldName:Ltype;`. Androguard prints them with a space,

@@ -28,7 +28,7 @@ public final class ViewerBackground {
     private static final String HANDED_OVER = "dom_color";
 
     /** The color worked out for each viewer, where it had to be. */
-    private static final Map<Activity, Integer> sampled = new WeakHashMap<>();
+    private static final Map<Activity, Integer> sampled = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The views the viewer draws a picture in: the zooming one for a still, and the other. */
     private static final String[] PICTURES = {"subsampling_image_view", "image_view"};

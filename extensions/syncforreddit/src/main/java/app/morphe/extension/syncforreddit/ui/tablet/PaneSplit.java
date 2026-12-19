@@ -139,19 +139,19 @@ public final class PaneSplit {
     private static final String NAME_TAG = "sync-up-rail-name";
 
     /** What each screen's two panes had before a share was given, to be given back. */
-    private static final Map<View, float[]> had = new WeakHashMap<>();
+    private static final Map<View, float[]> had = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** The second pane's own left margin, before a gap was made beside it. */
-    private static final Map<View, Integer> marginHad = new WeakHashMap<>();
+    private static final Map<View, Integer> marginHad = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /**
      * Per screen: the side bar's own layout width, the feed's own margin, the side bar's own
      * measured width, the margin last given the feed, and how much of it was ours.
      */
-    private static final Map<View, int[]> railHad = new WeakHashMap<>();
-    private static final Map<View, Handle> handles = new WeakHashMap<>();
-    private static final Map<View, Handle> railHandles = new WeakHashMap<>();
+    private static final Map<View, int[]> railHad = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Handle> handles = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Handle> railHandles = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Every tablet screen watched, so a change of setting can lay each out again. */
-    private static final Map<View, Boolean> roots = new WeakHashMap<>();
+    private static final Map<View, Boolean> roots = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** Which settings are being listened to, since changing account changes the file. */
     @Nullable
     private static android.content.SharedPreferences listeningTo;

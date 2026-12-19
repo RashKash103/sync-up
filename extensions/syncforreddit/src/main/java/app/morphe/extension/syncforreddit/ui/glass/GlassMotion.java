@@ -39,11 +39,11 @@ final class GlassMotion {
             new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
 
     /** What was given each view, so it is given once, and so it can be taken back. */
-    private static final Map<View, StateListAnimator> pressing = new WeakHashMap<>();
-    private static final Map<View, StateListAnimator> theirs = new WeakHashMap<>();
+    private static final Map<View, StateListAnimator> pressing = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, StateListAnimator> theirs = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The generation of the settings each view's press was made for. */
-    private static final Map<View, Integer> madeFor = new WeakHashMap<>();
+    private static final Map<View, Integer> madeFor = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** A length of time at the chosen speed. */
     private static long ms(long normal) {
@@ -51,7 +51,7 @@ final class GlassMotion {
     }
 
     /** The rows each list was showing on the last frame, to tell the ones that have just arrived. */
-    private static final Map<ViewGroup, Set<View>> showing = new WeakHashMap<>();
+    private static final Map<ViewGroup, Set<View>> showing = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private GlassMotion() {}
 
@@ -156,7 +156,7 @@ final class GlassMotion {
     }
 
     /** Where each list's rows stood on the last frame. */
-    private static final java.util.Map<ViewGroup, int[]> tops = new WeakHashMap<>();
+    private static final java.util.Map<ViewGroup, int[]> tops = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static boolean stoodThere(int[] wereAt, int top) {
         if (wereAt == null) return false;

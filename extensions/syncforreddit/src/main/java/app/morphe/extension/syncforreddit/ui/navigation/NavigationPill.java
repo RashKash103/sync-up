@@ -148,10 +148,10 @@ public final class NavigationPill {
     private static final int STARTS_ACROSS = 1000;
     private static final int STARTS_DOWN = 700;
 
-    private static final Map<Activity, Pill> PILLS = new WeakHashMap<>();
-    private static final Map<Activity, Runnable> TICKS = new WeakHashMap<>();
+    private static final Map<Activity, Pill> PILLS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<Activity, Runnable> TICKS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** When each screen was opened, so one still loading can borrow the last screen's pill. */
-    private static final Map<Activity, Long> OPENED_AT = new WeakHashMap<>();
+    private static final Map<Activity, Long> OPENED_AT = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** How long a screen just opened shows the last screen's pill while its own loads. */
     private static final long BORROW_MS = 2500;
@@ -161,7 +161,7 @@ public final class NavigationPill {
     private static Spec lastShown;
 
     /** What each screen was opened from, by class name, so a viewer knows where it came from. */
-    private static final Map<Activity, String> OPENED_FROM = new WeakHashMap<>();
+    private static final Map<Activity, String> OPENED_FROM = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     @Nullable
     private static WeakReference<Activity> lastResumed;

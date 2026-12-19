@@ -146,13 +146,13 @@ public final class FloatingBar {
         ValueAnimator making;
     }
 
-    private static final Map<View, Its> bars = new WeakHashMap<>();
+    private static final Map<View, Its> bars = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** What each see-through button gave up of its height, to be given back. */
-    private static final Map<View, Object[]> lifts = new WeakHashMap<>();
+    private static final Map<View, Object[]> lifts = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Whether each floating button seen is blurring behind it. */
-    private static final Map<View, Boolean> buttons = new WeakHashMap<>();
+    private static final Map<View, Boolean> buttons = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Which settings are being listened to, since changing account changes the file. */
     @Nullable
@@ -192,7 +192,7 @@ public final class FloatingBar {
     private static int barColor;
 
     /** Each button beside a bar, against the fill that bar settled on. */
-    private static final Map<View, Integer> fills = new WeakHashMap<>();
+    private static final Map<View, Integer> fills = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** @return The fill for this button: its own bar's, or the last bar's where it has none. */
     private static int fillFor(View button) {
@@ -226,7 +226,7 @@ public final class FloatingBar {
     }
 
     /** Each button's own custom size before it was matched to the bar, to be given back. */
-    private static final Map<View, Integer> sizes = new WeakHashMap<>();
+    private static final Map<View, Integer> sizes = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Material's custom size for its floating button. Its setter was removed by the minifier as
@@ -445,7 +445,7 @@ public final class FloatingBar {
     }
 
     /** What each matched button's icon tint was, to be given back. */
-    private static final Map<View, ColorStateList> inks = new WeakHashMap<>();
+    private static final Map<View, ColorStateList> inks = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * The button's icon and its actions' icons in the bar's own icon color, as its fill is the
@@ -483,8 +483,8 @@ public final class FloatingBar {
     }
 
     /** What each matched button's tint and each surface's color were, to be given back. */
-    private static final Map<View, ColorStateList> tints = new WeakHashMap<>();
-    private static final Map<View, Integer> surfaceColors = new WeakHashMap<>();
+    private static final Map<View, ColorStateList> tints = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Integer> surfaceColors = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     static boolean floating() {
         return SyncUpSettings.flag(FLOATING, false);
@@ -950,7 +950,7 @@ public final class FloatingBar {
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
 
     /** The color each window's navigation bar had before it was made clear. */
-    private static final Map<Window, Integer> handles = new WeakHashMap<>();
+    private static final Map<Window, Integer> handles = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Lets the feed run on down behind the gesture handle while the bar floats, as it does beside
@@ -1039,7 +1039,7 @@ public final class FloatingBar {
     }
 
     /** The buttons the bar keeps glazed on every frame. */
-    private static final Map<View, Boolean> watchedByTheBar = new WeakHashMap<>();
+    private static final Map<View, Boolean> watchedByTheBar = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Gives the surface of more actions over the button the same glass, and round ends. */
     private static void glazeTheActions(View button) {
@@ -1183,7 +1183,12 @@ public final class FloatingBar {
     }
 
     /** Floating buttons on screens with no bar, each with the listener that keeps it dressed. */
-    private static final Map<View, ViewTreeObserver.OnPreDrawListener> alone = new WeakHashMap<>();
+    /**
+     * The buttons already being watched. Only a mark: the listener holds the button, and a weak
+     * map whose value holds its own key never lets go of it, which kept every closed thread's
+     * reply button, and with it the whole screen, in memory for good.
+     */
+    private static final Map<View, Boolean> alone = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Every floating button as Sync paints it. Beside the bar, the bar dresses its button, but a
@@ -1205,7 +1210,7 @@ public final class FloatingBar {
                 }
                 return true;
             };
-            alone.put(button, keep);
+            alone.put(button, Boolean.TRUE);
             button.getViewTreeObserver().addOnPreDrawListener(keep);
             dressAlone(button);
         } catch (Throwable ex) {
@@ -1235,7 +1240,7 @@ public final class FloatingBar {
     }
 
     /** Wanted state of the outlines a button alone has been given, to tell ours from Sync's. */
-    private static final Map<View, Boolean> roundedAlone = new WeakHashMap<>();
+    private static final Map<View, Boolean> roundedAlone = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static void dressAlone(View button) {
         // Nothing is decided before the button is on the screen and laid out: painted as it is
@@ -1315,7 +1320,7 @@ public final class FloatingBar {
     };
 
     /** Where each floating button was put by its layout, to be given back. */
-    private static final Map<View, float[]> restingAt = new WeakHashMap<>();
+    private static final Map<View, float[]> restingAt = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Sync's floating button, where the reader has it and it is beside this bar, which is when the
@@ -1529,7 +1534,7 @@ public final class FloatingBar {
     }
 
     /** What each button was last scaled to, to tell growing from shrinking. */
-    private static final Map<View, Float> lastScale = new java.util.WeakHashMap<>();
+    private static final Map<View, Float> lastScale = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** @return Whether the bar has been moved wholly off the screen. */
     private static boolean gone(View bar) {
@@ -1594,7 +1599,7 @@ public final class FloatingBar {
     }
 
     /** What each button's outline was last drawn for. */
-    private static final Map<View, String> shapes = new WeakHashMap<>();
+    private static final Map<View, String> shapes = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Gives the floating button back the place its layout gave it. */
     private static void putTheButtonBack(FrameLayout bar) {
@@ -1650,10 +1655,10 @@ public final class FloatingBar {
     }
 
     /** The rails seen, against the color Sync last painted each. */
-    private static final Map<View, Integer> rails = new WeakHashMap<>();
+    private static final Map<View, Integer> rails = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** What each rail and the pane beside it had, to be given back. */
-    private static final Map<View, int[]> railHad = new WeakHashMap<>();
+    private static final Map<View, int[]> railHad = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** How far the floating rail is kept from the edges of the screen. */
     private static final int RAIL_INSET_DP = 10;
@@ -1698,8 +1703,8 @@ public final class FloatingBar {
     }
 
     /** Which rails are watched, and what each was last settled for, so it is settled once. */
-    private static final Map<View, Boolean> railWatched = new WeakHashMap<>();
-    private static final Map<View, String> railSettled = new WeakHashMap<>();
+    private static final Map<View, Boolean> railWatched = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, String> railSettled = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * The rail as a floating pill down the side, in from the edges, rounded at both ends, with
@@ -1861,7 +1866,7 @@ public final class FloatingBar {
     }
 
     /** Where each rail and its buttons sat before the rail was floated, to be given back. */
-    private static final Map<View, int[]> placeHad = new WeakHashMap<>();
+    private static final Map<View, int[]> placeHad = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Gives a rail back where Sync put it and its buttons. */
     private static void giveBackThePlace(FrameLayout rail) {

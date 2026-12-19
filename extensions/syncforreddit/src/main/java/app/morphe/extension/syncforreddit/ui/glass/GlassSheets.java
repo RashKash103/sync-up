@@ -27,7 +27,7 @@ public final class GlassSheets {
     private static final String TIP = "tooltip_card";
 
     /** What each row of a sheet's list was given, so it is given it once. */
-    private static final java.util.Map<View, Integer> rows = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, Integer> rows = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private GlassSheets() {}
 
@@ -237,10 +237,10 @@ public final class GlassSheets {
     private static final float FOOT = 0.82f;
 
     /** How far each sheet's foot has been padded, so it is padded once. */
-    private static final java.util.Map<View, int[]> paddedBy = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, int[]> paddedBy = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The sheets that have been bubbled out, so none is twice. */
-    private static final java.util.Map<View, Boolean> bubbled = new java.util.WeakHashMap<>();
+    private static final java.util.Map<View, Boolean> bubbled = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The card the account switcher is drawn in. */
     private static final String ACCOUNTS = "fragment_account_picker_card";

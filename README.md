@@ -191,6 +191,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   A row's icon or the subtitle on the way in is left out rather than insisted on where the app
   is not laid out the way this expects, so nothing cosmetic can stop the app signing in.
+- <a name="fix-running-out-of-memory"></a>**Fix running out of memory** — Every thread opened
+  and closed used to stay in memory with everything on it, so a long session filled the app's
+  memory and it crashed, wherever it next asked for some. Two things held them. Sync's read-aloud
+  bar starts a text-to-speech engine with the thread's screen and never shuts it down, and the
+  connection to the speech service keeps it, and the screen, alive; the engine is now made
+  holding nothing of the screen's and shut down as the screen closes. And several of this
+  bundle's own records kept what they were about past its screen; they now forget a screen's
+  views as it closes. Measured with heap dumps: before, each of six threads opened and closed was
+  still held afterwards, in Stock, Glass, and Expressive alike; after, none was, and the same for
+  subreddit windows, the picture viewer, and the settings.
 - <a name="modify-login-webview"></a>**Modify login WebView** — Routes the login page through the extension so that signing in
   completes.
 - <a name="fix-s-links"></a>**Fix /s/ links** — Reddit's shortened `/s/` share links resolve to a real thread rather

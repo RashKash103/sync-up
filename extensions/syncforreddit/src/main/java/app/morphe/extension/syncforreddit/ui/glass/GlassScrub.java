@@ -32,12 +32,12 @@ final class GlassScrub {
     private GlassScrub() {}
 
     /** What each bar had before, so it can be given back. */
-    private static final Map<SeekBar, Object[]> was = new WeakHashMap<>();
+    private static final Map<SeekBar, Object[]> was = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** The track each bar was given, so it is given once. */
-    private static final Map<SeekBar, Drawable> given = new WeakHashMap<>();
+    private static final Map<SeekBar, Drawable> given = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The mode and backing each bar was drawn for. */
-    private static final Map<SeekBar, String> drawnLight = new WeakHashMap<>();
+    private static final Map<SeekBar, String> drawnLight = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Drawn white whatever the mode, on a pane or over the video; the buttons beside it are what

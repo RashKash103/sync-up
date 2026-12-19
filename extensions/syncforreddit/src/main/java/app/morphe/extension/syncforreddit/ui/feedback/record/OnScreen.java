@@ -79,7 +79,7 @@ public final class OnScreen {
 
     /** Each view changed while recording: what it said, and what it was made to say. */
     private static final java.util.Map<TextView, CharSequence[]> replaced =
-            new java.util.WeakHashMap<>();
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Puts words on a view as they may be shown, remembering what they were so they can be put
@@ -136,12 +136,12 @@ public final class OnScreen {
     /** Every one of the app's screens alive now, so that the ones behind can be covered. */
     private static final java.util.Map<android.app.Activity, Boolean> alive =
             java.util.Collections.synchronizedMap(
-                    new java.util.WeakHashMap<android.app.Activity, Boolean>());
+                    new app.morphe.extension.syncforreddit.ui.ScreenMap<android.app.Activity, Boolean>());
 
     /** The screens this covered, so only those are uncovered again. */
     private static final java.util.Map<android.app.Activity, Boolean> covered =
             java.util.Collections.synchronizedMap(
-                    new java.util.WeakHashMap<android.app.Activity, Boolean>());
+                    new app.morphe.extension.syncforreddit.ui.ScreenMap<android.app.Activity, Boolean>());
 
     static void created(android.app.Activity activity) {
         alive.put(activity, Boolean.TRUE);
@@ -267,7 +267,7 @@ public final class OnScreen {
 
     /** The windows already being watched, by any view in them. */
     private static final java.util.Map<View, Boolean> watched =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<View, Boolean>());
+            java.util.Collections.synchronizedMap(new app.morphe.extension.syncforreddit.ui.ScreenMap<View, Boolean>());
 
     /**
      * Watches the window a view is in, so that while the screen is being recorded, nothing in

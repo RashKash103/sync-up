@@ -38,12 +38,12 @@ public final class Everywhere {
             Collections.newSetFromMap(new WeakHashMap<>());
 
     /** What each text view was in before the app font was given, and what it was given. */
-    private static final Map<TextView, Typeface[]> given = new WeakHashMap<>();
+    private static final Map<TextView, Typeface[]> given = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The windows already being watched. */
-    private static final Map<View, Boolean> watched = new WeakHashMap<>();
+    private static final Map<View, Boolean> watched = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** Text views given room for letters that reach past their width, and the padding added. */
-    private static final Map<TextView, Integer> roomy = new WeakHashMap<>();
+    private static final Map<TextView, Integer> roomy = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Watches every screen as it is made. Called once, as the app starts. */
     public static void watch(Application app) {

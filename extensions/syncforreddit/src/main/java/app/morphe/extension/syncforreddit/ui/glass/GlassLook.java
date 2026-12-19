@@ -91,7 +91,7 @@ public final class GlassLook {
             "swipeRefresh", "fragment_comments_swipe_refresh_layout", "fragment_messages_str"};
 
     /** The shadow each spinner circle had, given back where the look is off. */
-    private static final Map<View, Float> lifted = new WeakHashMap<>();
+    private static final Map<View, Float> lifted = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     private static final String[] BUBBLES = {
             "menu_search", "menu_sort", "menu_more", "menu_comments_more",
     };
@@ -174,16 +174,16 @@ public final class GlassLook {
     private static final Set<Activity> watched = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** What each view had behind it before the look, to be given back. */
-    private static final Map<View, Drawable> backgrounds = new WeakHashMap<>();
+    private static final Map<View, Drawable> backgrounds = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** What each row's layout asked for around it before the look. */
-    private static final Map<View, int[]> margins = new WeakHashMap<>();
+    private static final Map<View, int[]> margins = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Which drawing each view was given, so a view that has been given another can be told. */
-    private static final Map<View, Drawable> given = new WeakHashMap<>();
+    private static final Map<View, Drawable> given = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Drawings given before a setting changed, to be drawn again in what it says now. */
-    private static final Map<View, Drawable> stale = new WeakHashMap<>();
+    private static final Map<View, Drawable> stale = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static boolean watching;
 
@@ -483,7 +483,7 @@ public final class GlassLook {
             boolean threads = comments && GlassConfig.threadPanes;
             if (threads) {
                 Palette inUse = palette;
-                wear(thread, () -> new ThreadPanes(rows, inUse, density));
+                wear(thread, () -> new ThreadPanes(inUse, density));
                 ThreadPanes.follow(rows);
             }
             for (int at = 0; at < rows.getChildCount(); at++) {
@@ -594,7 +594,7 @@ public final class GlassLook {
     }
 
     /** Each settings row's own top and bottom padding, kept while it is padded on glass. */
-    private static final Map<View, int[]> rowPadding = new WeakHashMap<>();
+    private static final Map<View, int[]> rowPadding = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Gives a settings row room above and below its words in proportion to them. Sync's rows have
@@ -638,7 +638,7 @@ public final class GlassLook {
     };
 
     /** What each of those buttons looked like on the last frame. */
-    private static final Map<View, Integer> looked = new WeakHashMap<>();
+    private static final Map<View, Integer> looked = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Sends a ripple across the card from a vote or save button that has just changed, which
@@ -655,7 +655,7 @@ public final class GlassLook {
     private static final String VOTE_FLASH = "holder_card_generic_buttons_expand";
 
     /** The flashes hidden, so they are shown again when the ripples are turned off. */
-    private static final Map<View, Float> hiddenFlashes = new WeakHashMap<>();
+    private static final Map<View, Float> hiddenFlashes = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static void hideTheFlash(View row) {
         View flash = row.findViewById(id(VOTE_FLASH));
@@ -712,7 +712,7 @@ public final class GlassLook {
     }
 
     /** The buttons whose ripple has been let out, and what they had before. */
-    private static final Map<View, Drawable> unbounded = new WeakHashMap<>();
+    private static final Map<View, Drawable> unbounded = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static void unbound(View button) {
         Drawable had = button.getBackground();
@@ -754,7 +754,7 @@ public final class GlassLook {
     }
 
     /** When each row last sent a ripple. */
-    private static final Map<View, Long> rippledAt = new WeakHashMap<>();
+    private static final Map<View, Long> rippledAt = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** How long after a ripple a row's buttons changing again is the same vote. */
     private static final long AGAIN_MS = 1500;
@@ -869,7 +869,7 @@ public final class GlassLook {
     }
 
     /** Which corners each settings row was last given. */
-    private static final Map<View, Integer> shapes = new WeakHashMap<>();
+    private static final Map<View, Integer> shapes = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static void clearSpacers(View view, int width, float thinner, int depth) {
         if (!(view instanceof ViewGroup) || depth == 0 || width <= 0) return;
@@ -1019,10 +1019,10 @@ public final class GlassLook {
     }
 
     /** The color each flair was last handed, since Sync reuses the register it arrives in. */
-    private static final Map<View, String> flairColors = new WeakHashMap<>();
+    private static final Map<View, String> flairColors = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The pill each flair was given, so it is never read back as Sync's color. */
-    private static final Map<View, Drawable> flairPills = new WeakHashMap<>();
+    private static final Map<View, Drawable> flairPills = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * The color Sync painted a flair's box in, where it was not handed through the method that
@@ -1099,7 +1099,7 @@ public final class GlassLook {
      * which a change of dark mode does not always do again, so a mode change left the chips under
      * a feed's title in the old mode's glass; they are dressed again from here instead.
      */
-    private static final Map<View, Boolean> chips = new WeakHashMap<>();
+    private static final Map<View, Boolean> chips = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static void dressChip(View view, boolean chosen) {
         try {
