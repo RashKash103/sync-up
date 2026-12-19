@@ -55,6 +55,21 @@ public final class SyncUpSettings {
     }
 
     /**
+     * A number kept as a number, or as text by an older build, so either reads.
+     */
+    public static int count(String key, int fallback) {
+        SharedPreferences settings = store();
+        if (settings == null || !settings.contains(key)) {
+            return fallback;
+        }
+        try {
+            return settings.getInt(key, fallback);
+        } catch (ClassCastException notANumber) {
+            return number(key, fallback);
+        }
+    }
+
+    /**
      * @return What the list this key belongs to is set to, as it was written.
      *
      * <p>A list preference stores whichever of its values was chosen, as a string, so a shape or
@@ -108,6 +123,44 @@ public final class SyncUpSettings {
         }
     }
 
+    /** The listeners each view asked for, kept for as long as the view's screen is open. */
+    private static final java.util.Map<android.view.View,
+            java.util.List<SharedPreferences.OnSharedPreferenceChangeListener>> owned =
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * The same, for something belonging to one view: kept only as long as the view's screen is
+     * open, rather than for the life of the process. Android holds these listeners weakly, so the
+     * plain form keeps each one in a list of its own, and a listener holding a view kept the
+     * view, and its whole screen, in memory for good.
+     */
+    public static void whenChanged(String prefix, android.view.View owner, Runnable what) {
+        SharedPreferences settings = store();
+        if (settings == null || owner == null) {
+            return;
+        }
+        try {
+            SharedPreferences.OnSharedPreferenceChangeListener told = (changed, key) -> {
+                if (key == null || !key.startsWith(prefix)) {
+                    return;
+                }
+                what.run();
+            };
+            synchronized (owned) {
+                java.util.List<SharedPreferences.OnSharedPreferenceChangeListener> held =
+                        owned.get(owner);
+                if (held == null) {
+                    held = new java.util.ArrayList<>();
+                    owned.put(owner, held);
+                }
+                held.add(told);
+            }
+            settings.registerOnSharedPreferenceChangeListener(told);
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "settings: could not listen for " + prefix + "*: " + ex);
+        }
+    }
+
     /** Says what each key was read as, and whether it was ever written. */
     public static void report(String what, String... keys) {
         SharedPreferences settings = store();
@@ -145,6 +198,19 @@ public final class SyncUpSettings {
             return whose == null || whose.isEmpty() ? null : whose;
         } catch (Throwable ex) {
             return null;
+        }
+    }
+
+    /**
+     * @return Whether Sync can say whose settings are in use yet. It cannot as the app starts, and
+     *         anything read then is read from the settings shared by every account instead.
+     */
+    public static boolean ready() {
+        try {
+            t7.z.i();
+            return true;
+        } catch (Throwable notYet) {
+            return false;
         }
     }
 

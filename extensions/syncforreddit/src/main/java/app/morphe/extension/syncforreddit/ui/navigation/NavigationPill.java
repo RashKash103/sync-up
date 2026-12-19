@@ -148,10 +148,10 @@ public final class NavigationPill {
     private static final int STARTS_ACROSS = 1000;
     private static final int STARTS_DOWN = 700;
 
-    private static final Map<Activity, Pill> PILLS = new WeakHashMap<>();
-    private static final Map<Activity, Runnable> TICKS = new WeakHashMap<>();
+    private static final Map<Activity, Pill> PILLS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<Activity, Runnable> TICKS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** When each screen was opened, so one still loading can borrow the last screen's pill. */
-    private static final Map<Activity, Long> OPENED_AT = new WeakHashMap<>();
+    private static final Map<Activity, Long> OPENED_AT = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** How long a screen just opened shows the last screen's pill while its own loads. */
     private static final long BORROW_MS = 2500;
@@ -161,7 +161,7 @@ public final class NavigationPill {
     private static Spec lastShown;
 
     /** What each screen was opened from, by class name, so a viewer knows where it came from. */
-    private static final Map<Activity, String> OPENED_FROM = new WeakHashMap<>();
+    private static final Map<Activity, String> OPENED_FROM = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     @Nullable
     private static WeakReference<Activity> lastResumed;
@@ -759,10 +759,26 @@ public final class NavigationPill {
         // and the rest come and go at the far end.
         shell.setGravity(anchorGravity(spec));
         shell.setPadding(pad, pad, pad, pad);
-        shell.setElevation(dp(context, 6));
         GradientDrawable shape = new GradientDrawable();
         shape.setCornerRadius((button + 2 * pad) / 2f);
         shape.setColor(color(true));
+        boolean glassPane = glass()
+                && app.morphe.extension.syncforreddit.ui.theme.ThemeColours.pill(true) == 0;
+        // As glass, a fine edge and a soft shadow: a full one shows through the pane as a dark
+        // shape inside it.
+        shell.setElevation(dp(context, glassPane ? 2 : 6));
+        if (glassPane) {
+            try {
+                int edge = app.morphe.extension.syncforreddit.ui.glass.GlassLook
+                        .paneEdge(t7.s.e());
+                if ((edge >>> 24) != 0) {
+                    shape.setStroke(Math.max(1,
+                            Math.round(context.getResources().getDisplayMetrics().density)), edge);
+                }
+            } catch (Throwable ignored) {
+                // Without an edge.
+            }
+        }
         shell.setBackground(shape);
         Frost.over(shell, shape, color(true));
 
@@ -896,7 +912,13 @@ public final class NavigationPill {
             position.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.3f);
             position.setGravity(Gravity.CENTER);
             position.setMinWidth(size);
-            position.setMaxLines(1);
+            // Stacked, the counter has a button's width, which "18 / 20" does not fit: it is
+            // written as the page over the count instead.
+            position.setMaxLines(stacked ? 2 : 1);
+            if (stacked) {
+                position.setLineSpacing(0f, 0.9f);
+                position.setIncludeFontPadding(false);
+            }
             position.setPadding(dp(context, 4), 0, dp(context, 4), 0);
             shell.addView(position, new LinearLayout.LayoutParams(
                     stacked ? size : ViewGroup.LayoutParams.WRAP_CONTENT, size));
@@ -1157,14 +1179,32 @@ public final class NavigationPill {
         }
 
         /** The count in an album, and an arrow dimmed where there is nowhere further to go. */
+        /** The count under the page, smaller and fainter, as a fraction is written. */
+        private CharSequence overLine(String says) {
+            int split = says.indexOf('\n');
+            if (split < 0) return says;
+            android.text.SpannableString text = new android.text.SpannableString(says);
+            text.setSpan(new android.text.style.RelativeSizeSpan(0.8f), split + 1, says.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new android.text.style.ForegroundColorSpan(
+                    (parts.position.getCurrentTextColor() & 0x00FFFFFF) | 0x99000000),
+                    split + 1, says.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new android.text.style.UnderlineSpan(), 0, split,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return text;
+        }
+
         void refreshState(PillTarget target) {
             dim(parts.opens, target.opensNow());
             dim(parts.back, target.canGoBack());
             dim(parts.forward, target.canGoForward());
             if (parts.position != null) {
                 String says = target.position();
-                if (says != null && !says.contentEquals(parts.position.getText())) {
-                    parts.position.setText(says);
+                if (says != null && parts.position.getMaxLines() > 1) {
+                    says = says.replace(" / ", "\n");
+                }
+                if (says != null && !says.contentEquals(parts.position.getText().toString())) {
+                    parts.position.setText(overLine(says));
                 }
             }
         }
@@ -1389,10 +1429,30 @@ public final class NavigationPill {
         if (chosen != 0) {
             return chosen;
         }
+        // In the Glass style the pill is a pane of glass like the panes around it, with its
+        // icons in the text color, unless a pill color has been chosen.
+        if (glass()) {
+            try {
+                boolean dark = t7.s.e();
+                return background
+                        ? app.morphe.extension.syncforreddit.ui.glass.GlassLook.paneFill(dark)
+                        : gb.i.E(dark);
+            } catch (Throwable ex) {
+                // Sync's own below.
+            }
+        }
         try {
             return background ? gb.i.m() : gb.i.z();
         } catch (Throwable ex) {
             return background ? 0xFF2B2B2B : Color.WHITE;
+        }
+    }
+
+    private static boolean glass() {
+        try {
+            return app.morphe.extension.syncforreddit.ui.glass.GlassConfig.styled();
+        } catch (Throwable ex) {
+            return false;
         }
     }
 

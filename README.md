@@ -35,9 +35,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.19.0](https://github.com/RashKash103/sync-up/releases/tag/v1.19.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;86 patches total
+> **[v1.20.0-dev.8](https://github.com/RashKash103/sync-up/releases/tag/v1.20.0-dev.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;94 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;85 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;93 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -57,6 +57,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Choose pictures with the photo picker](#choose-pictures-with-the-photo-picker) | Opens Android's photo picker instead of the file browser when choosing a picture to upload. |  |
 | [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well. |  |
 | [Clone Sync app](#clone-sync-app) | Changes the app package name so that the app can be installed more than once, with ".morphe" appended to it unless another name is given. Each cloned install needs a package name of its own. Use this rather than the universal "Clone app" patch, which leaves the app unable to read or write anything once its providers are renamed, and select only one of the two. | • Package name<br>• Update permissions<br>• Update providers<br>• App name |
+| [Colorful viewer backgrounds everywhere](#colorful-viewer-backgrounds-everywhere) | Sync's Use colorful backgrounds applies however a picture is opened, so one opened from the feed is drawn on a color from the picture, as one opened from its post is. |  |
 | [Continue on another device](#continue-on-another-device) | On Android 17 and later, offers the post, subreddit, or picture open in Sync to the reader's other devices with Handoff, opening it there in Sync, or in a browser where Sync is not installed. |  |
 | [Copy the text of any post](#copy-the-text-of-any-post) | Adds Copy selftext to the Copy menu of a picture or link post that has text, as Sync offers on a text post. |  |
 | [Disable Sync for Lemmy bottom sheet](#disable-sync-for-lemmy-bottom-sheet) | Disables the bottom sheet at the startup that asks you to signup to "Sync for Lemmy". |  |
@@ -75,12 +76,17 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Fix post thumbnails](#fix-post-thumbnails) | Fixes loading post thumbnails by correcting their URLs. |  |
 | [Fix random subreddit](#fix-random-subreddit) | Opens a random subreddit again, picked by RedditRand or by Reddit search, since Reddit no longer picks one itself. |  |
 | [Fix revealing spoilers](#fix-revealing-spoilers) | Opens a spoiler where it sits when it is tapped, which Sync otherwise answers with "Missing post information". |  |
+| [Fix running out of memory](#fix-running-out-of-memory) | Lets a thread's screen go once it is closed. Each one used to stay in memory, so a long session filled it and the app crashed. |  |
 | [Fix searching for a picture](#fix-searching-for-a-picture) | Searches for a picture with Google Lens. Sync asks Google's search-by-image page, which Google retired and which now answers every request with an error. |  |
 | [Fix the video position bar falling behind](#fix-the-video-position-bar-falling-behind) | Moves the position bar under a video straight to where the video has reached, instead of animating it there. The animation can be left unfinished for seconds at a time, which leaves the bar sitting still while the video plays on. |  |
 | [Fix video downloads](#fix-video-downloads) | Fixes a bug in Sync's MPD parser resulting in only the audio-track being saved. |  |
+| [Floating bottom bar](#floating-bottom-bar) | Adds settings under Settings > General to draw the bottom bar as a rounded bar floating over the feed, and to put see-through or frosted glass behind the bar and the floating button. Off until turned on. |  |
+| [Fonts](#fonts) | Adds an app font, chosen under Settings > General, and families to pick for each view's titles, descriptions, and text, each drawn at the weight that part already had. Adds Inter, Geist, Figtree, Manrope, and Plus Jakarta Sans. |  |
 | [Gather this bundle's settings in one place](#gather-this-bundle-s-settings-in-one-place) | Adds a Sync Up screen at the top of the settings holding a copy of every row these patches add, so they can be found and changed without hunting for them. Each row also stays where it already was. |  |
 | [Gestures for the video player](#gestures-for-the-video-player) | Double tap a video or GIF to play or pause it rather than zoom, drag sideways to seek, and drag up or down after a double tap for volume. |  |
+| [Glass look](#glass-look) | Adds a setting under Settings > General that redraws Sync in glass: posts, comments, and settings as panes over a soft wash of the theme's color, glass buttons and chips, dark glass controls in the viewer and the album, and gentle motion, each of which can be shaped or turned off. Off until turned on. |  |
 | [Haptic feedback (Experimental)](#haptic-feedback-experimental) | Adds shaped haptics, as Android's own apps have, when you vote, save, refresh, swipe, scroll, send, or open things, each of which can be turned off. They are off until turned on in Settings > General. |  |
+| [Icon sets](#icon-sets) | Lets you choose the icons Sync draws from ten sets: Sync's own, Tabler, Lucide, Phosphor, Material Symbols, Material Design Icons, Heroicons, Fluent, Bootstrap, and Iconoir, with a preview of each. Starts on Sync's own. Votes and saves are drawn filled. |  |
 | [Keep the links in the text of a post](#keep-the-links-in-the-text-of-a-post) | Keeps the formatting and links in the body shown under a post, which Sync otherwise discards. |  |
 | [Keep transparency in a picture](#keep-transparency-in-a-picture) | Draws the transparent parts of a picture opened in the viewer as the background behind it rather than as white. |  |
 | [Keep your place in a feed](#keep-your-place-in-a-feed) | Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading. |  |
@@ -97,7 +103,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Navigation pill](#navigation-pill) | Adds a setting under Settings > General for a floating pill that moves through posts, comments, and pictures, opens posts, and goes back, so Sync can be used from the pill alone. Off until turned on. |  |
 | [Offer reasons when reporting](#offer-reasons-when-reporting) | Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed. |  |
 | [Open links from search](#open-links-from-search) | Opens a link pasted into the search panel, or the end of a Reddit address such as r/pics/comments/abc123, as if it had been tapped in a comment. |  |
-| [Pick colors from the screen or a picture](#pick-colors-from-the-screen-or-a-picture) | Adds a button to Sync's color picker for taking a theme color from a picture, such as a screenshot, and on Android 17 and later an eyedropper for anything on the screen. |  |
+| [Pick colors from the screen or a picture](#pick-colors-from-the-screen-or-a-picture) | Adds a button to Sync's color picker for taking a theme color from a picture, such as a screenshot, on Android 17 and later an eyedropper for anything on the screen, and a row of preset colors. |  |
 | [Picture-in-picture for videos](#picture-in-picture-for-videos) | Adds a setting under Settings > Media that keeps a video playing in a small window when you leave the viewer. Off until turned on. |  |
 | [Play Reddit video links in Sync](#play-reddit-video-links-in-sync) | Opens a reddit.com/link/…/video/ link, a video uploaded into a post or a comment, in Sync's own video player instead of a browser. |  |
 | [Play Reddit videos that have no HLS playlist](#play-reddit-videos-that-have-no-hls-playlist) | Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on. |  |
@@ -109,6 +115,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Redirect Gfycat links to RedGifs](#redirect-gfycat-links-to-redgifs) | Loads Gfycat links from RedGifs, including the autoplaying video Sync asks its own proxy for. |  |
 | [Repair a gallery Reddit says has failed](#repair-a-gallery-reddit-says-has-failed) | Finds the pictures of a gallery that opens empty because Reddit marked them as failed, by asking i.redd.it for them, and leaves a gallery with nothing wrong untouched. |  |
 | [Report a Sync problem](#report-a-sync-problem) | Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in, and a way to record what the app logs, and the screen, while the problem happens. Nothing about your account is included, and a GitHub account is needed to post it. |  |
+| [Resizable panes](#resizable-panes) | Adds handles in tablet mode that drag to resize the two panes and to widen the side bar, which then shows each button's name. |  |
 | [Send a message without a subject](#send-a-message-without-a-subject) | Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue. |  |
 | [Show a hidden profile from the archive](#show-a-hidden-profile-from-the-archive) | Fills in a profile from Project Arctic Shift when Reddit answers with nothing. |  |
 | [Show a subreddit's banner on its feed](#show-a-subreddit-s-banner-on-its-feed) | Draws the banner a subreddit sets at the top of its posts, rather than only on its About page. |  |
@@ -132,6 +139,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Unlock Sync Ultra](#unlock-sync-ultra) | Turns on the Sync Ultra features that work on the phone alone, including painting users and reading text out of images, and removes the offers to buy it. Tagging users works without it, and removed comments are restored by Automatically undelete Reddit content. |  |
 | [Upload pictures to Reddit](#upload-pictures-to-reddit) | Uploads a picture to Reddit, which hosts them itself, rather than to Imgur, whether it is being posted or written into a comment. Sync's own Imgur key is shared by every copy of the app and has been spent, so an upload fails; this needs no key of its own, only the account already signed in. Where Reddit cannot be reached the app still tries Imgur as before. |  |
 | [Use /user/ endpoint](#use-user-endpoint) | Replaces the deprecated /u profile endpoint with /user. |  |
+| [Views per feed](#views-per-feed) | Change view shows and changes the view of the feed it is opened on where the feed has one of its own, and Customize view opens on that view, with the default view, this feed's view, and every feed's own view at the top. Its View type chips show any view's settings without making it the default. |  |
 
 </details>
 
@@ -184,6 +192,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   A row's icon or the subtitle on the way in is left out rather than insisted on where the app
   is not laid out the way this expects, so nothing cosmetic can stop the app signing in.
+- <a name="fix-running-out-of-memory"></a>**Fix running out of memory** — Every thread opened
+  and closed used to stay in memory with everything on it, so a long session filled the app's
+  memory and it crashed, wherever it next asked for some. Two things held them. Sync's read-aloud
+  bar starts a text-to-speech engine with the thread's screen and never shuts it down, and the
+  connection to the speech service keeps it, and the screen, alive; the engine is now made
+  holding nothing of the screen's and shut down as the screen closes. And several of this
+  bundle's own records kept what they were about past its screen; they now forget a screen's
+  views as it closes. Measured with heap dumps: before, each of six threads opened and closed was
+  still held afterwards, in Stock, Glass, and Expressive alike; after, none was, and the same for
+  subreddit windows, the picture viewer, and the settings.
 - <a name="modify-login-webview"></a>**Modify login WebView** — Routes the login page through the extension so that signing in
   completes.
 - <a name="fix-s-links"></a>**Fix /s/ links** — Reddit's shortened `/s/` share links resolve to a real thread rather
@@ -445,6 +463,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   is merely soft-edged is left alone; and ink bright enough to read against black is left alone
   too. The colored drawing in that same gallery keeps its black backdrop.
 
+- <a name="colorful-viewer-backgrounds-everywhere"></a>**Colorful viewer backgrounds
+  everywhere** — Sync's *Use colorful backgrounds* (Settings, Images) draws the viewer behind a
+  picture in a color from it, but Sync only knew the color when the picture was opened from its
+  post: opened from the feed, the same picture was drawn on black. Where Sync has no color, the
+  picture on the screen is sampled instead, so both ways agree. With the setting off, the viewer
+  stays black either way.
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
   request is made to Imgur anyway, so a failure here leaves the app no worse off than without
@@ -673,6 +697,20 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Feed
 
+- <a name="views-per-feed"></a>**Views per feed** — Sync lets a feed have a view of its own
+  (List, Compact, Smaller cards, Small cards, Cards, or Slides) beside the default, but its
+  *Change view* sheet knew nothing of it: it showed the default as chosen even on a feed with a
+  view of its own, and a pick there changed the default for every other feed. And *Customize
+  view* only ever opened the default view's settings, so changing another view's meant making it
+  the default first. Here:
+  - **Change view** is about the feed it is opened on. On a feed with a view of its own, it says
+    *View for r/all*, shows that view as chosen, and a pick changes that feed alone. On any other
+    feed it changes the default, as before.
+  - **Customize view** opens on the view the feed is drawn in, and its page begins with which
+    view's settings it is showing, the default view, the feed's own view (or the default), and
+    every feed with a view of its own, each of which can be changed or reset from the list.
+  - **The View type chips** on that page show any view's settings without making it the default.
+  - Every change applies at once, to the feed underneath as well, with no restart.
 - <a name="keep-your-place-in-a-feed"></a>**Keep your place in a feed** — Sync writes down where a feed was as a row number and
   nothing else, which stops meaning the same post the moment the list it counts into changes.
   It does change: the app throws a cached post away two days after it was written, from inside
@@ -862,8 +900,184 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   button. It stays where it is put rather than moving about.
 
   A row takes effect as it is chosen, without restarting the app. The navigation rail that
-  replaces the bar in tablet mode is covered by the same rows; its fifth item, Settings, has none
-  and is left alone.
+  replaces the bar in tablet mode is covered by the same rows. Its fifth item, Settings, has a row
+  of its own, **Settings (side bar only)**, which is *Show* until changed; the bottom bar has no
+  Settings button for it to reach.
+- <a name="floating-bottom-bar"></a>**Floating bottom bar** — Adds a *Bar style* category under
+  *Settings > General*, after the bar's buttons. The bar and its glass are off until turned on.
+  - **Floating bar** draws the bottom bar as a rounded bar floating a little above the bottom of
+    the screen, in the bar's own color, with a soft shadow. The feed runs on down behind it and
+    behind the gesture handle, so posts show around it rather than stopping at a band of color.
+    A tap beside it reaches the post underneath. It still hides as the feed scrolls down and
+    comes back as it scrolls up, as Sync's bar does, and on a wide screen it stops growing and
+    sits in the middle.
+  - **Floating bar shape** is *Pill*, fully round at the ends, or *Rounded*, with softer corners.
+  - In tablet mode the rail down the side floats the same way, as a pill rounded at both ends and
+    in from the edges of the screen, with the panes beside it moved over to make room. It is only
+    as tall as what it holds rather than running the whole height of the screen, and Sync's
+    *Navigation rail item position* (Settings → Tablet) moves the whole pill to the top, middle,
+    or foot of the screen, with its buttons kept together under the avatar.
+  - **Floating button with the bar**, on unless turned off, draws Sync's floating button as part
+    of the floating bar, where *How the button sits* says, and it goes away and comes back with
+    the bar. The button and its actions are made as tall as the bar and drawn in the bar's own
+    color, icon color, glass, and shadow, so the two read as one set, in every style. The button
+    keeps that look on every screen, the inbox included.
+  - **How the button sits** is one of three:
+    - *Beside the bar*: a round sibling 8dp from its end, level with it. The bar gives the button
+      its room while the button is showing and grows into that room while Sync has hidden it.
+      Any extra actions rise from it in the same glass, rounded at both ends.
+    - *Joined to the bar*: one pill holding both, with the button as a slightly raised disc
+      inside its end and any extra actions in a row beside it, inside the same pill.
+    - *Above the bar*: a row of its own 8dp above the bar's end, with any extra actions laid out
+      beside the button, while the bar keeps its full length. The row is the bar's height and
+      the bar's shape, so with *Rounded* chosen it has the bar's softer corners rather than
+      round ends.
+  - **Floating button in the side bar**, on unless turned off, puts the button at the top of the
+    floating side bar in tablet mode, under the avatar, with any extra actions in the same
+    rounded column below it, and the side bar grows to hold them. On a foldable that is the
+    unfolded screen; a tablet always has it. Turned off, the button stays in the feed.
+  - **Bar background** is *Solid*, *See-through*, or *Frosted*, for the bar and the floating
+    button. See-through lets the feed show through both. Frosted blurs it as well, on Android 17
+    QPR2 and later, and is see-through on anything older. It applies to the ordinary bar too,
+    without the floating one. In the Glass style, how see-through the bar and the button are
+    follows the Glass opacity chosen for light or dark mode, from about a quarter of their color
+    to nearly solid, and the same row is on the Glass page.
+  - **Floating bar size** is *Regular*, *Smaller*, or *Smallest*, which makes the bar shorter
+    while its icons keep their size. A bar showing labels under its icons keeps its own height,
+    since Material's spacing around them would push each label into its icon. The floating
+    button's extra actions draw their icons at the bar's own icon size.
+  - **Floating button size** is *Same as the bar*, which it is unless changed, or *Regular*,
+    *Smaller*, or *Smallest* of its own. Joined to the bar, it never outgrows the bar holding it.
+
+  Every row takes effect as it is chosen, without restarting the app.
+- <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
+  until *Glass* is chosen under *Settings > Style*, which takes the place of Theme management on
+  the root of the settings. The Style page leads to each style's own settings: *Stock* to Sync's
+  own Theme management, unchanged, and *Glass* to a page of its own. In the Glass style, Sync is
+  drawn in glass:
+  - **The feed, the inbox, and a post** are laid over a soft wash of the theme's color, and each
+    post and message is a pane of glass of its own, with a fine bright edge. Every one of Sync's
+    six view types takes it. The pictures and icons inside a post are cut to rounded corners to
+    match.
+  - **Comments** are one pane of glass per thread: a top-level comment, its replies, and its
+    *View more* rows share a pane, with a fine etched line between comments that starts at each
+    reply's indent, and a gap only between threads. *Comment panes* on the glass page offers one
+    pane per comment instead. The lines down a reply's indent are etched into the glass too, and
+    where Sync's *Show colorful comment indents* is on, each is a groove in its depth's color
+    with a soft glow of that color beside it.
+  - **The header** loses its band of color, its buttons sit in round glass bubbles, and its
+    chips, and the vote and comment chips under a post, are glass pills. A post's flair is a
+    glass pill in its own color, with an edge of that color. Pulling to refresh shows its spinner
+    on a disc of glass, with a faint groove the arc runs in, and the viewer's spinners are a bright
+    arc over a faint glass track. The strip under the
+    status bar turns to glass as the header scrolls away.
+  - **Settings** gather each category into a rounded glass card.
+  - **Writing** a comment, a reply, an edit, or a message happens on a pane of glass over the
+    wash, with the formatting buttons floating beneath it as a pill and sending in the accent.
+  - **Sheets and menus**, and the account switcher behind the avatar, float as rounded panes a
+    little in from the edges of the screen, with the chosen row a rounded pill. Each one bubbles
+    out of the point that was tapped to open it.
+  - **The viewer and the album** get glass: the row of actions floats as a pill, the details
+    sheet is a rounded pane floating above the bottom of the screen, rounded all round wherever
+    the sheet stands, the
+    buttons over a video and the album's own buttons are round bubbles, and the album's grid is
+    rounded tiles. *Viewer panes* is *Buttons only* unless changed, which is nearest to Sync's own
+    viewer, and can make the panes solid, glass, or nearly clear instead; the details sheet goes back to glass as it is pulled open, so
+    what is in it can be read over the picture. The scrub bar is etched into the glass, a faint
+    groove for what is yet to play, a brighter band for what has loaded, and a bright fill for what
+    has played, under a knob that is a bead of glass; it stays inside the pane's rounded corners, each icon sits at about half its bubble, and what a video gesture says (seeking,
+    volume, and pausing) appears on a small frosted pane rather than a black box. The controls
+    follow light and dark mode, light glass with dark icons in light mode, while the album and
+    what is drawn over the picture itself stay dark. The pane keeps the same gap round the buttons at
+    each end, to its sides and its foot, and its corners are rounded about them, so each sits
+    centered in the curve. With *Buttons only* there is no pane, so the
+    buttons move in only enough to clear the edge of the screen, the time stays light over the
+    video. The scrub bar is white in both modes; the buttons are what show the mode, light circles
+    with dark icons in light mode. On a light pane its unplayed track is gray and its knob has a
+    dark rim, so the white can be seen against the pane. Where the buttons wear their round
+    outlines, the bar is kept 8dp clear of them, so its knob never reaches into their circles:
+    over the video the bar moves up, and on a pane the buttons move down and the pane with them.
+  - **Icons that change morph** rather than being swapped: the viewer's button for its details
+    is a chevron that turns into an X as the details open, play and pause fold into each other,
+    and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*
+    turns this off.
+  - **Dialogs and pop-ups**, Sync's own and every one these patches add (the icon set, a
+    certificate, a PIN), are panes of glass over the dimmed screen. One that fills the screen,
+    like the PIN asked for as the app opens, is drawn on the wash instead, so nothing behind it
+    shows through.
+  - **Motion**: posts rise and grow into place as they arrive, a few at a time as a feed opens,
+    and cards, chips, and buttons sink a little as they are pressed and spring back. Voting on or
+    saving a post or a comment sends a ripple across it from the button, in the button's new
+    color, which comes back faintly off the card's edges. In place of Sync's flash, which was cut
+    off at the edges of the row of buttons, a vote grows as a soft disc of its color and carries on
+    across the whole card. Opening a post sends a heavier wave across its card from the tap, in the
+  highlight color, in place of the card's own gray flash. A vote is shown the moment it is tapped, with its ripple and its haptic,
+    rather than once Sync's flash has played; where it fails, Sync puts the arrow back.
+
+  The page turns each of those parts on or off, and offers the corners (from nearly square to
+  round), the spacing between panes, the light edge, how posts arrive, how fast, how
+  far a press sinks, and the ripples. *Tilt*, off unless turned on, lets the wash drift and turn as
+  the phone is tilted, so the glass seems to float above it; the sensor is only listened
+  to while the app is in front. The wash's color is one of Sync's own color rows, with the
+  eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
+  and later. Every choice takes effect as it is made, and dark mode is followed.
+
+  Glass has colors of its own, on a *Glass colors* page reached from the glass page, beneath a
+  preview drawn as glass, set separately for light and dark mode: the highlight, the text, the
+  secondary text, the title of a post already read, the background, posts and comments, chips and their icons, the bars, the
+  selected item, and links. How see-through the glass is (*Glass opacity*, set for each mode, from *Very
+  clear* to *Nearly solid*, with one step more in dark mode) and the wash's strength (from 0 to 100%, with presets from *Off* to *Vivid*) and
+  color are there too, under the preview, which redraws as any of them changes. The glass is tinted with the wallpaper's accent on
+  *Auto*: the palest shade in light mode, and a mid shade in dark mode, so posts and comments stay
+  dim behind light text. A color chosen for posts and comments tints it instead, keeping the
+  opacity chosen for it. The floating button takes the bottom bar's color, and its icons, the
+  extra actions' included, take the color of the bar's own icons. On *Auto* each comes from the wallpaper, through the colors Android
+  works out from it from Android 12 on, and below that it is Sync's own. They are Sync's own
+  color rows, and they travel in a backup. Stock's colors, set in Theme management, are not
+  touched, so switching back to Stock gives Sync's own theme exactly as it was.
+- <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
+  which is what you start with, the phone's own System font, Roboto, Google Sans, Inter, Geist,
+  Figtree, Manrope, Plus Jakarta Sans, Nunito (rounded), Lora (a serif for reading), Atkinson
+  Hyperlegible Next (every letter easy to tell apart), Space Grotesk (quirky), Lexend (wide
+  and open), and six sillier ones: Shantell Sans (comic and bouncy), Fredoka (bubbly), Caveat
+  (handwritten and slanting), Pixelify Sans (pixel art), Playpen Sans (a casual hand), and
+  Patrick Hand (handwritten and upright). Each is shown writing *The quick brown fox jumps over
+  the lazy dog* in itself, with the languages it covers fully. The families are scaled to draw at
+  the size Sync's own fonts do, so changing font changes the letters and not the size, and Sync's
+  *Base font size* sits beside it in the same category and applies to every family. Both are on
+  the *Fonts* page of the Sync Up screen too.
+  Everything Sync draws in its own fonts follows it at the weight it already had, so a title stays
+  medium and a description regular. *Everywhere*, on by default, does the same for the text Sync
+  leaves to the system: menus, sheets, dialogs, and the settings' own words. Monospace and serif
+  text is left alone.
+
+  Each view's font for its titles, descriptions, and text, under *Change view* → *Customize
+  view*, now offers *App font* and the same families, plus Roboto Slab, Roboto Condensed, and
+  Roboto Mono. Each family is drawn at the weight that part already had. Each entry is shown in
+  its own font, and a font chosen before is shown as the family it falls under. The same
+  sheet that offers a part's *Typeface* and *Relative size* also offers its *Weight*: light,
+  regular, medium, semibold, bold, or italic, in whatever font that part is in.
+
+  Inter, Geist, Figtree, Manrope, and Plus Jakarta Sans are variable fonts, so they are drawn at
+  the exact weight; below Android 8 they are drawn regular and bold. A character a font does not
+  have is drawn in the system's font, so no language shows boxes, though a font covering a
+  language only partly can switch font partway through a sentence.
+- <a name="icon-sets"></a>**Icon sets** — On by default, and nothing changes until a set is
+  chosen: it starts on Sync's own icons. Lets you choose the icons Sync draws, from Settings →
+  General → *Icon set*, which shows each set's bar, toolbar, and post icons side by side so they
+  can be told apart at a glance. There are ten: Sync's own, which is what you start with, and
+  [Tabler](https://tabler.io/icons), [Lucide](https://lucide.dev),
+  [Phosphor](https://phosphoricons.com), [Material Symbols](https://fonts.google.com/icons),
+  [Material Design Icons](https://pictogrammers.com/library/mdi/),
+  [Heroicons](https://heroicons.com), [Fluent](https://github.com/microsoft/fluentui-system-icons),
+  [Bootstrap](https://icons.getbootstrap.com), and [Iconoir](https://iconoir.com). A set replaces
+  the icons on the bottom bar and the rail, in the toolbar, on a post's vote, comment, save, and
+  menu buttons, on the video player's controls, and on the viewer's actions, each at the size and
+  in the color Sync gives the one it replaces. A vote and a save are drawn filled in, and so is
+  the bottom bar's chosen section, as Sync's own icons are; the house and envelope that Lucide and
+  Iconoir draw only as outlines are filled from the outline itself, with the door and the flap
+  cut out. A bottom bar icon pops as it is chosen. Changing set redraws the screen you are on, and the rest as they
+  are next opened.
 - <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** — Sync's floating button carries one of three things,
   and everything else it can do is behind the *More actions* sheet. This puts up to three more of
   Sync's own actions beside it, chosen from the two dozen that sheet already offers, with the
@@ -1016,7 +1230,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   app, drag the magnifier to the pixel you want, and tap *Use*. On Android 17 and later, an
   eyedropper beside it picks any pixel on the screen with Android's own eyedropper, which only
   reaches what is showing while Sync is open, which is what the picture is for. Either way the
-  color is written into the picker, sliders and all, ready to be kept with *Select*.
+  color is written into the picker, sliders and all, ready to be kept with *Select*. Under the
+  color, a row of sixteen preset colors does the same with a tap.
 - <a name="continue-on-another-device"></a>**Continue on another device** — On Android 17 and
   later, the post, subreddit, or picture open in Sync is offered to your other nearby devices
   with Android's Handoff, which shows Sync's icon in their launcher or taskbar. Picking it there
@@ -1153,6 +1368,36 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   same place, and slides in with it. Settings and any other screen without a pill have none
   from the moment they open. Keeping one pill still over both would take permission to
   draw over other apps.
+
+- <a name="resizable-panes"></a>**Resizable panes** — In tablet mode, three dots mark what can
+  be dragged. They are faint at rest, brighten while held, and fade back a moment after they are
+  let go. With two panes, a narrow gap opens between them with the dots in it: drag them to make
+  the feed or the post wider. The edge follows the finger on a tight spring, catching up with a
+  fast move a moment later. Near the middle, where Sync has the split, a ghost of the handle lights
+  up there, a band in the app's highlight with the dots inside it, and letting go snaps the edge
+  to it. That split is always allowed, however narrow it leaves a pane on a dense screen. The width is kept for landscape and portrait apart, so turning the
+  device puts back the split chosen for that way round. Each pane stays wide enough to draw in:
+  the feed at least 320dp beside the side bar, and the post at least 320dp.
+
+  A second set of dots beside the side bar widens it. From 160dp wide it is Material's expanded
+  side bar: each button's name beside its icon, and the chosen button's pill running under both.
+  Near Sync's own width, the same ghost shows where its edge would go back to.
+  The icons, the avatar, and the floating button stay in the column they stand in when the side
+  bar is narrow. Let go narrower than that, it goes back to Sync's own width. With two panes, a
+  wider side bar takes its room from the post rather than the feed.
+
+  Double-tapping either set of dots puts back what Sync had. Each set has a switch of its own,
+  under Settings → Tablet in a *Pane widths* category: *Drag to resize the panes* and *Drag to
+  widen the side bar*. Turning one off takes its dots away and gives back what Sync had there:
+  the halves and the thin line between the panes, or the side bar at Sync's width.
+
+  A third switch there, *Show the handles*, is on by default. Turned off, the dots and the gaps
+  are not drawn and the panes sit as Sync draws them, thin line and all, but both handles can
+  still be dragged where they were. The dots show while one is held and fade once it is let go.
+
+  Holding a handle without moving it opens a menu offering *Lock size*. A locked handle does
+  not drag, and a double tap does not put Sync's size back, until it is held again and
+  *Unlock size* is chosen. Each of the two handles is locked on its own.
 
 #### Text
 
@@ -1598,6 +1843,46 @@ in full in the [NOTICE](NOTICE) file:
   derived from Patcheddit.
 
 Sync Up adds no further conditions of its own under Section 7.
+
+Two patches carry other people's work under their own licenses, and each puts the license in
+the app beside what it adds:
+
+- **Fonts** adds [Inter](https://github.com/rsms/inter),
+  [Geist](https://github.com/vercel/geist-font), [Figtree](https://github.com/erikdkennedy/figtree),
+  [Manrope](https://github.com/googlefonts/manrope),
+  [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans),
+  [Nunito](https://github.com/googlefonts/nunito), [Lora](https://github.com/cyrealtype/Lora-Cyrillic),
+  [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next),
+  [Space Grotesk](https://github.com/floriankarsten/space-grotesk),
+  [Lexend](https://github.com/googlefonts/lexend),
+  [Shantell Sans](https://github.com/arrowtype/shantell-sans),
+  [Fredoka](https://github.com/hafontia-zz/Fredoka),
+  [Caveat](https://github.com/googlefonts/caveat),
+  [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
+  [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), and
+  [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), each under the
+  [SIL Open Font License 1.1](patches/src/main/resources/sync_up_fonts/inter-OFL.txt), with its
+  own license beside it, taken from the [Google Fonts](https://github.com/google/fonts)
+  repository. Each but Lora is scaled to take the room Sync's own font does, which the license
+  allows since none of them reserves its name; Lora reserves its name, and is unmodified.
+- **Icon sets** draws [Tabler Icons](https://github.com/tabler/tabler-icons) under the
+  [MIT License](patches/src/main/resources/icon_sets/tabler/LICENSE),
+  [Lucide](https://github.com/lucide-icons/lucide) under the
+  [ISC License](patches/src/main/resources/icon_sets/lucide/LICENSE),
+  [Phosphor](https://github.com/phosphor-icons/core) under the
+  [MIT License](patches/src/main/resources/icon_sets/phosphor/LICENSE),
+  [Material Symbols](https://github.com/google/material-design-icons) under the
+  [Apache License 2.0](patches/src/main/resources/icon_sets/material/LICENSE),
+  [Material Design Icons](https://github.com/Templarian/MaterialDesign) under the
+  [Apache License 2.0](patches/src/main/resources/icon_sets/mdi/LICENSE),
+  [Heroicons](https://github.com/tailwindlabs/heroicons) under the
+  [MIT License](patches/src/main/resources/icon_sets/heroicons/LICENSE),
+  [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) under the
+  [MIT License](patches/src/main/resources/icon_sets/fluent/LICENSE),
+  [Bootstrap Icons](https://github.com/twbs/icons) under the
+  [MIT License](patches/src/main/resources/icon_sets/bootstrap/LICENSE), and
+  [Iconoir](https://github.com/iconoir-icons/iconoir) under the
+  [MIT License](patches/src/main/resources/icon_sets/iconoir/LICENSE).
 
 ## 🙏 Credits
 

@@ -1,3 +1,89 @@
+## [1.20.0-dev.8](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.7...v1.20.0-dev.8) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* A Glass thread no longer redraws for as long as it is open, which ran the battery down ([f6e0326](https://github.com/RashKash103/sync-up/commit/f6e0326a180c8bef2eab74ba4507df15b01d0726))
+
+## [1.20.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.6...v1.20.0-dev.7) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* Closed threads, subreddit windows, and the viewer are let go of, rather than kept in memory until the app runs out and crashes ([44c646f](https://github.com/RashKash103/sync-up/commit/44c646f072dfad2e6c1812737e79c20c3a55c633))
+
+## [1.20.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.5...v1.20.0-dev.6) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* A see-through floating button's shadow is drawn evenly, rather than as a lighter cut-cornered shape inside it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([0a99609](https://github.com/RashKash103/sync-up/commit/0a99609d410617e01612ecd437683b262639662a))
+* The floating button stays beside the floating bar while the feed refreshes, rather than flickering up to where Sync keeps it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([a285e9b](https://github.com/RashKash103/sync-up/commit/a285e9b3b8d4b99add1af593a6982f48cc4817d7))
+* The floating button's icon stays full size beside the floating bar, and the button no longer switches between its own background and the bar's (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([c67661e](https://github.com/RashKash103/sync-up/commit/c67661ed90b8ef28e26bcc3ef53fd46b1b2ae170))
+
+## [1.20.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.4...v1.20.0-dev.5) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* The floating button and its actions take the color of the bar beside them, not one left over from a screen already gone (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([1ded52a](https://github.com/RashKash103/sync-up/commit/1ded52a6b2be96599da58868aaa78cf8cfcee483))
+
+### ✨ New Features
+
+* A switch to hide the pane handles' dots and gaps, so the panes look as Sync draws them and still drag (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([456b633](https://github.com/RashKash103/sync-up/commit/456b63336d6627316d294ace79153d8de4c85f21))
+* Hold a pane handle to lock its size, and hold it again to unlock it (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([f4e9343](https://github.com/RashKash103/sync-up/commit/f4e9343dcd19ff530887f4ebf38e427a08940aa2))
+
+## [1.20.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.3...v1.20.0-dev.4) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* A sheet taller than the screen keeps its rounded foot ([e2d606a](https://github.com/RashKash103/sync-up/commit/e2d606a5e4ce48c0a5dcf18c3a5dee625a45daa5)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
+### ✨ New Features
+
+* A heavy wave as a post opens, Tilt, and Bar background on the Glass page ([cb005d8](https://github.com/RashKash103/sync-up/commit/cb005d83a7f8ca2919a6eec8719cc181a33c8af2)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* A side bar sized to its buttons and placed where Sync puts its rail, Settings on it as a choice, every color following a switch of mode, and the video controls in the app's mode (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b3aa3ac](https://github.com/RashKash103/sync-up/commit/b3aa3ac18a31650ef2ff8e524320ef9dd19378ce))
+* Resizable panes and a side bar that widens to show its names, in tablet mode (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([84df77b](https://github.com/RashKash103/sync-up/commit/84df77b766983d988fe56bd6ebd3b8291885e96e))
+* Sizes for the floating bar and button, matching icons, and glass as opaque as the panes ([3a94894](https://github.com/RashKash103/sync-up/commit/3a948949047ccf2e14f7048a866dba7d53136422)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button above the bar, in a row drawn as the bar is (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b42d3c6](https://github.com/RashKash103/sync-up/commit/b42d3c65771613063373dd63ac65fad4d94e6cd3))
+* The floating button in the side bar in tablet mode, as a switch of its own (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([f4b0917](https://github.com/RashKash103/sync-up/commit/f4b091771556559baf97217a4a357e4003ccbb31))
+* The video controls evenly spaced in a pane rounded about them, Buttons only by default, and the scrub bar clear of the buttons (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([721d761](https://github.com/RashKash103/sync-up/commit/721d761d44c61dd9da862a558bd7dad1d68e1877))
+
+## [1.20.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* The floating button stays on the screen with Autohide FAB off ([a6b9ca3](https://github.com/RashKash103/sync-up/commit/a6b9ca3142c44178890aa38e2e7fd7d3fcee19b4)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
+## [1.20.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* Glass's opacity is easier to see, and set beside its preview ([51e232d](https://github.com/RashKash103/sync-up/commit/51e232db2d199566c5195cee9729a38170c6805a)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button arrives with the floating bar ([a7f8b44](https://github.com/RashKash103/sync-up/commit/a7f8b449b259ed3b5e1c8b0936ca40b9a5881d5d)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button, sheets, and settings rows in the Glass style ([65d1b80](https://github.com/RashKash103/sync-up/commit/65d1b8039dce9acfcdd29cfc3c028abe9cb7fd10)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button's actions leave the screen whole as the bar hides ([e7667ef](https://github.com/RashKash103/sync-up/commit/e7667efb0901fe9723a0e897e7e8e76fd5a85f18)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The Glass colors preview shows one pane or two ([a8b00fa](https://github.com/RashKash103/sync-up/commit/a8b00fa4b02a5a1187721cb2697d55bf2e3942a0))
+* The navigation pill is glass in the Glass style ([9546756](https://github.com/RashKash103/sync-up/commit/9546756aafaededb65a0d890d758b032a34744af))
+
+### ✨ New Features
+
+* The floating button as the floating bar's sibling, or joined into it ([29a64c2](https://github.com/RashKash103/sync-up/commit/29a64c296d1c11632de5e5571804135840088f3f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
+## [1.20.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.19.0...v1.20.0-dev.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* Screenshots work while a problem is recorded ([95882f7](https://github.com/RashKash103/sync-up/commit/95882f766db4b235d92994bec9ca7f13cd0c74c5))
+* The pill's album counter fits when stacked, and moving with the pill starts previews ([eef43ac](https://github.com/RashKash103/sync-up/commit/eef43ac76abe1715f82a4c6024d4f2a8a13610b3))
+
+### ✨ New Features
+
+* An app font, and font families for each view ([0c78bf9](https://github.com/RashKash103/sync-up/commit/0c78bf9e494d64a53c575be86d00a822943ca7ea))
+* Colorful viewer backgrounds everywhere ([2ed1512](https://github.com/RashKash103/sync-up/commit/2ed15127a8451845393e1edfc4e2c59a0b130f3a))
+* Floating bottom bar and rail, and glass behind the bar and the floating button ([a56435f](https://github.com/RashKash103/sync-up/commit/a56435ff9357bbdb86750ee337225e10f11b3f6f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* Glass look ([eebaf5f](https://github.com/RashKash103/sync-up/commit/eebaf5fe30dcdc64049373b3bbb3c607ef2ff2ae))
+* Icon sets ([b39caa1](https://github.com/RashKash103/sync-up/commit/b39caa13f193fdfd560905ba6d8848047a51ff10))
+* Preset colors in Sync's color picker ([7db9340](https://github.com/RashKash103/sync-up/commit/7db934059bd8749b579bf52c15ca76185340d0c8))
+* Styles, with Glass colors of its own and more of Sync drawn as glass ([37e84e1](https://github.com/RashKash103/sync-up/commit/37e84e14884ecbd99cebe776e05904a48b073798))
+* Views per feed ([a4d20aa](https://github.com/RashKash103/sync-up/commit/a4d20aa659a643e2765d0964a71f48018e9bf6b3))
+
 ## [1.19.0](https://github.com/RashKash103/sync-up/compare/v1.18.1...v1.19.0) (2026-12-15)
 
 ### 🐛 Bug Fixes
