@@ -346,6 +346,45 @@ public final class FloatingBar {
         if (!coveredByActions && button.getAlpha() != 1f) {
             button.setAlpha(1f);
         }
+        iconAtFullSize(button);
+    }
+
+    /**
+     * Material shrinks the button's icon as well as the button as it hides it, to 0.4 of its
+     * size, by the matrix it draws the icon through. Keeping the button shown puts the button's
+     * own size back but not the icon's, and Material then takes the button for shown and never
+     * grows the icon again, so the plus was left a fraction of its size in a full-sized button.
+     * The matrix is put back to the one Material draws a shown button's icon with: the icon
+     * filling the space inside the button's padding.
+     */
+    private static void iconAtFullSize(View button) {
+        if (!(button instanceof android.widget.ImageView)) return;
+        android.widget.ImageView image = (android.widget.ImageView) button;
+        Drawable icon = image.getDrawable();
+        if (icon == null || image.getScaleType() != android.widget.ImageView.ScaleType.MATRIX) {
+            return;
+        }
+        int wide = icon.getIntrinsicWidth();
+        int high = icon.getIntrinsicHeight();
+        int roomWide = image.getWidth() - image.getPaddingLeft() - image.getPaddingRight();
+        int roomHigh = image.getHeight() - image.getPaddingTop() - image.getPaddingBottom();
+        if (wide <= 0 || high <= 0 || roomWide <= 0 || roomHigh <= 0) return;
+        // Material sizes the padding by halving, so the room can be a pixel or two over the
+        // icon it was made for; that is the icon at its own size, as Material draws it.
+        float scale = Math.abs(roomWide - wide) <= 2 && Math.abs(roomHigh - high) <= 2
+                ? 1f : Math.min(roomWide / (float) wide, roomHigh / (float) high);
+        android.graphics.Matrix now = image.getImageMatrix();
+        float[] values = new float[9];
+        now.getValues(values);
+        if (Math.abs(values[android.graphics.Matrix.MSCALE_X] - scale) < 0.001f
+                && Math.abs(values[android.graphics.Matrix.MSCALE_Y] - scale) < 0.001f
+                && Math.abs(values[android.graphics.Matrix.MTRANS_X]) < 0.5f
+                && Math.abs(values[android.graphics.Matrix.MTRANS_Y]) < 0.5f) {
+            return;
+        }
+        android.graphics.Matrix full = new android.graphics.Matrix();
+        full.setScale(scale, scale);
+        image.setImageMatrix(full);
     }
 
     /** How big the floating bar draws its icons, once a bar's row has been laid out. */

@@ -202,7 +202,11 @@ public final class ExtraFabActions {
                 + "/" + SyncUpSettings.flag(SEPARATORS, true) + "/" + fab.getHeight()
                 + "/" + app.morphe.extension.syncforreddit.ui.nav.FloatingBar.iconFor(fab);
         Its its = of(fab);
-        if (now.equals(its.built) && parent.findViewWithTag(TAG) != null) {
+        // With nothing chosen there is no surface to find, so asking for one rebuilt every few
+        // frames and gave the button back Sync's own background each time, over the floating
+        // bar's: the button switched between the two as the feed was scrolled.
+        boolean nothing = wanted.isEmpty() && mainAction() == NOTHING;
+        if (now.equals(its.built) && (nothing || parent.findViewWithTag(TAG) != null)) {
             return;
         }
         its.built = now;
