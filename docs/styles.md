@@ -267,6 +267,13 @@ A style may pick defaults for these, but it must not take them over.
 
 ## Traps
 
+- **`invalidateOutline()` redraws the view, so it is never asked every frame.** Glass asked it
+  of every rounded picture each frame, since the picture arrives after the row is laid out, and a
+  thread, whose post draws its picture in a view called `image`, was redrawn about 110 times a
+  second for as long as it was open, measured with `dumpsys gfxinfo`. The feed's cards name their
+  pictures otherwise, which is why only threads did it. Ask only when what the outline is worked
+  out from has changed. Count idle frames on every screen a change touches, not only the feed.
+
 Each of these cost a round, most of them several.
 
 **Drawing**
