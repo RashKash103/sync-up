@@ -6,6 +6,7 @@
 > else is unverified. Review the code before you run it, and expect rough edges.
 
 [![Add to Morphe](https://img.shields.io/github/v/release/RashKash103/sync-up?sort=semver&display_name=tag&label=Add%20to%20Morphe&labelColor=1f1f26&color=6750a4&style=for-the-badge)](https://morphe.software/add-source?github=RashKash103/sync-up)
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-ff5e5b?logo=ko-fi&logoColor=white&labelColor=1f1f26&style=for-the-badge)](https://ko-fi.com/rkashem)
 
 Morphe patches for [Sync for Reddit](https://play.google.com/store/apps/details?id=com.laurencedawson.reddit_sync).
 
@@ -1948,6 +1949,11 @@ required `client-id` option. `test/config.json` and `test/output/` are gitignore
 ### 📙 Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## ☕ Support
+
+Sync Up is free. If it's useful to you and you'd like to say thanks,
+you can [buy me a coffee on Ko-fi](https://ko-fi.com/rkashem).
 
 ## 📜 License
 
