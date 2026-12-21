@@ -1,3 +1,9 @@
+## [1.20.0-dev.10](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.9...v1.20.0-dev.10) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* In the Expressive viewer, the video's slider rises clear of the details panel as it is pulled up, and the row of actions at the panel's foot has room under it ([4e11984](https://github.com/RashKash103/sync-up/commit/4e11984ad894d195ba6f3e27ea6b0f8cba481fc0))
+
 ## [1.20.0-dev.9](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.8...v1.20.0-dev.9) (2026-12-21)
 
 ### 🐛 Bug Fixes
