@@ -1,3 +1,15 @@
+## [1.20.0-dev.9](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.8...v1.20.0-dev.9) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* A navigation button carrying an action is no longer drawn as the chosen one, so Inbox on the Posts button is not shaded while the feed is showing (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([bb4f9d6](https://github.com/RashKash103/sync-up/commit/bb4f9d6216ba0e4855a6c3b89134616bd906259d))
+* The floating button in the tablet side bar takes the shading of a chosen button, and the avatar and every icon down the side bar are evenly spaced (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([d8a8cc4](https://github.com/RashKash103/sync-up/commit/d8a8cc4489fd7189a83eb97895112a6b37cc00db))
+
+### ✨ New Features
+
+* An Expressive style, Material 3 Expressive across the whole app, chosen under Settings → Style beside Stock and Glass (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([56f8690](https://github.com/RashKash103/sync-up/commit/56f869074a9050d01da469611bfcb8ca0313452e))
+* Customize the comment navigation bar: one pill or separate pieces, horizontal or vertical, three sizes, the floating button's colors, and Top and Refresh buttons (Refs [#82](https://github.com/RashKash103/sync-up/issues/82)) ([e081e84](https://github.com/RashKash103/sync-up/commit/e081e841246a3a2a23276495a3f51c0ba924be65))
+
 ## [1.20.0-dev.8](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.7...v1.20.0-dev.8) (2026-12-19)
 
 ### 🐛 Bug Fixes
