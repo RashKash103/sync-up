@@ -57,6 +57,9 @@ final class Viewer {
     /** Each viewer window's navigation bar color before the style, given back where it is off. */
     private static final Map<View, Integer> bars = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** Each album tile's picture and how Sync scaled it. */
+    /** The details' bottom padding before the style, given back where it is off. */
+    private static final Map<View, Integer> feet = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
     private static final Map<View, android.widget.ImageView.ScaleType> scales =
             new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
@@ -111,14 +114,29 @@ final class Viewer {
         // player's do. Pulled up for the details, the container fades in as a floating panel
         // rounded all round and inset from the edges, so it never runs into the band Sync leaves
         // above the navigation bar, which read as the panel being cut off.
+        float up = 0f;
         for (View sheet : ExpressiveLook.all(root, DETAILS)) {
             if (shown) {
                 ExpressiveLook.wear(sheet, () -> new Pane(density));
+                up = Math.max(up, pulledUp(sheet));
                 if (sheet.getBackground() instanceof Pane) {
                     ((Pane) sheet.getBackground()).show(pulledUp(sheet));
                 }
+                // Room under the row of actions at the panel's foot, which sat 8dp from the
+                // panel's edge against the 24dp the panel keeps everywhere else.
+                if (!feet.containsKey(sheet)) feet.put(sheet, sheet.getPaddingBottom());
+                int foot = feet.get(sheet) + Math.round(16 * density);
+                if (sheet.getPaddingBottom() != foot) {
+                    sheet.setPadding(sheet.getPaddingLeft(), sheet.getPaddingTop(),
+                            sheet.getPaddingRight(), foot);
+                }
             } else {
                 ExpressiveLook.giveBack(sheet);
+                Integer was = feet.remove(sheet);
+                if (was != null) {
+                    sheet.setPadding(sheet.getPaddingLeft(), sheet.getPaddingTop(),
+                            sheet.getPaddingRight(), was);
+                }
             }
         }
         // The slider stands just clear of the buttons: Sync centers its strip on the sheet's top
@@ -143,9 +161,25 @@ final class Viewer {
                         || wrapper.getPaddingLeft() != left || wrapper.getPaddingRight() != right) {
                     wrapper.setPadding(left, above, right, below);
                 }
+                // Sync centers the slider on the sheet's top edge, which is where the panel's
+                // edge comes in as the details are pulled up, so the track ran along the
+                // panel's border. It rises clear of the panel as the panel fades in: from its
+                // middle to the handle's foot 8dp above the edge.
+                View bar = wrapper instanceof android.view.ViewGroup
+                        && ((android.view.ViewGroup) wrapper).getChildCount() > 0
+                        ? ((android.view.ViewGroup) wrapper).getChildAt(0) : null;
+                float middle = bar != null ? bar.getTop() + bar.getHeight() / 2f
+                        : wrapper.getHeight() / 2f;
+                float lift = Math.max(0f, middle + 14 * density - wrapper.getHeight() / 2f
+                        + 8 * density);
+                float y = -lift * up;
+                if (Math.abs(wrapper.getTranslationY() - y) > 0.5f) wrapper.setTranslationY(y);
             } else {
                 int[] was = strips.remove(wrapper);
-                if (was != null) wrapper.setPadding(was[0], was[1], was[2], was[3]);
+                if (was != null) {
+                    wrapper.setPadding(was[0], was[1], was[2], was[3]);
+                    wrapper.setTranslationY(0f);
+                }
             }
         }
         // The row of buttons, brought in from the screen's edges so the first and last stand
