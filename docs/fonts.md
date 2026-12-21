@@ -154,6 +154,17 @@ Measure `xMax - advance` over the letters of any font before adding it, and mark
   tablet mode hides whole categories there. *Base font size*, Sync's own row, was moved into it
   with its key unchanged.
 
+**A style can hold the app font** (`StyleLocks`; Expressive holds it at Google Sans while *Use the
+style's choices* is on). While it does, every number is drawn in the style's family: Sync's own
+numbers already follow the app font, and a family picked for one part (`card_font_title` and the
+rest, 1000 and up), the earlier build's 100 to 109, and Sync's Slab, Condensed, and Mono are all
+drawn in the style's family at that part's weight. A part's size, chosen in the same place, still
+applies, so those rows are not locked. Measured: Lora picked for card titles drew in Lora in Stock
+and in Google Sans in Expressive. **The app font's row answers its own taps**: `FontPicker` sets a
+click listener on the row, which Android still calls on a row that is turned off, so the picker
+asks the lock itself before it opens. Turning the row off was not enough, measured: it drew faded,
+said the style set it, and opened the picker when tapped.
+
 **Loading a variable font at a weight can answer nothing rather than throw.** `Typeface.Builder`
 returns null where it cannot apply the variation, and a null typeface is Sync's font, so the patch
 would silently do nothing. `Fonts.asset` loads the font plainly then, made bold where the weight

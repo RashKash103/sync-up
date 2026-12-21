@@ -1,0 +1,473 @@
+package app.morphe.extension.syncforreddit.ui.expressive;
+
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * A thread's comments as Material 3 Expressive's segmented group, as the settings are: each
+ * comment a segment on the container color, 2dp from the next, the thread's first and last
+ * rounded large and the rest small, and the threads apart. Drawn behind the list as its
+ * background, from where each row is drawn, while the comments' own fill is made clear through
+ * the hook the glass look uses ({@link #clearsTheFill()}).
+ *
+ * <p>A comment's actions, shown under it once tapped, are a floating toolbar: a pill on the high
+ * container, in from the sides.
+ */
+public final class Threads {
+    private Threads() {}
+
+    private static final String LIST = "fragment_comments_recycler_view";
+    private static final String INFO = "comment_row_info";
+    private static final String ACTIONS = "comment_actions";
+
+    /** @return Whether a comment's own fill is made clear, so its segment shows. */
+    public static boolean clearsTheFill() {
+        return ExpressiveConfig.styled() && ExpressiveConfig.comments;
+    }
+
+    private static final Map<View, Integer> drawnFrom = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Integer> topLevel = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    /** Each actions row's background and margins before it was made a toolbar. */
+    private static final Map<View, Object[]> actions = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    static boolean nothingWorn() {
+        return actions.isEmpty() && headers.isEmpty();
+    }
+
+    static void dress(View root, boolean on, boolean dark, float density) {
+        boolean wanted = on && ExpressiveConfig.comments;
+        for (View list : ExpressiveLook.all(root, LIST)) {
+            if (!(list instanceof ViewGroup)) continue;
+            ViewGroup rows = (ViewGroup) list;
+            if (!wanted) {
+                if (ExpressiveLook.wearing(list)) ExpressiveLook.giveBack(list);
+                continue;
+            }
+            ExpressiveLook.wear(list, () -> new Segments(dark, density));
+            Drawable drawn = list.getBackground();
+            if (drawn instanceof Segments && ((Segments) drawn).dark != dark) {
+                ExpressiveLook.giveBack(list);
+                ExpressiveLook.wear(list, () -> new Segments(dark, density));
+            }
+            follow(rows);
+            headerInTheColumn(rows, wanted, density);
+        }
+        if (!wanted) {
+            for (View list : ExpressiveLook.all(root, LIST)) {
+                if (list instanceof ViewGroup) headerInTheColumn((ViewGroup) list, false, 0);
+            }
+        }
+        for (View bar : ExpressiveLook.all(root, ACTIONS)) {
+            Object[] had = actions.get(bar);
+            if (!wanted) {
+                if (had != null) {
+                    actions.remove(bar);
+                    bar.setBackground((Drawable) had[0]);
+                    if (bar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams at =
+                                (ViewGroup.MarginLayoutParams) bar.getLayoutParams();
+                        int[] margins = (int[]) had[1];
+                        at.setMargins(margins[0], margins[1], margins[2], margins[3]);
+                        bar.setLayoutParams(at);
+                    }
+                }
+                continue;
+            }
+            if (had == null) {
+                int[] margins = new int[4];
+                if (bar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams at =
+                            (ViewGroup.MarginLayoutParams) bar.getLayoutParams();
+                    margins = new int[] {at.leftMargin, at.topMargin, at.rightMargin,
+                            at.bottomMargin};
+                    int side = Math.round(16 * density);
+                    at.setMargins(side, Math.round(4 * density), side, Math.round(8 * density));
+                    bar.setLayoutParams(at);
+                }
+                actions.put(bar, new Object[] {bar.getBackground(), margins, 0});
+                had = actions.get(bar);
+            }
+            followTheIndent(bar, density);
+            // A step above the comment's segment, which in dark mode is the high container.
+            int fill = dark ? Colors.containerHighest(true) : Colors.containerHigh(false);
+            if (!(bar.getBackground() instanceof GradientDrawable) || (int) had[2] != fill) {
+                GradientDrawable pill = new GradientDrawable();
+                pill.setColor(fill);
+                pill.setCornerRadius(100 * density);
+                bar.setBackground(pill);
+                had[2] = fill;
+            }
+        }
+    }
+
+    /**
+     * The toolbar starts where its comment's words do. At a fixed 16dp it ran across a reply's
+     * indent, cutting its line, and stood out of line with the reply it belongs to. Read each
+     * frame, since a row is bound again at another depth as the list scrolls.
+     */
+    private static void followTheIndent(View bar, float density) {
+        if (!(bar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+        // The list's row the bar is in.
+        View row = bar;
+        while (row.getParent() instanceof View
+                && ((View) row.getParent()).getId() != ExpressiveLook.id(LIST)) {
+            row = (View) row.getParent();
+        }
+        // How far in the bar's parent stands within the row.
+        int offset = 0;
+        for (View at = (View) bar.getParent(); at != null && at != row; ) {
+            offset += at.getLeft();
+            Object up = at.getParent();
+            at = up instanceof View ? (View) up : null;
+        }
+        int indent = indentOf(row);
+        if (indent < 0) return;
+        int left = Math.max(Math.round(16 * density), indent - offset);
+        ViewGroup.MarginLayoutParams at = (ViewGroup.MarginLayoutParams) bar.getLayoutParams();
+        if (at.leftMargin != left) {
+            at.leftMargin = left;
+            bar.setLayoutParams(at);
+        }
+    }
+
+    /**
+     * Draws Sync's highlight over a comment in the shape of its segment, rather than square.
+     *
+     * @param row The comment's {@code CommentRow}, whose canvas this is.
+     * @return Whether it was drawn, or Sync's own rectangle is wanted.
+     */
+    public static boolean highlight(Canvas canvas, Paint paint, View row) {
+        Path shape = shapeOf(row);
+        if (shape == null) return false;
+        canvas.drawPath(shape, paint);
+        return true;
+    }
+
+    /** The comment whose indent Sync is drawing, between the start and the end of it. */
+    @Nullable
+    private static java.lang.ref.WeakReference<View> drawing;
+
+    /** Called as Sync starts drawing a comment's indent, and with nothing as it finishes. */
+    public static void drawing(@Nullable View row) {
+        drawing = row == null ? null : new java.lang.ref.WeakReference<>(row);
+    }
+
+    /**
+     * Keeps one of Sync's indent lines inside its comment's segment. The lines run the
+     * comment's whole height, which put the first of them out past a thread's rounded foot.
+     * Only the line is clipped, saved and given back around it: clipping the canvas for the
+     * whole of Sync's drawing left rows blank after a thread was folded and opened again.
+     *
+     * @return Whether the canvas was clipped, so it has to be given back.
+     */
+    public static boolean clipLine(Canvas canvas) {
+        View row = drawing == null ? null : drawing.get();
+        if (row == null) return false;
+        Path shape = laidOutShapeOf(row);
+        if (shape == null) return false;
+        canvas.save();
+        canvas.clipPath(shape);
+        return true;
+    }
+
+    /**
+     * The rows each line clip was worked out for, with the corners it was given, so a row whose
+     * corners change is drawn again. A row's drawing is recorded once and replayed, and a clip
+     * read off the moment it was recorded stays with it until something asks it to draw again.
+     */
+    private static final Map<View, Object[]> cornered = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * The comment's segment in its own coordinates, from where the list lays its rows out and
+     * never from what an animation is doing to them. The collapse animation clips and moves rows
+     * as they fold, and a clip worked out from one of those frames was recorded into the row's
+     * drawing and kept: rows were left blank after a thread was folded and opened again.
+     */
+    @Nullable
+    private static Path laidOutShapeOf(View row) {
+        if (!clearsTheFill()) return null;
+        View item = row;
+        float x = 0;
+        float y = 0;
+        while (item.getParent() instanceof View
+                && ((View) item.getParent()).getId() != ExpressiveLook.id(LIST)) {
+            x += item.getLeft();
+            y += item.getTop();
+            item = (View) item.getParent();
+        }
+        if (!(item.getParent() instanceof ViewGroup)) return null;
+        ViewGroup list = (ViewGroup) item.getParent();
+        if (indentOf(item) < 0 || item.getHeight() <= 0) return null;
+        float density = row.getResources().getDisplayMetrics().density;
+        boolean first = beginsAThread(list, item, density);
+        boolean last = endsAThread(list, item, density);
+        cornered.put(item, new Object[] {first, last, row});
+        float half = density;
+        float side = 8 * density;
+        RectF segment = new RectF(side - x, (first ? 0 : half) - y,
+                item.getWidth() - side - x, item.getHeight() - (last ? 0 : half) - y);
+        float up = (first ? 20 : 4) * density;
+        float down = (last ? 20 : 4) * density;
+        Path shape = new Path();
+        shape.addRoundRect(segment, new float[] {up, up, up, up, down, down, down, down},
+                Path.Direction.CW);
+        return shape;
+    }
+
+    /** Whether the row laid out after this one begins a new thread, or there is none. */
+    private static boolean endsAThread(ViewGroup list, View row, float density) {
+        View next = null;
+        for (int at = 0; at < list.getChildCount(); at++) {
+            View other = list.getChildAt(at);
+            if (other == row || other.getVisibility() != View.VISIBLE || other.getHeight() <= 0
+                    || other.getTop() <= row.getTop() || indentOf(other) < 0) {
+                continue;
+            }
+            if (next == null || other.getTop() < next.getTop()) next = other;
+        }
+        return next == null || beginsAThread(list, next, density);
+    }
+
+    /** Draws again any row whose corners have changed since its lines were clipped. */
+    private static void recornered(ViewGroup list, float density) {
+        for (int at = 0; at < list.getChildCount(); at++) {
+            View item = list.getChildAt(at);
+            Object[] was = cornered.get(item);
+            if (was == null || indentOf(item) < 0) continue;
+            boolean first = beginsAThread(list, item, density);
+            boolean last = endsAThread(list, item, density);
+            if (first != (Boolean) was[0] || last != (Boolean) was[1]) {
+                cornered.remove(item);
+                ((View) was[2]).invalidate();
+            }
+        }
+    }
+
+    /** The comment's segment in its own coordinates, or nothing where none is drawn. */
+    @Nullable
+    private static Path shapeOf(View row) {
+        if (!clearsTheFill()) return null;
+        // The row of the list the comment belongs to, and how far into it the comment sits.
+        View item = row;
+        float x = 0;
+        float y = 0;
+        while (item.getParent() instanceof View
+                && ((View) item.getParent()).getId() != ExpressiveLook.id(LIST)) {
+            x += item.getLeft();
+            y += item.getTop();
+            item = (View) item.getParent();
+        }
+        if (!(item.getParent() instanceof ViewGroup)) return null;
+        ViewGroup list = (ViewGroup) item.getParent();
+        float density = row.getResources().getDisplayMetrics().density;
+        float[] radii = new float[8];
+        RectF segment = new RectF();
+        if (!segmentOf(list, item, density, segment, radii)) return null;
+        // In the comment's own coordinates.
+        segment.offset(-item.getX() - x, -item.getY() - y);
+        Path shape = new Path();
+        shape.addRoundRect(segment, radii, Path.Direction.CW);
+        return shape;
+    }
+
+    /**
+     * Where a row's segment is drawn in the list, and how round each corner is: the thread's first
+     * and last rounded large, the rest small, a little apart.
+     *
+     * @return Whether the row is a comment, and so has a segment.
+     */
+    static boolean segmentOf(ViewGroup list, View row, float density, RectF out, float[] radii) {
+        if (indentOf(row) < 0 || row.getHeight() <= 0) return false;
+        boolean first = beginsAThread(list, row, density);
+        View next = null;
+        for (int at = 0; at < list.getChildCount(); at++) {
+            View other = list.getChildAt(at);
+            if (other == row || other.getVisibility() != View.VISIBLE || other.getHeight() <= 0
+                    || other.getY() <= row.getY() || indentOf(other) < 0) {
+                continue;
+            }
+            if (next == null || other.getY() < next.getY()) next = other;
+        }
+        boolean last = next == null || beginsAThread(list, next, density);
+        float half = density;
+        float side = 8 * density;
+        out.set(row.getX() + side, row.getY() + (first ? 0 : half),
+                row.getX() + row.getWidth() - side,
+                row.getY() + drawnHeight(row) - (last ? 0 : half));
+        float up = (first ? 20 : 4) * density;
+        float down = (last ? 20 : 4) * density;
+        float[] corners = {up, up, up, up, down, down, down, down};
+        System.arraycopy(corners, 0, radii, 0, 8);
+        return true;
+    }
+
+    private static float drawnHeight(View row) {
+        Rect clip = row.getClipBounds();
+        return clip != null ? Math.min(row.getHeight(), clip.bottom) : row.getHeight();
+    }
+
+    /** The post's row at the head of a thread, and the outline it had, where it is rounded. */
+    private static final Map<View, Object[]> headers = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * The post at the head of a thread as a rounded card in line with the comments, where the
+     * thread is a column in the middle of the screen: a thread opened on its own in tablet mode.
+     * There it stood square-cornered and a little wider than the groups under it. On a phone it
+     * runs from edge to edge as the page's own header, and is left so.
+     */
+    private static void headerInTheColumn(ViewGroup list, boolean wanted, float density) {
+        for (int at = 0; at < list.getChildCount(); at++) {
+            View row = list.getChildAt(at);
+            if (indentOf(row) >= 0) continue;
+            View buttons = row.findViewById(ExpressiveLook.id("holder_card_generic_buttons"));
+            boolean post = buttons != null
+                    || row.findViewById(ExpressiveLook.id("holder_card_generic_title")) != null;
+            if (!post) continue;
+            boolean column = wanted && row.getLeft() > 0 && row.getRight() < list.getWidth();
+            Object[] had = headers.get(row);
+            int side = Math.round(8 * density);
+            if (column && had == null) {
+                // Cut in to the groups' edges, which keeps the title where a comment's words
+                // are; the buttons at its end are brought in by as much, or the cut took the
+                // edge off the menu's chevron.
+                Integer end = null;
+                if (buttons != null) {
+                    end = buttons.getPaddingRight();
+                    buttons.setPadding(buttons.getPaddingLeft(), buttons.getPaddingTop(),
+                            end + side, buttons.getPaddingBottom());
+                }
+                headers.put(row, new Object[] {row.getOutlineProvider(), row.getClipToOutline(),
+                        buttons, end});
+                float corner = 24 * density;
+                row.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View of, android.graphics.Outline outline) {
+                        outline.setRoundRect(side, 0, of.getWidth() - side, of.getHeight(), corner);
+                    }
+                });
+                row.setClipToOutline(true);
+            } else if (!column && had != null) {
+                headers.remove(row);
+                row.setOutlineProvider((android.view.ViewOutlineProvider) had[0]);
+                row.setClipToOutline((Boolean) had[1]);
+                if (had[2] != null && had[3] != null) {
+                    View held = (View) had[2];
+                    held.setPadding(held.getPaddingLeft(), held.getPaddingTop(), (Integer) had[3],
+                            held.getPaddingBottom());
+                }
+            }
+        }
+    }
+
+    /** Redraws the segments where any row has moved since the last frame, and not otherwise. */
+    private static void follow(ViewGroup list) {
+        int hash = 17;
+        for (int at = 0; at < list.getChildCount(); at++) {
+            View row = list.getChildAt(at);
+            Rect clip = row.getClipBounds();
+            hash = 31 * hash + Math.round(row.getY());
+            hash = 31 * hash + row.getHeight();
+            hash = 31 * hash + (clip == null ? -1 : clip.bottom);
+            hash = 31 * hash + (row.getVisibility() == View.VISIBLE ? 1 : 0);
+        }
+        Integer was = drawnFrom.put(list, hash);
+        if (was == null || was != hash) {
+            list.invalidate();
+            recornered(list, list.getResources().getDisplayMetrics().density);
+        }
+    }
+
+    /** @return How far in a comment's words begin, or -1 for a row that is not a comment. */
+    static int indentOf(View row) {
+        View info = row.findViewById(ExpressiveLook.id(INFO));
+        if (info != null) {
+            int left = 0;
+            for (View at = info; at != null && at != row; ) {
+                left += at.getLeft();
+                Object up = at.getParent();
+                at = up instanceof View ? (View) up : null;
+            }
+            return left;
+        }
+        if (row instanceof TextView && row.getClass().getSimpleName().equals("LoadingTextView")) {
+            return ((TextView) row).getTotalPaddingLeft();
+        }
+        return -1;
+    }
+
+    private static boolean beginsAThread(ViewGroup list, View row, float density) {
+        int indent = indentOf(row);
+        if (indent < 0) return false;
+        Integer least = topLevel.get(list);
+        if (least == null || indent < least) {
+            topLevel.put(list, indent);
+            least = indent;
+        }
+        return indent <= least + Math.round(2 * density);
+    }
+
+    private static final class Segments extends Drawable {
+        final boolean dark;
+        private final float density;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final RectF segment = new RectF();
+
+        /**
+         * Holds no view: the drawing is kept in a weak map keyed by the list it is drawn behind,
+         * and a value that held its own key would keep the list, and its screen, for good. The
+         * list is the drawing's callback, which Android holds weakly.
+         */
+        Segments(boolean dark, float density) {
+            this.dark = dark;
+            this.density = density;
+            fill.setColor(Colors.segment(dark));
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            if (!(getCallback() instanceof ViewGroup)) return;
+            ViewGroup list = (ViewGroup) getCallback();
+            List<View> rows = new ArrayList<>();
+            for (int at = 0; at < list.getChildCount(); at++) {
+                View row = list.getChildAt(at);
+                if (row.getVisibility() == View.VISIBLE && row.getHeight() > 0
+                        && indentOf(row) >= 0) {
+                    rows.add(row);
+                }
+            }
+            if (rows.isEmpty()) return;
+            // The shallowest indent first, which says what begins a thread.
+            for (View row : rows) beginsAThread(list, row, density);
+            float[] radii = new float[8];
+            for (View row : rows) {
+                if (!segmentOf(list, row, density, segment, radii)) continue;
+                path.reset();
+                path.addRoundRect(segment, radii, Path.Direction.CW);
+                canvas.drawPath(path, fill);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(@Nullable ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+}

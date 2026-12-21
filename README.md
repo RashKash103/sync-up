@@ -916,7 +916,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     in from the edges of the screen, with the panes beside it moved over to make room. It is only
     as tall as what it holds rather than running the whole height of the screen, and Sync's
     *Navigation rail item position* (Settings → Tablet) moves the whole pill to the top, middle,
-    or foot of the screen, with its buttons kept together under the avatar.
+    or foot of the screen, with its buttons kept together under the avatar. Both panes run on
+    down behind the gesture handle, as the feed does beside the floating bar, with the rail and
+    the open post's tabs kept clear of it.
   - **Floating button with the bar**, on unless turned off, draws Sync's floating button as part
     of the floating bar, where *How the button sits* says, and it goes away and comes back with
     the bar. The button and its actions are made as tall as the bar and drawn in the bar's own
@@ -934,7 +936,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
       round ends.
   - **Floating button in the side bar**, on unless turned off, puts the button at the top of the
     floating side bar in tablet mode, under the avatar, with any extra actions in the same
-    rounded column below it, and the side bar grows to hold them. On a foldable that is the
+    rounded column below it, filled in the color of the chosen button's pill (the floating
+    button's own colors in Expressive). The avatar and every icon down the side bar are one
+    button's height apart, the pill ends as far below the last button as it starts above the
+    avatar, and the side bar grows to hold them. On a foldable that is the
     unfolded screen; a tablet always has it. Turned off, the button stays in the feed.
   - **Bar background** is *Solid*, *See-through*, or *Frosted*, for the bar and the floating
     button. See-through lets the feed show through both. Frosted blurs it as well, on Android 17
@@ -950,91 +955,6 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     *Smaller*, or *Smallest* of its own. Joined to the bar, it never outgrows the bar holding it.
 
   Every row takes effect as it is chosen, without restarting the app.
-- <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
-  until *Glass* is chosen under *Settings > Style*, which takes the place of Theme management on
-  the root of the settings. The Style page leads to each style's own settings: *Stock* to Sync's
-  own Theme management, unchanged, and *Glass* to a page of its own. In the Glass style, Sync is
-  drawn in glass:
-  - **The feed, the inbox, and a post** are laid over a soft wash of the theme's color, and each
-    post and message is a pane of glass of its own, with a fine bright edge. Every one of Sync's
-    six view types takes it. The pictures and icons inside a post are cut to rounded corners to
-    match.
-  - **Comments** are one pane of glass per thread: a top-level comment, its replies, and its
-    *View more* rows share a pane, with a fine etched line between comments that starts at each
-    reply's indent, and a gap only between threads. *Comment panes* on the glass page offers one
-    pane per comment instead. The lines down a reply's indent are etched into the glass too, and
-    where Sync's *Show colorful comment indents* is on, each is a groove in its depth's color
-    with a soft glow of that color beside it.
-  - **The header** loses its band of color, its buttons sit in round glass bubbles, and its
-    chips, and the vote and comment chips under a post, are glass pills. A post's flair is a
-    glass pill in its own color, with an edge of that color. Pulling to refresh shows its spinner
-    on a disc of glass, with a faint groove the arc runs in, and the viewer's spinners are a bright
-    arc over a faint glass track. The strip under the
-    status bar turns to glass as the header scrolls away.
-  - **Settings** gather each category into a rounded glass card.
-  - **Writing** a comment, a reply, an edit, or a message happens on a pane of glass over the
-    wash, with the formatting buttons floating beneath it as a pill and sending in the accent.
-  - **Sheets and menus**, and the account switcher behind the avatar, float as rounded panes a
-    little in from the edges of the screen, with the chosen row a rounded pill. Each one bubbles
-    out of the point that was tapped to open it.
-  - **The viewer and the album** get glass: the row of actions floats as a pill, the details
-    sheet is a rounded pane floating above the bottom of the screen, rounded all round wherever
-    the sheet stands, the
-    buttons over a video and the album's own buttons are round bubbles, and the album's grid is
-    rounded tiles. *Viewer panes* is *Buttons only* unless changed, which is nearest to Sync's own
-    viewer, and can make the panes solid, glass, or nearly clear instead; the details sheet goes back to glass as it is pulled open, so
-    what is in it can be read over the picture. The scrub bar is etched into the glass, a faint
-    groove for what is yet to play, a brighter band for what has loaded, and a bright fill for what
-    has played, under a knob that is a bead of glass; it stays inside the pane's rounded corners, each icon sits at about half its bubble, and what a video gesture says (seeking,
-    volume, and pausing) appears on a small frosted pane rather than a black box. The controls
-    follow light and dark mode, light glass with dark icons in light mode, while the album and
-    what is drawn over the picture itself stay dark. The pane keeps the same gap round the buttons at
-    each end, to its sides and its foot, and its corners are rounded about them, so each sits
-    centered in the curve. With *Buttons only* there is no pane, so the
-    buttons move in only enough to clear the edge of the screen, the time stays light over the
-    video. The scrub bar is white in both modes; the buttons are what show the mode, light circles
-    with dark icons in light mode. On a light pane its unplayed track is gray and its knob has a
-    dark rim, so the white can be seen against the pane. Where the buttons wear their round
-    outlines, the bar is kept 8dp clear of them, so its knob never reaches into their circles:
-    over the video the bar moves up, and on a pane the buttons move down and the pane with them.
-  - **Icons that change morph** rather than being swapped: the viewer's button for its details
-    is a chevron that turns into an X as the details open, play and pause fold into each other,
-    and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*
-    turns this off.
-  - **Dialogs and pop-ups**, Sync's own and every one these patches add (the icon set, a
-    certificate, a PIN), are panes of glass over the dimmed screen. One that fills the screen,
-    like the PIN asked for as the app opens, is drawn on the wash instead, so nothing behind it
-    shows through.
-  - **Motion**: posts rise and grow into place as they arrive, a few at a time as a feed opens,
-    and cards, chips, and buttons sink a little as they are pressed and spring back. Voting on or
-    saving a post or a comment sends a ripple across it from the button, in the button's new
-    color, which comes back faintly off the card's edges. In place of Sync's flash, which was cut
-    off at the edges of the row of buttons, a vote grows as a soft disc of its color and carries on
-    across the whole card. Opening a post sends a heavier wave across its card from the tap, in the
-  highlight color, in place of the card's own gray flash. A vote is shown the moment it is tapped, with its ripple and its haptic,
-    rather than once Sync's flash has played; where it fails, Sync puts the arrow back.
-
-  The page turns each of those parts on or off, and offers the corners (from nearly square to
-  round), the spacing between panes, the light edge, how posts arrive, how fast, how
-  far a press sinks, and the ripples. *Tilt*, off unless turned on, lets the wash drift and turn as
-  the phone is tilted, so the glass seems to float above it; the sensor is only listened
-  to while the app is in front. The wash's color is one of Sync's own color rows, with the
-  eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
-  and later. Every choice takes effect as it is made, and dark mode is followed.
-
-  Glass has colors of its own, on a *Glass colors* page reached from the glass page, beneath a
-  preview drawn as glass, set separately for light and dark mode: the highlight, the text, the
-  secondary text, the title of a post already read, the background, posts and comments, chips and their icons, the bars, the
-  selected item, and links. How see-through the glass is (*Glass opacity*, set for each mode, from *Very
-  clear* to *Nearly solid*, with one step more in dark mode) and the wash's strength (from 0 to 100%, with presets from *Off* to *Vivid*) and
-  color are there too, under the preview, which redraws as any of them changes. The glass is tinted with the wallpaper's accent on
-  *Auto*: the palest shade in light mode, and a mid shade in dark mode, so posts and comments stay
-  dim behind light text. A color chosen for posts and comments tints it instead, keeping the
-  opacity chosen for it. The floating button takes the bottom bar's color, and its icons, the
-  extra actions' included, take the color of the bar's own icons. On *Auto* each comes from the wallpaper, through the colors Android
-  works out from it from Android 12 on, and below that it is Sync's own. They are Sync's own
-  color rows, and they travel in a backup. Stock's colors, set in Theme management, are not
-  touched, so switching back to Stock gives Sync's own theme exactly as it was.
 - <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
   which is what you start with, the phone's own System font, Roboto, Google Sans, Inter, Geist,
   Figtree, Manrope, Plus Jakarta Sans, Nunito (rounded), Lora (a serif for reading), Atkinson
@@ -1343,6 +1263,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Refresh is at the far end, out of the way, since it gives up your place. A screen where every
   button that would appear is turned off has no pill.
 
+  *Colors* chooses whose colors the pill wears. *Follow the style* draws it as the floating
+  button in Expressive, as a pane of glass in Glass, and in Sync's own colors in Stock. *The
+  floating button's* draws it as the floating button is drawn in every style, so on opening a
+  post the button reads as having turned into the pill. *Sync's theme* keeps Sync's colors
+  whatever the style. A pill color picked in Theme management wins over all but *The floating
+  button's*.
+
   The pill is either always open, or one button that opens into it when tapped. That button
   opens out of the spot where it sits, so the close button takes its place and a second tap there
   closes it again. As it opens, its two arrows slide through each other and become the X, and
@@ -1369,6 +1296,24 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   from the moment they open. Keeping one pill still over both would take permission to
   draw over other apps.
 
+- <a name="customize-the-comment-navigation-bar"></a>**Customize the comment navigation bar** —
+  Sync's navigation bar along the foot of a thread (Settings → Comment options → *Display
+  navigation bar*) gets two categories of its own under Sync's *Navigation* on the same screen:
+
+  - **Navigation bar style**: *Shape* is Sync's separate pieces or one pill holding every button;
+    *Direction* is horizontal, as Sync draws it, or vertical, a column; *Size* is smaller,
+    regular, or larger, a pill as thick as the floating button's 64dp; and *Colors* follows the
+    style (the floating button's in Expressive, a pane of glass in Glass, and Sync's own in
+    Stock), the floating button's in every style, as see-through as the button where the
+    floating bar's glass clears it, so opening a post reads as the button turning into the bar,
+    or Sync's theme. Which side it stands at is still Sync's own *Navigation bar position*; a
+    pill, and a column of pieces, sit on the middle of where the floating button would, as far
+    in from that side as from the foot.
+  - **Navigation bar buttons**: a switch for each of Sync's (Collapse, Previous, Navigation mode,
+    Next, and Reply) and two more, **Top**, which goes to the top of the thread, and
+    **Refresh**, which loads it again. Top and Refresh start off.
+
+  Left as they are, the bar is Sync's own.
 - <a name="resizable-panes"></a>**Resizable panes** — In tablet mode, three dots mark what can
   be dragged. They are faint at rest, brighten while held, and fade back a moment after they are
   let go. With two panes, a narrow gap opens between them with the dots in it: drag them to make
@@ -1398,6 +1343,188 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Holding a handle without moving it opens a menu offering *Lock size*. A locked handle does
   not drag, and a double tap does not put Sync's size back, until it is held again and
   *Unlock size* is chosen. Each of the two handles is locked on its own.
+
+#### Styles
+
+- <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
+  until *Glass* is chosen under *Settings > Style*, which takes the place of Theme management on
+  the root of the settings. The Style page leads to each style's own settings: *Stock* to Sync's
+  own Theme management, unchanged, and *Glass* to a page of its own. In the Glass style, Sync is
+  drawn in glass:
+  - **The feed, the inbox, and a post** are laid over a soft wash of the theme's color, and each
+    post and message is a pane of glass of its own, with a fine bright edge. Every one of Sync's
+    six view types takes it. The pictures and icons inside a post are cut to rounded corners to
+    match.
+  - **Comments** are one pane of glass per thread: a top-level comment, its replies, and its
+    *View more* rows share a pane, with a fine etched line between comments that starts at each
+    reply's indent, and a gap only between threads. *Comment panes* on the glass page offers one
+    pane per comment instead. The lines down a reply's indent are etched into the glass too, and
+    where Sync's *Show colorful comment indents* is on, each is a groove in its depth's color
+    with a soft glow of that color beside it.
+  - **The header** loses its band of color, its buttons sit in round glass bubbles, and its
+    chips, and the vote and comment chips under a post, are glass pills. A post's flair is a
+    glass pill in its own color, with an edge of that color. Pulling to refresh shows its spinner
+    on a disc of glass, with a faint groove the arc runs in, and the viewer's spinners are a bright
+    arc over a faint glass track. The strip under the
+    status bar turns to glass as the header scrolls away.
+  - **Settings** gather each category into a rounded glass card.
+  - **Writing** a comment, a reply, an edit, or a message happens on a pane of glass over the
+    wash, with the formatting buttons floating beneath it as a pill and sending in the accent.
+  - **Sheets and menus**, and the account switcher behind the avatar, float as rounded panes a
+    little in from the edges of the screen, with the chosen row a rounded pill. Each one bubbles
+    out of the point that was tapped to open it.
+  - **The viewer and the album** get glass: the row of actions floats as a pill, the details
+    sheet is a rounded pane floating above the bottom of the screen, rounded all round wherever
+    the sheet stands, the
+    buttons over a video and the album's own buttons are round bubbles, and the album's grid is
+    rounded tiles. *Viewer panes* is *Buttons only* unless changed, which is nearest to Sync's own
+    viewer, and can make the panes solid, glass, or nearly clear instead; the details sheet goes back to glass as it is pulled open, so
+    what is in it can be read over the picture. The scrub bar is etched into the glass, a faint
+    groove for what is yet to play, a brighter band for what has loaded, and a bright fill for what
+    has played, under a knob that is a bead of glass; it stays inside the pane's rounded corners, each icon sits at about half its bubble, and what a video gesture says (seeking,
+    volume, and pausing) appears on a small frosted pane rather than a black box. The controls
+    follow light and dark mode, light glass with dark icons in light mode, while the album and
+    what is drawn over the picture itself stay dark. The pane keeps the same gap round the buttons at
+    each end, to its sides and its foot, and its corners are rounded about them, so each sits
+    centered in the curve. With *Buttons only* there is no pane, so the
+    buttons move in only enough to clear the edge of the screen, the time stays light over the
+    video. The scrub bar is white in both modes; the buttons are what show the mode, light circles
+    with dark icons in light mode. On a light pane its unplayed track is gray and its knob has a
+    dark rim, so the white can be seen against the pane. Where the buttons wear their round
+    outlines, the bar is kept 8dp clear of them, so its knob never reaches into their circles:
+    over the video the bar moves up, and on a pane the buttons move down and the pane with them.
+  - **Icons that change morph** rather than being swapped: the viewer's button for its details
+    is a chevron that turns into an X as the details open, play and pause fold into each other,
+    and the sound waves fade as a slash is drawn across the speaker for mute. *Morphing icons*
+    turns this off.
+  - **Dialogs and pop-ups**, Sync's own and every one these patches add (the icon set, a
+    certificate, a PIN), are panes of glass over the dimmed screen. One that fills the screen,
+    like the PIN asked for as the app opens, is drawn on the wash instead, so nothing behind it
+    shows through.
+  - **Motion**: posts rise and grow into place as they arrive, a few at a time as a feed opens,
+    and cards, chips, and buttons sink a little as they are pressed and spring back. Voting on or
+    saving a post or a comment sends a ripple across it from the button, in the button's new
+    color, which comes back faintly off the card's edges. In place of Sync's flash, which was cut
+    off at the edges of the row of buttons, a vote grows as a soft disc of its color and carries on
+    across the whole card. Opening a post sends a heavier wave across its card from the tap, in the
+  highlight color, in place of the card's own gray flash. A vote is shown the moment it is tapped, with its ripple and its haptic,
+    rather than once Sync's flash has played; where it fails, Sync puts the arrow back.
+
+  The page turns each of those parts on or off, and offers the corners (from nearly square to
+  round), the spacing between panes, the light edge, how posts arrive, how fast, how
+  far a press sinks, and the ripples. *Tilt*, off unless turned on, lets the wash drift and turn as
+  the phone is tilted, so the glass seems to float above it; the sensor is only listened
+  to while the app is in front. The wash's color is one of Sync's own color rows, with the
+  eyedropper, the picture, and the presets, and on *Auto* it is the theme's accent. *Frosted posts* blurs what is behind each post on Android 17 QPR2
+  and later. Every choice takes effect as it is made, and dark mode is followed.
+
+  Glass has colors of its own, on a *Glass colors* page reached from the glass page, beneath a
+  preview drawn as glass, set separately for light and dark mode: the highlight, the text, the
+  secondary text, the title of a post already read, the background, posts and comments, chips and their icons, the bars, the
+  selected item, and links. How see-through the glass is (*Glass opacity*, set for each mode, from *Very
+  clear* to *Nearly solid*, with one step more in dark mode) and the wash's strength (from 0 to 100%, with presets from *Off* to *Vivid*) and
+  color are there too, under the preview, which redraws as any of them changes. The glass is tinted with the wallpaper's accent on
+  *Auto*: the palest shade in light mode, and a mid shade in dark mode, so posts and comments stay
+  dim behind light text. A color chosen for posts and comments tints it instead, keeping the
+  opacity chosen for it. The floating button takes the bottom bar's color, and its icons, the
+  extra actions' included, take the color of the bar's own icons. On *Auto* each comes from the wallpaper, through the colors Android
+  works out from it from Android 12 on, and below that it is Sync's own. They are Sync's own
+  color rows, and they travel in a backup. Stock's colors, set in Theme management, are not
+  touched, so switching back to Stock gives Sync's own theme exactly as it was.
+- <a name="expressive-look"></a>**Expressive look** — Adds a choice under
+  *Settings > Style*: *Expressive*, which is Sync's own look given Material 3 Expressive's
+  shapes, sizes, colors, and motion. Nothing is see-through and nothing of Sync's is replaced.
+  The style's page, reached from *Customize* on the Style page, turns each part on or off:
+  - **Colors** are Stock's, with Material's tonal surfaces on *Auto*: the screen, the posts and
+    comments, the chips, the bars, and the selected item each take their Material role from the
+    wallpaper's colors (Android 12 and later). Any color picked in Theme management still wins.
+    *Material colors*, on unless turned off, is this; turned off, the colors left on *Auto* are
+    Sync's own while the rest of the style stays.
+  - **The bottom bar** is 64dp tall rather than 80dp, with each item's pill and label centered in
+    it, and the chosen item's label in the secondary color. *Labels beside icons on wide screens*
+    puts each label beside its icon in a wider pill on a screen 600dp wide
+    or more. The floating bar is a floating toolbar, 64dp tall and round at both ends, in the
+    surface's color or, with *Floating bar colors* set to *Vibrant*, the accent's.
+  - **The floating button** takes the primary, secondary, or tertiary container color with its
+    own icon color, at 56dp or, where *Medium* is chosen, 80dp. The floating bar still sizes a
+    button beside it to itself. **More actions** on the button are Material's floating button
+    menu: the button shows a plus, whatever its own action is, and the menu is closed until the
+    button is tapped, when the actions rise above it as labeled pills one after another and the
+    plus turns into a close icon. What the button itself did is the item nearest it. Choosing an
+    item closes the menu, and so does a tap anywhere else. *Menu opens on tap* turned off keeps
+    the pills always shown, as the actions always were, and the button keeps its own action's
+    icon.
+  - **Buttons change shape when pressed**: the header's buttons and those under a post squeeze
+    from round toward a rounded square under the finger, and spring back, on Material's springs.
+  - **Votes** are a connected button group: the up and down arrows joined, 2dp apart, with their
+    inner corners tightening as one is pressed and rounding fully once its vote is cast.
+  - **Sheets and menus** are rounded 28dp at the top on Material's low container color, with its
+    32 by 4dp handle, and their rows are one segmented group, the chosen row a pill. A list to
+    choose one thing from, such as Change view, is grouped the same way, and a sheet's buttons
+    are pills. The search panel's results are grouped under their headings, without the lines
+    Sync draws between them. A dragged action on *More actions* stands on a raised container.
+    **Dialogs** are rounded 28dp on the high container color, and the account switcher's rows
+    are two groups, the accounts and then Profile with Settings.
+  - **Editing actions**: the three dots on *More actions*, on the feed and in a thread, open a
+    sheet of every action with its icon and a switch, rather than Sync's menu of checkboxes. The
+    shown actions have a handle to drag them into order, and *Reset order* is at the foot. What
+    each switch does is still Sync's, and the sheet's grid follows at once.
+  - **Menus as dropdowns**: a menu opened from a button in the toolbar, such as the sort or
+    *More actions*, drops down from that button as Material's menu, with the chosen sort a pill,
+    rather than as a sheet from the top of the screen. A post's menu, opened from its chevron,
+    drops down from the chevron the same way, its sections split by dividers. A menu grows open
+    from its button and fades as it closes, and Back closes it. Every choice is still Sync's own:
+    Top's arrow opens its spans as a menu of their own.
+  - **Views**: each of Sync's six views has its own switch, and restyles that view where it
+    stands, so none, some, or all of them can be changed. **List** and **Compact** draw each post
+    as a rounded row on the container color, List's thumbnail running the row's full height. **Smaller cards** are rounded and flat, the
+    thumbnail rounded inside. **Cards** and **Small cards** are rounded 24dp and 20dp, the picture
+    inset and rounded inside, and under each post the arrows as a connected group with the score
+    between them, the comment count as a pill that opens the thread, then save and the menu as a
+    split button, the menu's dots a chevron that turns over while the menu is open. **Slides**
+    draw the votes and the comment count as pills, and save and the menu as the same split
+    button, and swipe mode's buttons as a floating toolbar. *The post in a thread* gives the post
+    at the top of a thread those controls too. A cast vote's arrow takes the color made for the
+    fill behind it.
+  - **Comments**: each thread is a group of rows, as the settings are, each comment a segment 2dp
+    from the next and the thread's ends rounded. A comment's highlight keeps to its segment, and
+    its actions are a floating toolbar, a pill under it. **Inbox** draws each message as a rounded
+    card, and a profile's comments are drawn as that view's posts are.
+  - **Writing a post**: the title and text, the subreddit, and the switches are three groups, as
+    the settings are, without the lines between them, and the formatting buttons are a floating
+    toolbar inside the first. A reply's formatting buttons are the same toolbar, and a new
+    message's recipient and subject are a group of two.
+  - **Settings** draw each category as a group of rows, as in Android 16's own settings, and the
+    callouts at the top as wide as the groups.
+  - **Status bar and navigation bar**: the strip under the status bar, once a page scrolls under
+    it, takes Material's scrolled color rather than Sync's gray, and the navigation bar takes the
+    page's color wherever no bottom bar sits above it, so the
+    settings, the inbox, and a thread no longer end in a band of another color, and a post opened
+    beside the feed is rounded at the corners facing it. Under a bottom bar it takes the bar's own
+    color, so it follows a switch between light and dark at once, and in an album it takes the
+    picture's color, as a single picture's viewer does. In tablet mode both panes run to the
+    foot of the screen with the side bar docked as well as floating.
+  - **Loading** shows Material's loading indicator, a shape that morphs through seven shapes as
+    it turns, in pull to refresh's circle and in the viewer and the album. *Wavy progress*
+    draws a download's progress in the viewer as a wave around the ring.
+  - **Emphasized type** draws settings and sheet headings, and a feed's large title, a weight
+    heavier.
+  - **The pane handle**, in tablet mode, is Material's: a bar 4 by 48dp that grows to 12 by 52dp
+    as it is held, with a 24dp gap between the panes.
+  - *Sort as a split button* parts the sort chip's arrow from its words,
+    *Viewer controls* draws a video's position as Material's slider, just above the buttons and
+    lined up with them, the viewer's buttons as icon buttons that change shape when pressed and
+    floating over the picture with no panel, and its details as a rounded panel that fades in as
+    they are pulled up, with the buttons set in from its edges,
+    and *Shaped icons* draws subreddit icons, in the header and on a subreddit's About sheet, as
+    Material's 9-sided cookie (Android 13 and later).
+
+  **Use the style's choices**, on unless turned off, has the style draw Sync in Google Sans and
+  the floating bar round at both ends whatever the Fonts page and the bar's *Shape* say. While it
+  holds, those rows are faded and say the style sets them; nothing is written over them, so
+  turning it off, or choosing another style, brings back what they were set to. The style's
+  choices travel in a backup. Expressive and Glass can each be applied without the other: the
+  Style page lists whichever styles are in the build.
 
 #### Text
 

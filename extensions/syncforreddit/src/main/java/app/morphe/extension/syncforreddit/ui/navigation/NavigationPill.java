@@ -75,6 +75,12 @@ public final class NavigationPill {
     static final String FROST = "sync_up_pill_frost";
     /** How opaque the pill is while in use, as a percentage. Faded is a share of this. */
     static final String OPACITY = "sync_up_pill_opacity";
+    /**
+     * Whose colors the pill wears: {@code auto} follows the style (the floating button's in
+     * Expressive, a pane in Glass, Sync's callout in Stock), {@code button} the floating
+     * button's in every style, and {@code theme} Sync's own whatever the style.
+     */
+    static final String COLORS = "sync_up_pill_colors";
     /** Where it was left, in thousandths of the room: Sync's restore drops a float. */
     static final String ACROSS = "sync_up_pill_across";
     static final String DOWN = "sync_up_pill_down";
@@ -1425,13 +1431,31 @@ public final class NavigationPill {
      * which follow its theme and Monet; plain ones otherwise.
      */
     static int color(boolean background) {
+        String whose = app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(COLORS, "auto");
+        // Drawn as the floating button is, so on opening a post the button reads as having
+        // turned into the pill's buttons.
+        if ("button".equals(whose)) {
+            int button = buttonColor(background);
+            if (button != 0) return button;
+        }
+        if ("auto".equals(whose)) {
+            // Expressive draws it as its floating button, as Material's toolbars do, unless a
+            // pill color has been picked in Theme management.
+            int expressive = background
+                    ? app.morphe.extension.syncforreddit.ui.expressive.Bars.fabFill()
+                    : app.morphe.extension.syncforreddit.ui.expressive.Bars.fabInk();
+            if (expressive != 0) {
+                int picked = app.morphe.extension.syncforreddit.ui.theme.ThemeColours.pillPicked(background);
+                return picked != 0 ? picked : expressive;
+            }
+        }
         int chosen = app.morphe.extension.syncforreddit.ui.theme.ThemeColours.pill(background);
         if (chosen != 0) {
             return chosen;
         }
         // In the Glass style the pill is a pane of glass like the panes around it, with its
         // icons in the text color, unless a pill color has been chosen.
-        if (glass()) {
+        if ("auto".equals(whose) && glass()) {
             try {
                 boolean dark = t7.s.e();
                 return background
@@ -1445,6 +1469,26 @@ public final class NavigationPill {
             return background ? gb.i.m() : gb.i.z();
         } catch (Throwable ex) {
             return background ? 0xFF2B2B2B : Color.WHITE;
+        }
+    }
+
+    /**
+     * The floating button's fill or icon color as it is drawn: Expressive's own, the bar's where
+     * Glass or the floating bar repaints the button in it, or Sync's.
+     */
+    static int buttonColor(boolean background) {
+        int expressive = background
+                ? app.morphe.extension.syncforreddit.ui.expressive.Bars.fabFill()
+                : app.morphe.extension.syncforreddit.ui.expressive.Bars.fabInk();
+        if (expressive != 0) return expressive;
+        try {
+            // Glass, and the floating bar, repaint the button in the bar's colors.
+            if (glass() || app.morphe.extension.syncforreddit.ui.nav.FloatingBar.floating()) {
+                return background ? gb.i.F() : gb.i.D();
+            }
+            return background ? gb.i.b() : gb.i.v();
+        } catch (Throwable ex) {
+            return 0;
         }
     }
 

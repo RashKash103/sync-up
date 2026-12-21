@@ -1,0 +1,228 @@
+package app.morphe.extension.syncforreddit.ui.expressive;
+
+import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import app.morphe.extension.syncforreddit.ui.theme.Tones;
+
+/**
+ * What the Expressive style dresses on each frame, surface by surface. Each part is gated on the
+ * style and on its own switch, and gives back what it changed when either is off.
+ */
+final class Parts {
+    private Parts() {}
+
+    /** Settings: the list of rows, and what tells a row from a heading or the page's title. */
+    private static final String SETTINGS = "recycler_view";
+    private static final String HEADING = "title_textview";
+    private static final String ROW_TITLE = "title";
+    private static final String PAGE_TITLE = "title_wrapper";
+    /**
+     * Rows of Sync's own with layouts of their own and no title view: the two push notification
+     * rows on Messaging, which were left bare among grouped rows.
+     */
+    private static final String[] OWN_ROWS = {"preference_push_check",
+            "preference_push_access_upper_wrapper"};
+
+    /** The side margins each settings row had before it was made a segment. */
+    private static final Map<View, int[]> margins = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    /** Which corners each segment was given, so a row moved within its group is made again. */
+    private static final Map<View, Integer> shapes = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /** @return Whether nothing of the style's is on any view, so Stock can skip the frame. */
+    static boolean nothingWorn() {
+        return margins.isEmpty() && callouts.isEmpty() && Press.nothingWorn() && Votes.nothingWorn()
+                && Spinners.nothingWorn() && Bars.nothingWorn() && Viewer.nothingWorn()
+                && Avatars.nothingWorn() && Type.nothingWorn() && SplitSort.nothingWorn()
+                && AppBars.nothingWorn() && Cards.nothingWorn() && Rows.nothingWorn()
+                && Threads.nothingWorn() && Composer.nothingWorn();
+    }
+
+    static void dress(Activity activity, View root, boolean on, boolean dark, float density,
+            boolean fresh) {
+        if (fresh) shapes.clear();
+        for (View list : ExpressiveLook.all(root, SETTINGS)) {
+            if (list instanceof ViewGroup) {
+                settings((ViewGroup) list, on && ExpressiveConfig.settings, dark, density);
+            }
+        }
+        Press.dress(root, on && ExpressiveConfig.press, dark, density);
+        Votes.dress(root, on && ExpressiveConfig.votes, dark, density);
+        Spinners.dress(root, on && ExpressiveConfig.loading, dark, density);
+        Bars.dress(activity, root, on, dark, density);
+        Viewer.dress(activity, root, on, dark, density);
+        Avatars.dress(root, on && ExpressiveConfig.shapes, density);
+        Type.dress(root, on && ExpressiveConfig.type);
+        SplitSort.dress(root, on && ExpressiveConfig.splitSort, dark, density);
+        AppBars.dress(activity, root, on, dark);
+        Cards.dress(root, on, dark, density);
+        Rows.dress(root, on, dark, density);
+        Cards.slides(root, on, dark, density);
+        Cards.threadHeader(root, on, dark, density);
+        Cards.profileComments(root, on, dark, density);
+        Cards.swipeBar(activity, root, on && ExpressiveConfig.viewSlides, dark, density);
+        Threads.dress(root, on, dark, density);
+        Composer.dress(root, on && ExpressiveConfig.writing, dark, density);
+    }
+
+    /**
+     * A settings page as Android 16's own: each category a group of segments, 2dp apart, the
+     * group's ends rounded large and its inner corners small.
+     */
+    private static void settings(ViewGroup list, boolean on, boolean dark, float density) {
+        group(list, child -> child.findViewById(ExpressiveLook.id(HEADING)) == null
+                && child.findViewById(ExpressiveLook.id(PAGE_TITLE)) == null
+                && child.getHeight() > 32 * density
+                && (child.findViewById(ExpressiveLook.id(ROW_TITLE)) != null
+                    || child.findViewById(android.R.id.title) != null
+                    || ownRow(child)), on, dark, density);
+        callouts(list, on);
+    }
+
+    private static final String CALLOUT = "tooltip_card";
+    /** The width each layer of a callout had before it was made as wide as the groups. */
+    private static final Map<View, Integer> callouts = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * Sync's callouts at the top of the settings, and ours drawn the same way: each layer from
+     * the list's row down to the card is laid out only as wide as the card wants, which left
+     * the card ending well short of the groups beneath. Each is made as wide as the list.
+     */
+    private static void callouts(ViewGroup list, boolean on) {
+        for (int at = 0; at < list.getChildCount(); at++) {
+            View top = list.getChildAt(at);
+            View card = top.findViewById(ExpressiveLook.id(CALLOUT));
+            if (card == null) continue;
+            for (View layer = card; layer != null; ) {
+                ViewGroup.LayoutParams params = layer.getLayoutParams();
+                if (params != null) {
+                    if (on) {
+                        if (!callouts.containsKey(layer)) callouts.put(layer, params.width);
+                        if (params.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                            params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                            layer.setLayoutParams(params);
+                        }
+                    } else {
+                        Integer had = callouts.remove(layer);
+                        if (had != null && params.width != had) {
+                            params.width = had;
+                            layer.setLayoutParams(params);
+                        }
+                    }
+                }
+                if (layer == top || !(layer.getParent() instanceof View)) break;
+                layer = (View) layer.getParent();
+            }
+        }
+    }
+
+    /** Which of a list's children are rows to be grouped, and which stand between groups. */
+    interface IsRow {
+        boolean is(View child);
+    }
+
+    /**
+     * A list's rows as groups of segments, 2dp apart, each run of rows between two things that
+     * are not rows one group, its ends rounded large and its inner corners small.
+     */
+    static void group(ViewGroup list, IsRow isRow, boolean on, boolean dark, float density) {
+        int count = list.getChildCount();
+        boolean[] row = new boolean[count];
+        for (int at = 0; at < count; at++) {
+            row[at] = isRow.is(list.getChildAt(at));
+        }
+        for (int at = 0; at < count; at++) {
+            View child = list.getChildAt(at);
+            if (!on || !row[at]) {
+                unsegment(child);
+                continue;
+            }
+            boolean first = at == 0 || !row[at - 1];
+            boolean last = at == count - 1 || !row[at + 1];
+            int shape = (first ? 1 : 0) | (last ? 2 : 0);
+            Integer had = shapes.get(child);
+            if (had == null || had != shape) {
+                shapes.put(child, shape);
+                ExpressiveLook.giveBack(child);
+            }
+            ViewGroup.LayoutParams params = child.getLayoutParams();
+            if (params instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams around = (ViewGroup.MarginLayoutParams) params;
+                int side = Math.round(16 * density);
+                if (around.leftMargin != side || around.rightMargin != side) {
+                    if (!margins.containsKey(child)) {
+                        margins.put(child, new int[] {around.leftMargin, around.rightMargin});
+                    }
+                    around.leftMargin = side;
+                    around.rightMargin = side;
+                    child.setLayoutParams(around);
+                }
+            }
+            float outer = 20 * density;
+            float inner = 4 * density;
+            float top = first ? outer : inner;
+            float foot = last ? outer : inner;
+            ExpressiveLook.wear(child, () -> segment(Colors.segment(dark), top, foot,
+                    Math.round(density), dark));
+        }
+    }
+
+    private static boolean ownRow(View child) {
+        for (String name : OWN_ROWS) {
+            if (child.findViewById(ExpressiveLook.id(name)) != null) return true;
+        }
+        return false;
+    }
+
+    private static void unsegment(View child) {
+        ExpressiveLook.giveBack(child);
+        int[] had = margins.remove(child);
+        if (had == null) return;
+        ViewGroup.LayoutParams params = child.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams around = (ViewGroup.MarginLayoutParams) params;
+            around.leftMargin = had[0];
+            around.rightMargin = had[1];
+            child.setLayoutParams(around);
+        }
+    }
+
+    /**
+     * One segment of a group: a fill rounded at its top and foot, inset by half the gap above and
+     * below so neighbors stand 2dp apart, and pressed with Material's state layer.
+     */
+    static Drawable segment(int fill, float top, float foot, int halfGap, boolean dark) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadii(new float[] {top, top, top, top, foot, foot, foot, foot});
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadii(new float[] {top, top, top, top, foot, foot, foot, foot});
+        RippleDrawable pressed = new RippleDrawable(
+                ColorStateList.valueOf(Colors.stateLayer(dark)), shape, mask);
+        return new Gap(pressed, 0, halfGap, 0, halfGap);
+    }
+
+    /** @return A color as an opaque one, used where Tones has nothing below Android 12. */
+    static int or(int color, int fallback) {
+        return color != 0 ? color : fallback;
+    }
+
+    static int dp(float dp, float density) {
+        return Math.round(dp * density);
+    }
+
+    /** @return Whether the palette is light or dark, to choose ink that reads on a fill. */
+    static boolean isLight(int color) {
+        return Tones.luminance(color) > 0.5;
+    }
+}

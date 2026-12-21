@@ -66,6 +66,12 @@ public final class FontPicker {
             if (row == null) return;
             row.D0(nameOf(Fonts.appFont()));
             row.A0(tapped -> {
+                // A style holding the font draws the row faded and turned off, but this answer
+                // is asked all the same, so it asks the lock itself.
+                if (app.morphe.extension.syncforreddit.settings.StyleLocks.locked(Fonts.KEY)
+                        != null) {
+                    return true;
+                }
                 Activity activity = activityOf(tapped.k());
                 if (activity != null) choose(activity, tapped);
                 return true;

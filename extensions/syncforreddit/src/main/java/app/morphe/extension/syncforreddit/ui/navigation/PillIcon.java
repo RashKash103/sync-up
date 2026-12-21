@@ -43,6 +43,11 @@ final class PillIcon extends Drawable {
         paint.setStrokeJoin(Paint.Join.ROUND);
     }
 
+    /** @return The color it draws in. */
+    int color() {
+        return paint.getColor();
+    }
+
     @Override
     public void draw(@NonNull Canvas canvas) {
         Rect bounds = getBounds();

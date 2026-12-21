@@ -29,6 +29,11 @@ public final class GlassVotes {
     /** What each vote button was last colored for, as Sync last colored it. */
     private static final Map<View, Boolean> voted = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
+    /** @return Whether a vote arrow was last colored for a vote. */
+    public static boolean isVoted(View button) {
+        return Boolean.TRUE.equals(voted.get(button)) || button.isActivated();
+    }
+
     /** Called as Sync colors a vote arrow for a vote, or for none. */
     public static void colored(View button, boolean on) {
         if (button != null) voted.put(button, on);

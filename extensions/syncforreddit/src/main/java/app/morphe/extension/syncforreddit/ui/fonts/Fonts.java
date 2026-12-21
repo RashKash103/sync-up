@@ -103,13 +103,27 @@ public final class Fonts {
         // so Sync's own is answered and nothing is kept.
         if (!SyncUpSettings.ready()) return SYNC;
         String read = SyncUpSettings.word(KEY, SYNC);
+        held = app.morphe.extension.syncforreddit.settings.StyleLocks.locked(KEY) != null;
         appFont = read == null || read.isEmpty() ? SYNC : read;
         return appFont;
+    }
+
+    /** Whether a style holds the app font, as last read with it. */
+    private static volatile boolean held;
+
+    /**
+     * @return The family a style holds the app font at, which every part is drawn in while it
+     *         holds it, or -1 where no style does.
+     */
+    private static int heldFamily() {
+        String app = appFont();
+        return held ? indexOf(app) : -1;
     }
 
     /** Forgets the app font, after it has been changed. */
     static void forget() {
         appFont = null;
+        held = false;
     }
 
     /** @return Whether the font was one Sync or this bundle handed out, not the system's. */
@@ -128,6 +142,22 @@ public final class Fonts {
     public static Typeface typeface(int asked) {
         int number = current(asked);
         try {
+            // While a style holds the app font, a family picked for one part is drawn in the
+            // style's family instead, at that part's weight: the style is the whole look, and a
+            // part's size, which is chosen with its family, still applies.
+            int style = heldFamily();
+            if (style >= 0) {
+                if (number >= 100 && number <= 109) return family(style, (number % 2 == 0) ? 1 : 3);
+                if (number >= FAMILY && number < FAMILY + FAMILIES.length * 10) {
+                    int weight = (number - FAMILY) % 10;
+                    return family(style, weight < WEIGHTS.length ? weight : 1);
+                }
+                if (number != APP_FONT && !(number >= PICKED && number < PICKED + FAMILIES.length)
+                        && weightOf(number) < 0) {
+                    // Sync's Slab, Condensed, and Mono, picked for a part.
+                    return family(style, 1);
+                }
+            }
             // An earlier build's single fonts: a family, regular or semibold.
             if (number >= 100 && number <= 109) {
                 return family(3 + (number - 100) / 2, (number % 2 == 0) ? 1 : 3);

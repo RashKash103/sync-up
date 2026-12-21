@@ -3787,7 +3787,7 @@ travel in a backup, and are kept per account: measured by switching to *Anonymou
 
 ## Styles, fonts, and icon sets
 
-**Every change that draws something is tested in every released style** (Stock and Glass), light
+**Every change that draws something is tested in every released style** (Stock, Glass, and Expressive), light
 and dark, and a new feature works in every style unless it belongs to one style alone; see
 [Every change, in every style](docs/styles.md#every-change-in-every-style).
 **[docs/fonts.md](docs/fonts.md)** and **[docs/icon-sets.md](docs/icon-sets.md)** are the guides to
@@ -4515,7 +4515,7 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   the notes — the scope has to be exactly that for `.releaserc` to match it.
 - **Every patch names a category, and a new one joins an existing group rather than starting
   its own.** `category("...")` in the patch builder is what the manager groups the list by, and
-  a bundle where some patches are grouped and others are loose reads as a mistake. The eight in
+  a bundle where some patches are grouped and others are loose reads as a mistake. The nine in
   use, with what belongs in each:
 
   | Category | What goes in it |
@@ -4525,9 +4525,10 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   | `3. Archives` | Recovers what Reddit or Imgur no longer serves, by asking a third-party archive |
   | `4. Feed` | The list of posts itself — what it shows and where it sits |
   | `5. Interface` | Sync's own controls: the bars, the buttons, the gestures |
-  | `6. Text` | The words of a post or comment, and what is done to them |
-  | `7. Privacy` | Keeps something from being seen or handed out |
-  | `8. Advanced` | Changes the build rather than the app: cloning, debugging |
+  | `6. Styles` | A whole look for Sync, chosen under *Settings > Style*: Glass and Expressive |
+  | `7. Text` | The words of a post or comment, and what is done to them |
+  | `8. Privacy` | Keeps something from being seen or handed out |
+  | `9. Advanced` | Changes the build rather than the app: cloning, debugging |
 
   **The number is load bearing and is shown to the reader.** The manager sorts the groups by
   the category string itself — `byCategory.keys.filterNotNull().sortedBy { it.lowercase() }` in
@@ -4538,9 +4539,9 @@ is in [NOTICE](NOTICE). Two things constrain the code:
 
   A patch takes exactly one, so file it under what it is *for* rather than everything it
   touches — *Unblock Imgur* goes in `Media` though it routes through proxies, because what it
-  does for the reader is make a picture appear. Add a ninth category only where a patch fits
+  does for the reader is make a picture appear. Add a tenth category only where a patch fits
   none of these, never to give one patch a group of its own. The *What the patches do* section
-  of `README.md` carries the same eight headings, so a patch moved between groups moves in both
+  of `README.md` carries the same nine headings, so a patch moved between groups moves in both
   places.
 
 - **Patch descriptions are one or two sentences of what the patch does.** They are read in the
@@ -5250,7 +5251,9 @@ it is left out while `fragment_messages_str` is shown. Sync's thin line between 
 bare `View` inside the feed's frame, not the first pane's own child. **Do not cancel the frame while a handle is
 held**: the layout listener returns false when it changes a margin, which is right once and left
 every move of a drag a frame behind, which read as the drag lagging. A drag also never holds the
-edge at a snap point; it follows the finger on a spring and lights where it would land. **Start
+edge at a snap point; it follows the finger on a spring and lights where it would land. **While the side bar's handle is held, the feed slides rather than being laid out again**
+(`railDragFrom`): a new width reflows every post on the screen, and a drag laid out at each step
+ran at a few frames a second; the feed takes its width when the handle is let go. **Start
 an animation once per change of state, never once per move.** A real finger sends moves faster
 than a `ViewPropertyAnimator` starts, so `animate()` called on every move restarted the fade
 before its first frame and the highlight only appeared once the finger stopped. A script of
@@ -5302,7 +5305,9 @@ the app-wide settings file.
 **Two things in tablet mode look wrong while a sheet is up, and both are Sync's.** A light band
 runs along the bottom of the whole screen, and a sliver shows to the right of a sheet in the
 second pane. A control build carrying only `Spoof client` and `Enable Android debugging` draws
-both identically.
+both identically. The band is the sheet's window keeping an opaque navigation bar, which Sync
+gives it in tablet mode; the Expressive style clears it and lays the window out under the bar
+(`ExpressiveSheets.underTheHandle`), and Material then pads the sheet's foot itself.
 
 ### A feed's own view, and what Sync's sheet did with it
 

@@ -113,7 +113,7 @@ address of anything the reader runs or typed in themselves.
 
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
-- [ ] **It is tested in every released style** (Stock and Glass), light and dark, if it draws
+- [ ] **It is tested in every released style** (Stock, Glass, and Expressive), light and dark, if it draws
   anything. A new thing drawn works in every style, dressed by each style that dresses what is
   around it, unless it is a feature of one style alone. See
   [Every change, in every style](styles.md#every-change-in-every-style).

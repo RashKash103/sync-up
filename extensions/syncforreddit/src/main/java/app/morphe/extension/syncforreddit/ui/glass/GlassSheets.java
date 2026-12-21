@@ -55,6 +55,7 @@ public final class GlassSheets {
                 }
                 try {
                     rowsOf(sheet, density, 6);
+                    app.morphe.extension.syncforreddit.ui.sheet.ActionNames.oneLine(sheet);
                     fitWords(sheet, 8);
                     // The sheet slides as it is dragged or scrolled open, which moves where the
                     // screen cuts it off.

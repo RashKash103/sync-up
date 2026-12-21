@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
-import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.glass.callBeforeEachReturn
-import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.glass.fabIsColoredFingerprint
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.callBeforeEachReturn
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.fabIsColoredFingerprint
 import app.morphe.patches.util.requireExtensionMethods
 import org.w3c.dom.Element
 

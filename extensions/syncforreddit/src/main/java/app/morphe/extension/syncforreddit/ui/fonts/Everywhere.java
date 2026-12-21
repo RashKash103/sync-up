@@ -86,6 +86,11 @@ public final class Everywhere {
         listeningTo = store;
         Fonts.forget();
         SyncUpSettings.whenChanged(Fonts.KEY, Everywhere::changed);
+        // A style may hold the font while it is chosen, so the font can change with the style
+        // or with the style's own switch for its choices, with nothing written to the font's key.
+        SyncUpSettings.whenChanged(
+                app.morphe.extension.syncforreddit.settings.StyleLocks.STYLE, Everywhere::maybe);
+        SyncUpSettings.whenChanged("sync_up_expressive_locks", Everywhere::maybe);
         if (switched) Logger.printDebug(() -> "fonts: following another account's settings");
     }
 
@@ -232,6 +237,13 @@ public final class Everywhere {
         int index = italic ? Fonts.ITALIC
                 : weight <= 350 ? 0 : weight <= 450 ? 1 : weight <= 550 ? 2 : weight <= 650 ? 3 : 4;
         return Fonts.family(family, index);
+    }
+
+    /** Makes every screen again only where the font read now is not the one in use. */
+    private static void maybe() {
+        String was = Fonts.appFont();
+        Fonts.forget();
+        if (!was.equals(Fonts.appFont())) changed();
     }
 
     /** Every screen is made again in the new font: what Sync has already drawn keeps the old. */

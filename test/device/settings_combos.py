@@ -35,7 +35,7 @@ ADB = os.path.expanduser("~/Android/Sdk/platform-tools/adb")
 B, STR, INT = "boolean", "string", "int"
 
 DOMAIN = {
-    "sync_up_style": (STR, ["stock", "glass"]),
+    "sync_up_style": (STR, ["stock", "glass", "expressive"]),
     **{f"sync_up_look_{k}": (B, [True, False]) for k in [
         "feed", "comments", "header", "settings", "media", "sheets", "dialogs", "writing",
         "edge", "frosted", "motion", "arrive", "press", "morphs", "waves", "tilt"]},
@@ -49,6 +49,19 @@ DOMAIN = {
     "sync_up_look_speed": (STR, ["slow", "normal", "fast"]),
     "sync_up_look_depth": (STR, ["subtle", "normal", "deep"]),
     "sync_up_look_wash_amount": (INT, [0, 15, 30, 55, 85, 100]),
+    **{f"sync_up_expressive_{k}": (B, [True, False]) for k in [
+        "locks", "colors", "app_bars", "bar", "fab", "fab_menu", "fab_menu_on_tap", "press", "votes", "sheets",
+        "toolbar_menus", "actions_editor", "dialogs", "settings", "view_list", "view_compact",
+        "view_smaller_cards", "view_small_cards", "view_cards", "view_slides", "thread_post", "comments", "inbox", "writing",
+        "loading", "type", "panes", "wide_items", "split_sort", "wavy", "viewer", "shapes"]},
+    "sync_up_expressive_toolbar": (STR, ["standard", "vibrant"]),
+    "sync_up_expressive_fab_color": (STR, ["primary", "secondary", "tertiary"]),
+    "sync_up_expressive_fab_size": (STR, ["standard", "medium"]),
+    "sync_up_pill_colors": (STR, ["auto", "button", "theme"]),
+    "sync_up_comment_bar_shape": (STR, ["pieces", "pill"]),
+    "sync_up_comment_bar_direction": (STR, ["horizontal", "vertical"]),
+    "sync_up_comment_bar_size": (STR, ["smaller", "regular", "larger"]),
+    "sync_up_comment_bar_colors": (STR, ["auto", "button", "theme"]),
     "sync_up_bar_floating": (B, [True, False]),
     "sync_up_bar_glass": (STR, ["off", "clear", "frosted"]),
     "sync_up_bar_shape": (STR, ["pill", "rounded"]),
@@ -187,7 +200,8 @@ def main():
         count = int(sys.argv[5]) if len(sys.argv) > 5 else 0
         for key, (_, values) in DOMAIN.items():
             for value in values:
-                runs.append(({"sync_up_style": "glass", key: value}, False))
+                style = "expressive" if key.startswith("sync_up_expressive_") else "glass"
+                runs.append(({"sync_up_style": style, key: value}, False))
         runs = runs[start:]
         runs = runs[:count] if count else runs
     else:
