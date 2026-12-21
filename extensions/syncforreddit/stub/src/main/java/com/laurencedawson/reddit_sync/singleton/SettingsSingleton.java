@@ -32,6 +32,8 @@ public class SettingsSingleton {
     public static class Settings {
         /** {@code Show FAB}. */
         public boolean mainFab;
+        /** {@code Navigation bar position} under Comments: 0 left, 1 center, 2 right. */
+        public int commentNavigationPosition;
 
         /** {@code Autohide FAB}, which is the one that hides it as a feed scrolls. */
         public boolean mainFabAutohide;
