@@ -93,6 +93,12 @@ final class ToolbarMenu {
         // show through as it left.
         dialog.getWindow().setWindowAnimations(0);
         lightBars(dialog.getWindow(), !ExpressiveLook.dark());
+        // Nothing drawn behind the navigation bar either: the menu's window is clear, and an
+        // opaque bar left a band across the foot of a page that runs under the gesture handle.
+        dialog.getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            dialog.getWindow().setNavigationBarContrastEnforced(false);
+        }
         hide(view.getRootView());
         later(view, dialog, touch, from, 0);
         return true;

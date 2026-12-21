@@ -56,6 +56,7 @@ public final class ExpressiveConfig {
     static boolean threadPost;
     /** A thread's comments as a segmented group, and a comment's actions as a toolbar. */
     static boolean comments;
+    static boolean steppedReplies;
     /** Each message in the inbox as a rounded card. */
     static boolean inbox;
     /** The composer's fields and switches as groups, its formatting buttons a toolbar. */
@@ -63,6 +64,11 @@ public final class ExpressiveConfig {
     static boolean toolbarMenus;
     static boolean press;
     static boolean votes;
+
+    /** @return Whether the post's vote buttons are drawn as Expressive's connected halves. */
+    public static boolean votesOn() {
+        return styled() && votes;
+    }
     static boolean sheets;
     /** More actions' three-dot menu as a sheet of switches with the actions to drag in order. */
     static boolean actionsEditor;
@@ -83,6 +89,22 @@ public final class ExpressiveConfig {
     static boolean vibrant;
     /** The floating button's color: primary, secondary, or tertiary. */
     static String fabColor;
+    /**
+     * How alike a post's controls are from one view to the next: Sync draws a slide's votes and
+     * comment count with other icons, colors, and type than a card's. {@code all} matches all
+     * three, {@code icons} the icons alone, and {@code off} leaves each view as Sync draws it.
+     */
+    static String matching;
+
+    /** @return Whether every view wears the same vote and comment icons. */
+    static boolean matchIcons() {
+        return !"off".equals(matching);
+    }
+
+    /** @return Whether every view's controls share their colors and type as well. */
+    static boolean matchLook() {
+        return "all".equals(matching);
+    }
     /** The floating button's size: 56dp, or 80dp where medium. */
     static boolean fabMedium;
 
@@ -116,6 +138,7 @@ public final class ExpressiveConfig {
         viewSlides = flag("view_slides", true);
         threadPost = flag("thread_post", true);
         comments = flag("comments", true);
+        steppedReplies = flag("stepped_replies", true);
         inbox = flag("inbox", true);
         writing = flag("writing", true);
         toolbarMenus = flag("toolbar_menus", true);
@@ -135,6 +158,7 @@ public final class ExpressiveConfig {
         shapes = flag("shapes", true);
         vibrant = "vibrant".equals(SyncUpSettings.word(PREFIX + "_toolbar", "standard"));
         fabColor = SyncUpSettings.word(PREFIX + "_fab_color", "primary");
+        matching = SyncUpSettings.word(PREFIX + "_matching", "all");
         fabMedium = "medium".equals(SyncUpSettings.word(PREFIX + "_fab_size", "standard"));
         generation++;
         listen();

@@ -150,6 +150,15 @@ public final class Styles {
         return clearsComments() ? sync & 0x00FFFFFF : sync;
     }
 
+    /** Called once Sync has padded a comment's row for its depth and its Padding style. */
+    public static void commentPadded(View row) {
+        try {
+            app.morphe.extension.syncforreddit.ui.expressive.Threads.padded(row);
+        } catch (Throwable ex) {
+            // Expressive is not in the build.
+        }
+    }
+
     /** Called as Sync starts drawing a comment's indent, with the comment's row. */
     public static void commentDrawing(android.graphics.Canvas canvas, View row) {
         try {

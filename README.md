@@ -472,6 +472,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   post: opened from the feed, the same picture was drawn on black. Where Sync has no color, the
   picture on the screen is sampled instead, so both ways agree. With the setting off, the viewer
   stays black either way.
+- <a name="load-full-size-imgbb-pictures"></a>**Load full-size ImgBB pictures** — ImgBB answers a
+  picture's own address with a 176 pixel thumbnail unless the request says it came from ImgBB's
+  site, so a post linking straight to a picture there opened blurry in the viewer, while Reddit's
+  preview of it in the feed was sharp. Requests to ImgBB's pictures now say they came from its
+  site, and the full picture loads. A picture already opened is kept by the app as it was loaded,
+  so one seen blurry before stays blurry until the app's image cache is cleared.
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
   request is made to Imgur anyway, so a failure here leaves the app no worse off than without
@@ -1459,8 +1465,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     icon.
   - **Buttons change shape when pressed**: the header's buttons and those under a post squeeze
     from round toward a rounded square under the finger, and spring back, on Material's springs.
-  - **Votes** are a connected button group: the up and down arrows joined, 2dp apart, with their
-    inner corners tightening as one is pressed and rounding fully once its vote is cast.
+  - **Votes** are a connected button group in every view: the up and down arrows joined, 2dp
+    apart, with their inner corners tightening as one is pressed and rounding fully once its vote
+    is cast, filled the moment it is tapped. Sync's own vote flash is not drawn over them.
   - **Sheets and menus** are rounded 28dp at the top on Material's low container color, with its
     32 by 4dp handle, and their rows are one segmented group, the chosen row a pill. A list to
     choose one thing from, such as Change view, is grouped the same way, and a sheet's buttons
@@ -1481,24 +1488,29 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - **Views**: each of Sync's six views has its own switch, and restyles that view where it
     stands, so none, some, or all of them can be changed. **List** and **Compact** draw each post
     as a rounded row on the container color, List's thumbnail running the row's full height. **Smaller cards** are rounded and flat, the
-    thumbnail rounded inside. **Cards** and **Small cards** are rounded 24dp and 20dp, the picture
+    thumbnail rounded inside. In all three, the buttons that open under a post are a connected
+    group, lined up with the row. **Cards** and **Small cards** are rounded 24dp and 20dp, the picture
     inset and rounded inside, and under each post the arrows as a connected group with the score
     between them, the comment count as a pill that opens the thread, then save and the menu as a
     split button, the menu's dots a chevron that turns over while the menu is open. **Slides**
-    draw the votes and the comment count as pills, and save and the menu as the same split
+    draw the votes as the same group of up, score, and down, the comment count as a pill, and save and the menu as the same split
     button, and swipe mode's buttons as a floating toolbar. *The post in a thread* gives the post
     at the top of a thread those controls too. A cast vote's arrow takes the color made for the
     fill behind it.
   - **Comments**: each thread is a group of rows, as the settings are, each comment a segment 2dp
     from the next and the thread's ends rounded. A comment's highlight keeps to its segment, and
-    its actions are a floating toolbar, a pill under it. **Inbox** draws each message as a rounded
+    its actions are a connected button group under it, a cast vote's segment filled. With
+    **Stepped replies**, on unless turned off, a reply's row starts further in than the comment it
+    answers, in place of Sync's lines down the side. A comment's
+    words have 16dp of room inside it whichever of Sync's *Padding style* is chosen. **Inbox** draws each message as a rounded
     card, and a profile's comments are drawn as that view's posts are.
   - **Writing a post**: the title and text, the subreddit, and the switches are three groups, as
     the settings are, without the lines between them, and the formatting buttons are a floating
     toolbar inside the first. A reply's formatting buttons are the same toolbar, and a new
     message's recipient and subject are a group of two.
-  - **Settings** draw each category as a group of rows, as in Android 16's own settings, and the
-    callouts at the top as wide as the groups.
+  - **Settings** draw each category as a group of rows, as in Android 16's own settings, each row
+    with room above and below its words at any font size, and the callouts at the top as wide as
+    the groups.
   - **Status bar and navigation bar**: the strip under the status bar, once a page scrolls under
     it, takes Material's scrolled color rather than Sync's gray, and the navigation bar takes the
     page's color wherever no bottom bar sits above it, so the
@@ -1522,8 +1534,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     and *Shaped icons* draws subreddit icons, in the header and on a subreddit's About sheet, as
     Material's 9-sided cookie (Android 13 and later).
 
-  **Use the style's choices**, on unless turned off, has the style draw Sync in Google Sans and
-  the floating bar round at both ends whatever the Fonts page and the bar's *Shape* say. While it
+  **Use the style's choices**, on unless turned off, has the style draw Sync in Google Sans, its
+  icons in Material Symbols (rounded), and the floating bar round at both ends whatever the Fonts
+  page, the Icons page, and the bar's *Shape* say. **Controls alike in every view** has a post's
+  votes and comment count look the same in every view, where Sync draws a slide's with other
+  icons, colors, and type than a card's: *Icons, colors, and type* (the default), *Icons only*,
+  or *Off*, which leaves each view as Sync draws it. While it
   holds, those rows are faded and say the style sets them; nothing is written over them, so
   turning it off, or choosing another style, brings back what they were set to. The style's
   choices travel in a backup. Expressive and Glass can each be applied without the other: the

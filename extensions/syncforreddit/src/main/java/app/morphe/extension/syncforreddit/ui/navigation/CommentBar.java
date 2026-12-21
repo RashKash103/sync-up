@@ -97,6 +97,7 @@ public final class CommentBar {
                     bar.getViewTreeObserver().removeOnPreDrawListener(this);
                     return true;
                 }
+                foot(bar);
                 String now = key();
                 if (!now.equals(dressedFor.get(bar))) {
                     try {
@@ -294,6 +295,7 @@ public final class CommentBar {
         int[] margin;
         int[] padding;
         if (!pill && !vertical) {
+            feet.remove(row);
             margin = margins.get(row);
             padding = paddings.get(row);
         } else {
@@ -307,6 +309,7 @@ public final class CommentBar {
                 // Sync's default is the middle, and the right is where the button is.
             }
             margin = new int[] {position == 0 ? edge : 0, 0, position == 2 ? edge : 0, edge};
+            feet.put(row, edge);
             // The pill's ends are the buttons' own room; only its sides need any.
             int across = pill ? Math.round((PILL_DP - 40) / 2f * scale * density) : 0;
             padding = vertical ? new int[] {across, 0, across, 0}
@@ -320,6 +323,43 @@ public final class CommentBar {
         if (row.getPaddingLeft() != padding[0] || row.getPaddingTop() != padding[1]
                 || row.getPaddingRight() != padding[2] || row.getPaddingBottom() != padding[3]) {
             row.setPadding(padding[0], padding[1], padding[2], padding[3]);
+        }
+    }
+
+    /** Each row standing on its own, and how far it stands from the screen's sides. */
+    private static final Map<View, Integer> feet = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * As far from the foot of the screen as from its side. The bar Sync draws it in fits the
+     * system's windows, so it holds the navigation bar's height as bottom padding, and a page
+     * that stops above the navigation bar leaves a band under the bar as well: measured from
+     * either, the gap under the pill was the side gap and the navigation bar's height more.
+     * The margin is what is left once whatever lies below is counted, never less than 4dp, so
+     * it clears the gesture handle and three-button navigation alike. Asked each frame, since
+     * where the bar sits is only known once it is laid out.
+     */
+    private static void foot(LinearLayout bar) {
+        for (int at = 0; at < bar.getChildCount(); at++) {
+            View row = bar.getChildAt(at);
+            Integer edge = feet.get(row);
+            if (edge == null || !(row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)
+                    || bar.getHeight() == 0) {
+                continue;
+            }
+            int[] on = new int[2];
+            bar.getLocationOnScreen(on);
+            View root = bar.getRootView();
+            int[] rootOn = new int[2];
+            root.getLocationOnScreen(rootOn);
+            int below = Math.max(0, rootOn[1] + root.getHeight() - (on[1] + bar.getHeight()))
+                    + bar.getPaddingBottom();
+            float density = bar.getResources().getDisplayMetrics().density;
+            int wanted = Math.max(Math.round(4 * density), edge - below);
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
+            if (params.bottomMargin != wanted) {
+                params.bottomMargin = wanted;
+                row.setLayoutParams(params);
+            }
         }
     }
 

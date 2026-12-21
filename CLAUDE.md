@@ -2900,6 +2900,14 @@ not assumed:
   interceptor cannot change the proxy of the client it sits on, so the request is carried out on
   a client of our own and the reply handed back to the chain.
 
+**ImgBB serves a thumbnail to anyone who did not come from its site.** `i.ibb.co/<id>/<name>.png`
+answers a 176 by 176 picture (48,675 bytes) with no `Referer`, or with Reddit's, and the full
+picture (602,945 bytes) with `Referer: https://ibb.co/`, at the same address with the same
+`content-type`. The header that varies is the referer; the reply's `vary: Sec-Fetch-Dest` looks
+like the cause and is not, since every `Sec-Fetch-Dest` answered the thumbnail. Reddit's own
+preview of the link is sharp because Reddit fetched it as a browser does, so the feed looked right
+while the viewer did not. `imgbbFullSizePatch` sends the referer.
+
 **Of the icons an alert would want, only some survived.** `outline_report_24`,
 `outline_info_24` and `outline_close_24` are real vectors carrying `android:tint="?attr/..."`;
 `outline_warning_24`, `outline_error_24` and every `chevron`/`arrow_forward`/`navigate_next` of

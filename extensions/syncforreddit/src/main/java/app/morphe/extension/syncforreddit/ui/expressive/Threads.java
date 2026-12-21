@@ -43,6 +43,24 @@ public final class Threads {
         return ExpressiveConfig.styled() && ExpressiveConfig.comments;
     }
 
+    /**
+     * Room inside a comment's card. Sync pads a row by its Padding style alone, 16dp at most and
+     * 8dp or 10dp for the smallest two, and the card is drawn 8dp in from the screen, so the
+     * words had 8dp of room at best and stood against the card's edge at worst. Each side is
+     * made up to the card's inset and 16dp more, Material's own for a card, and never brought
+     * in. Sync pads the row again every time it is bound, so this never adds up.
+     */
+    public static void padded(View row) {
+        if (row == null || !clearsTheFill()) return;
+        float density = row.getResources().getDisplayMetrics().density;
+        int wanted = Math.round((8 + 16) * density);
+        int side = row.getPaddingRight();
+        int more = wanted - side;
+        if (more <= 0) return;
+        row.setPadding(row.getPaddingLeft() + more, row.getPaddingTop(), side + more,
+                row.getPaddingBottom());
+    }
+
     private static final Map<View, Integer> drawnFrom = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     private static final Map<View, Integer> topLevel = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** Each actions row's background and margins before it was made a toolbar. */
@@ -108,12 +126,20 @@ public final class Threads {
             followTheIndent(bar, density);
             // A step above the comment's segment, which in dark mode is the high container.
             int fill = dark ? Colors.containerHighest(true) : Colors.containerHigh(false);
-            if (!(bar.getBackground() instanceof GradientDrawable) || (int) had[2] != fill) {
-                GradientDrawable pill = new GradientDrawable();
-                pill.setColor(fill);
-                pill.setCornerRadius(100 * density);
-                bar.setBackground(pill);
+            if (!(bar.getBackground() instanceof ButtonGroup) || (int) had[2] != fill) {
+                bar.setBackground(new ButtonGroup(bar, fill, Colors.secondaryContainer(dark), density));
                 had[2] = fill;
+            }
+            // Drawn again when a vote is cast or taken back, which Sync does without laying
+            // anything out; and a cast vote's arrow in the color made for its fill.
+            int votes = ButtonGroup.votes(bar, dark);
+            if (had.length < 4) {
+                had = new Object[] {had[0], had[1], had[2], -1};
+                actions.put(bar, had);
+            }
+            if ((int) had[3] != votes) {
+                had[3] = votes;
+                bar.invalidate();
             }
         }
     }
@@ -178,6 +204,36 @@ public final class Threads {
      *
      * @return Whether the canvas was clipped, so it has to be given back.
      */
+    /**
+     * A website preview row's panel, a step above what it is drawn on. Sync paints it in the
+     * card's color, which in this style is the comment's own segment, so the row stood on the
+     * segment with no panel at all and read as an address floating in the comment.
+     */
+    public static int previewPanel(int sync) {
+        if (!ExpressiveConfig.styled()) return sync;
+        boolean dark = ExpressiveLook.dark();
+        return dark ? Colors.containerHighest(true) : Colors.containerHigh(false);
+    }
+
+    /** Whether replies step in rather than carry Sync's lines: comments as groups, and the switch. */
+    public static boolean stepped() {
+        return clearsTheFill() && ExpressiveConfig.steppedReplies;
+    }
+
+    /**
+     * How far in a row's segment starts. Every comment's at the card's 8dp inset; a reply's, with
+     * replies stepped, at its own depth, the step being how much further in its words start than
+     * a comment at the top of the thread, which Sync's indent works out for each depth.
+     */
+    static float startOf(ViewGroup list, View row, float density) {
+        float side = 8 * density;
+        if (!stepped()) return side;
+        Integer least = topLevel.get(list);
+        int indent = indentOf(row);
+        if (least == null || indent < 0) return side;
+        return side + Math.max(0, indent - least);
+    }
+
     public static boolean clipLine(Canvas canvas) {
         View row = drawing == null ? null : drawing.get();
         if (row == null) return false;
@@ -222,7 +278,7 @@ public final class Threads {
         cornered.put(item, new Object[] {first, last, row});
         float half = density;
         float side = 8 * density;
-        RectF segment = new RectF(side - x, (first ? 0 : half) - y,
+        RectF segment = new RectF(startOf(list, item, density) - x, (first ? 0 : half) - y,
                 item.getWidth() - side - x, item.getHeight() - (last ? 0 : half) - y);
         float up = (first ? 20 : 4) * density;
         float down = (last ? 20 : 4) * density;
@@ -309,7 +365,7 @@ public final class Threads {
         boolean last = next == null || beginsAThread(list, next, density);
         float half = density;
         float side = 8 * density;
-        out.set(row.getX() + side, row.getY() + (first ? 0 : half),
+        out.set(row.getX() + startOf(list, row, density), row.getY() + (first ? 0 : half),
                 row.getX() + row.getWidth() - side,
                 row.getY() + drawnHeight(row) - (last ? 0 : half));
         float up = (first ? 20 : 4) * density;

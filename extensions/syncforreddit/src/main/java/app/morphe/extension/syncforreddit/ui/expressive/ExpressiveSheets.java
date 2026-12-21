@@ -264,6 +264,7 @@ public final class ExpressiveSheets {
                 Parts.group(list, child -> child.getHeight() > 32 * density
                         && child.findViewById(ExpressiveLook.id(SEARCH_ROW)) != null,
                         on, dark, density);
+                underTheHandle(list, on);
                 for (int at = 0; at < list.getChildCount(); at++) {
                     View child = list.getChildAt(at);
                     rule(child, list, on, density);
@@ -279,6 +280,63 @@ public final class ExpressiveSheets {
             }
             return true;
         });
+    }
+
+    /** Each view's bottom padding moved onto the list, and the list's own, to give back. */
+    private static final Map<View, int[]> lowered = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * The panel's list runs on under the gesture handle, as the feed does. The sheet runs to the
+     * foot of the screen and a layout inside it holds the list above the navigation bar as
+     * bottom padding, so the rows were cut off along a line over the handle as they scrolled,
+     * with the sheet's plain ground showing below it: a band. That padding is moved onto the
+     * list itself, which stops clipping to it, so the last row still comes to rest above the
+     * handle and the others scroll under it.
+     */
+    private static void underTheHandle(ViewGroup list, boolean on) {
+        View sheet = list.getRootView().findViewById(ExpressiveLook.id("design_bottom_sheet"));
+        if (on) {
+            // Worked out afresh each frame from what each holder had, so padding a holder is
+            // given again (insets arrive more than once) is moved once and never added twice.
+            int moved = 0;
+            for (Object up = list.getParent(); up instanceof View; up = ((View) up).getParent()) {
+                View holder = (View) up;
+                if (holder.getPaddingBottom() > 0) {
+                    lowered.put(holder, new int[] {holder.getPaddingBottom()});
+                    holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(),
+                            holder.getPaddingRight(), 0);
+                }
+                int[] was = lowered.get(holder);
+                if (was != null) moved += was[0];
+                if (holder == sheet) break;
+            }
+            if (moved > 0 || lowered.containsKey(list)) {
+                if (!lowered.containsKey(list)) {
+                    lowered.put(list, new int[] {list.getPaddingBottom(), list.getClipToPadding() ? 1 : 0});
+                }
+                int wanted = lowered.get(list)[0] + moved;
+                if (list.getPaddingBottom() != wanted) {
+                    list.setPadding(list.getPaddingLeft(), list.getPaddingTop(),
+                            list.getPaddingRight(), wanted);
+                }
+                if (list.getClipToPadding()) list.setClipToPadding(false);
+            }
+        } else {
+            int[] own = lowered.remove(list);
+            if (own != null) {
+                list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), own[0]);
+                list.setClipToPadding(own[1] == 1);
+            }
+            for (Object up = list.getParent(); up instanceof View; up = ((View) up).getParent()) {
+                View holder = (View) up;
+                int[] was = lowered.remove(holder);
+                if (was != null) {
+                    holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(),
+                            holder.getPaddingRight(), was[0]);
+                }
+                if (holder == sheet) break;
+            }
+        }
     }
 
     /**

@@ -84,7 +84,7 @@ final class Parts {
                 && child.getHeight() > 32 * density
                 && (child.findViewById(ExpressiveLook.id(ROW_TITLE)) != null
                     || child.findViewById(android.R.id.title) != null
-                    || ownRow(child)), on, dark, density);
+                    || ownRow(child)), on, dark, density, true);
         callouts(list, on);
     }
 
@@ -135,6 +135,12 @@ final class Parts {
      * are not rows one group, its ends rounded large and its inner corners small.
      */
     static void group(ViewGroup list, IsRow isRow, boolean on, boolean dark, float density) {
+        group(list, isRow, on, dark, density, false);
+    }
+
+    /** As above, with {@code roomy} giving each row room above and below its words. */
+    static void group(ViewGroup list, IsRow isRow, boolean on, boolean dark, float density,
+                      boolean roomy) {
         int count = list.getChildCount();
         boolean[] row = new boolean[count];
         for (int at = 0; at < count; at++) {
@@ -167,6 +173,17 @@ final class Parts {
                     child.setLayoutParams(around);
                 }
             }
+            // Room above and below a row's words. Sync's rows hold none of their own and rely on
+            // a minimum height, so with a large font the title ran against the segment's top and
+            // the summary against its foot. A row that already has room keeps its own.
+            int room = Math.round(12 * density);
+            if (roomy && (child.getPaddingTop() < room || child.getPaddingBottom() < room)) {
+                if (!paddings.containsKey(child)) {
+                    paddings.put(child, new int[] {child.getPaddingTop(), child.getPaddingBottom()});
+                }
+                child.setPadding(child.getPaddingLeft(), Math.max(room, child.getPaddingTop()),
+                        child.getPaddingRight(), Math.max(room, child.getPaddingBottom()));
+            }
             float outer = 20 * density;
             float inner = 4 * density;
             float top = first ? outer : inner;
@@ -183,8 +200,16 @@ final class Parts {
         return false;
     }
 
+    /** Each row's padding above and below before it was given room, given back off the style. */
+    private static final java.util.Map<View, int[]> paddings =
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
     private static void unsegment(View child) {
         ExpressiveLook.giveBack(child);
+        int[] was = paddings.remove(child);
+        if (was != null) {
+            child.setPadding(child.getPaddingLeft(), was[0], child.getPaddingRight(), was[1]);
+        }
         int[] had = margins.remove(child);
         if (had == null) return;
         ViewGroup.LayoutParams params = child.getLayoutParams();

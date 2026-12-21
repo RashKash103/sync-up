@@ -261,6 +261,7 @@ internal val styleHooksPatch = bytecodePatch(
             "$STYLES->commentDrawing(Landroid/graphics/Canvas;Landroid/view/View;)V",
             "$STYLES->peek(Landroid/app/Dialog;)V",
             "$STYLES->commentDrawn(Landroid/graphics/Canvas;)V",
+            "$STYLES->commentPadded(Landroid/view/View;)V",
             "$SCREEN->screenFor(I)Lpa/d;",
             "$SCREEN->titleFor(I)Ljava/lang/String;",
         )
@@ -403,6 +404,29 @@ internal val styleHooksPatch = bytecodePatch(
                     move-result v${result.registerA}
                 """)
             }
+        }
+
+        // Where the helper pads its row: the depth times the indent, plus a side padding that
+        // Sync's Padding style chooses (16dp, or 8dp and 10dp for the smallest two), on both
+        // sides. A style drawing each comment as a card inset from the screen wants more room
+        // than that inside it, so the row is handed over once Sync has padded it. The method
+        // holds only its parameters, and the depth in p1 is used up by then.
+        val rowOfHelper = commentHelper.classDef.fields.single { it.type == "Landroid/view/View;" }
+        val padded = commentHelper.classDef.methods.singleOrNull { method ->
+            method.returnType == "V" && method.parameterTypes.map { it.toString() } == listOf("I", "I", "Z", "Z") &&
+                method.implementation?.instructions?.any {
+                    it.opcode == Opcode.INVOKE_VIRTUAL &&
+                        (it as ReferenceInstruction).reference.toString() == "Landroid/view/View;->setPadding(IIII)V"
+                } == true
+        } ?: throw PatchException("A comment's row is not padded where expected")
+        padded.apply {
+            instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
+                .reversed().forEach { at ->
+                    addInstructions(at, """
+                        iget-object p1, p0, $rowOfHelper
+                        invoke-static { p1 }, $STYLES->commentPadded(Landroid/view/View;)V
+                    """)
+                }
         }
 
         // The rectangle Sync draws over the whole of a highlighted comment, as one is while its

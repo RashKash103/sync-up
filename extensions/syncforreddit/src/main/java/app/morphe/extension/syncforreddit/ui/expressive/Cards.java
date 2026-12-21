@@ -98,6 +98,11 @@ final class Cards {
         boolean watchingFocus;
         /** A slide's chips, and what each wore. */
         final Map<View, Drawable> chips = new java.util.LinkedHashMap<>();
+        /** The row of save and the menu's height before it was made taller, or none. */
+        @Nullable Integer rightHeight;
+        @Nullable View right;
+        /** Each chip's height before it was made as tall as the cards' buttons. */
+        final Map<View, Integer> chipHeights = new java.util.HashMap<>();
         String chipsKey = "";
         /** Each of a slide's buttons' width and margins before they were joined. */
         final Map<View, int[]> sizes = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
@@ -369,12 +374,23 @@ final class Cards {
                             ViewGroup.MarginLayoutParams size =
                                     (ViewGroup.MarginLayoutParams) button.getLayoutParams();
                             kept.sizes.put(button, new int[] {size.width, size.leftMargin,
-                                    size.rightMargin});
+                                    size.rightMargin, size.height});
                             size.width = Math.round(44 * density);
+                            // As tall as the cards' buttons: Sync's slide controls are 32dp, and
+                            // beside a card's 40dp group they read as a different control.
+                            size.height = Math.round(40 * density);
                             size.leftMargin = 0;
                             size.rightMargin = 0;
                             button.setLayoutParams(size);
                         }
+                    }
+                    // Sync gives the row a fixed 32dp, which cut the foot off the taller buttons.
+                    ViewGroup.LayoutParams row = right.getLayoutParams();
+                    if (row != null) {
+                        kept.rightHeight = row.height;
+                    kept.right = right;
+                        row.height = Math.round(40 * density);
+                        right.setLayoutParams(row);
                     }
                     View more = right.findViewById(ExpressiveLook.id(SLIDE_MORE));
                     if (more instanceof android.widget.ImageView) {
@@ -387,30 +403,73 @@ final class Cards {
                         for (int at = 0; at < chips.getChildCount(); at++) {
                             View chip = chips.getChildAt(at);
                             kept.chips.put(chip, chip.getBackground());
+                            ViewGroup.LayoutParams tall = chip.getLayoutParams();
+                            if (tall != null) {
+                                kept.chipHeights.put(chip, tall.height);
+                                tall.height = Math.round(40 * density);
+                                chip.setLayoutParams(tall);
+                            }
                         }
                     }
                     slides.put(right, kept);
                 }
                 trailing(strip, kept, dark, density);
                 chips(kept, dark, density);
+                for (View chip : kept.chips.keySet()) {
+                    if (chip instanceof android.widget.TextView) {
+                        android.widget.TextView words = (android.widget.TextView) chip;
+                        if (ExpressiveConfig.matchIcons()) ChipVotes.icons(words, density);
+                        else ChipVotes.ownIcons(words);
+                        if (ExpressiveConfig.matchLook()) ChipVotes.look(words, dark);
+                        else ChipVotes.ownLook(words);
+                    }
+                }
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "expressive: could not draw a slide's controls: " + ex);
             }
         }
     }
 
+    /** Each chip's outline and clipping before it was cut to the pill. */
+    private static final Map<View, Object[]> pills = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
     /** The chips as pills, put back where Sync paints them again as it binds the row. */
     private static void chips(Kept kept, boolean dark, float density) {
         StringBuilder key = new StringBuilder(dark ? "d" : "l");
         for (View chip : kept.chips.keySet()) {
-            if (!(chip.getBackground() instanceof Lozenge)) key.append('!');
+            if (!(chip.getBackground() instanceof Lozenge)
+                    && !(chip.getBackground() instanceof ChipVotes)) {
+                key.append('!');
+            }
         }
         String now = key.toString();
         if (now.equals(kept.chipsKey)) return;
         kept.chipsKey = now.replace("!", "");
         for (View chip : kept.chips.keySet()) {
-            chip.setBackground(new Lozenge(Colors.containerHigh(dark), 20 * density,
-                    20 * density, 40 * density, 0, Colors.stateLayer(dark)));
+            if (ChipVotes.isVoting(chip)) {
+                // The score chip as the same up, score, and down group the cards draw, where
+                // Sync draws its arrows and score as one view.
+                ChipVotes.wear((android.widget.TextView) chip, dark, density);
+            } else {
+                chip.setBackground(new Lozenge(Colors.containerHigh(dark), 20 * density,
+                        20 * density, 40 * density, 0, Colors.stateLayer(dark)));
+            }
+            // Cut to the pill. A vote on the score chip is shown by Sync as the chip's own
+            // press ripple turned to the vote's color, which Material draws in Sync's chip
+            // shape, a rectangle with small corners, standing out of the pill at every vote.
+            if (!pills.containsKey(chip)) {
+                pills.put(chip, new Object[] {chip.getOutlineProvider(), chip.getClipToOutline()});
+            }
+            float tall = 40 * density;
+            chip.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View of, android.graphics.Outline outline) {
+                    float height = Math.min(tall, of.getHeight());
+                    int top = Math.round((of.getHeight() - height) / 2f);
+                    outline.setRoundRect(0, top, of.getWidth(), top + Math.round(height), height / 2f);
+                }
+            });
+            chip.setClipToOutline(true);
         }
     }
 
@@ -427,11 +486,30 @@ final class Cards {
                     at.width = size[0];
                     at.leftMargin = size[1];
                     at.rightMargin = size[2];
+                    if (size.length > 3) at.height = size[3];
                     button.getKey().setLayoutParams(at);
                 }
             }
+            if (kept.right != null && kept.rightHeight != null
+                    && kept.right.getLayoutParams() != null) {
+                ViewGroup.LayoutParams row = kept.right.getLayoutParams();
+                row.height = kept.rightHeight;
+                kept.right.setLayoutParams(row);
+            }
             for (Map.Entry<View, Drawable> chip : kept.chips.entrySet()) {
                 chip.getKey().setBackground(chip.getValue());
+                Integer tall = kept.chipHeights.get(chip.getKey());
+                ViewGroup.LayoutParams params = chip.getKey().getLayoutParams();
+                if (tall != null && params != null) {
+                    params.height = tall;
+                    chip.getKey().setLayoutParams(params);
+                }
+                ChipVotes.giveBack(chip.getKey());
+                Object[] had = pills.remove(chip.getKey());
+                if (had != null) {
+                    chip.getKey().setOutlineProvider((android.view.ViewOutlineProvider) had[0]);
+                    chip.getKey().setClipToOutline((Boolean) had[1]);
+                }
             }
             if (kept.more instanceof android.widget.ImageView) {
                 ((android.widget.ImageView) kept.more).setImageDrawable(kept.moreIcon);
@@ -678,7 +756,8 @@ final class Cards {
         int ink = upVoted ? Colors.primary(dark) : downVoted ? Colors.onTertiaryContainer(dark)
                 : Colors.onSurface(dark);
         trailing(card, kept, dark, density);
-        int key = (dark ? 1 : 0) * 31 + ink + Colors.containerHigh(dark);
+        int key = (dark ? 1 : 0) * 31 + ink + Colors.containerHigh(dark)
+                + (ExpressiveConfig.matchIcons() ? 7 : 0);
         if (kept.colors == key) return;
         kept.colors = key;
         kept.score.setTextColor(ink);
@@ -686,7 +765,9 @@ final class Cards {
                 8 * density, 40 * density, density, null));
         int onTone = Colors.onSurface(dark);
         kept.comments.setTextColor(onTone);
-        Drawable bubble = icon(card.getContext(), "outline_mode_comment_24", 18 * density);
+        // The comment icon the icon sets stand in for, so the card's and a slide's agree.
+        Drawable bubble = icon(card.getContext(),
+                ExpressiveConfig.matchIcons() ? COMMENT_ICON : "outline_mode_comment_24", 18 * density);
         if (bubble != null) {
             bubble.setTintList(ColorStateList.valueOf(Colors.onSurfaceVariant(dark)));
             kept.comments.setCompoundDrawablesRelative(bubble, null, null, null);
@@ -701,10 +782,53 @@ final class Cards {
      * shows, kept to as one is shown or hidden. The menu's "⋮" is a chevron, so save and it read
      * as Material's split button.
      */
+    /** Each trailing button's own color filter and image alpha. */
+    private static final Map<View, Object[]> filters = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /** The icon color the views are matched in, told from Sync's own filter. */
+    private static final class Matched extends android.graphics.PorterDuffColorFilter {
+        final int color;
+
+        Matched(int color) {
+            super(color, android.graphics.PorterDuff.Mode.SRC_IN);
+            this.color = color;
+        }
+    }
+
+    /** Each trailing button's own alpha, given back where the views are not matched. */
+    private static final Map<View, Float> alphas = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
     private static void trailing(View card, Kept kept, boolean dark, float density) {
         List<View> shown = new ArrayList<>();
         for (View button : kept.trailing.keySet()) {
             if (button.getVisibility() == View.VISIBLE) shown.add(button);
+            // A card draws its save and menu faded where a slide draws them whole, so with the
+            // views matched in their colors they are whole in both.
+            if (ExpressiveConfig.matchLook()) {
+                if (!alphas.containsKey(button)) alphas.put(button, button.getAlpha());
+                if (button.getAlpha() != 1f) button.setAlpha(1f);
+                if (button instanceof android.widget.ImageView) {
+                    android.widget.ImageView image = (android.widget.ImageView) button;
+                    if (!filters.containsKey(button)) {
+                        filters.put(button, new Object[] {image.getColorFilter(), image.getImageAlpha()});
+                    }
+                    if (image.getImageAlpha() != 255) image.setImageAlpha(255);
+                    int ink = Colors.onSurfaceVariant(dark);
+                    if (!(image.getColorFilter() instanceof Matched)
+                            || ((Matched) image.getColorFilter()).color != ink) {
+                        image.setColorFilter(new Matched(ink));
+                    }
+                }
+            } else {
+                Float had = alphas.remove(button);
+                if (had != null) button.setAlpha(had);
+                Object[] was = filters.remove(button);
+                if (was != null && button instanceof android.widget.ImageView) {
+                    ((android.widget.ImageView) button).setColorFilter(
+                            (android.graphics.ColorFilter) was[0]);
+                    ((android.widget.ImageView) button).setImageAlpha((Integer) was[1]);
+                }
+            }
         }
         StringBuilder key = new StringBuilder(dark ? "d" : "l");
         for (View button : shown) {
@@ -911,7 +1035,10 @@ final class Cards {
     }
 
     @Nullable
-    private static Drawable icon(Context context, String name, float size) {
+    /** The comment icon every view's comment count wears, one the icon sets replace. */
+    static final String COMMENT_ICON = "outline_comments";
+
+    static Drawable icon(Context context, String name, float size) {
         try {
             int id = app.morphe.extension.shared.ResourceUtils.getIdentifier(
                     app.morphe.extension.shared.ResourceType.DRAWABLE, name);

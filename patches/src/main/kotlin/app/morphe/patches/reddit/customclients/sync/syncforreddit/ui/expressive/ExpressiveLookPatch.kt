@@ -55,7 +55,8 @@ private class Choice(key: String, title: String, val choices: List<Pair<String, 
 private val PAGE = listOf(
     "The style's choices" to listOf(
         Switch("${KEY}_locks", "Use the style's choices",
-            "Google Sans, and a floating bar round at both ends, whatever their own settings say. " +
+            "Google Sans, Material Symbols icons, and a floating bar round at both ends, " +
+                "whatever their own settings say. " +
                 "Turn off to use your own", true),
     ),
     "What is Expressive" to listOf(
@@ -92,7 +93,10 @@ private val PAGE = listOf(
                 "from that button rather than as a sheet", true),
         Switch("${KEY}_dialogs", "Dialogs", "Rounded dialogs on Material's container color", true),
         Switch("${KEY}_comments", "Comments", "Each thread as a group of rows, as the settings " +
-            "are, and a comment's actions as a floating toolbar", true),
+            "are, and a comment's actions as a connected group of buttons", true),
+        Switch("${KEY}_stepped_replies", "Stepped replies",
+            "Each reply's row starts further in than the comment it answers, in place of Sync's " +
+                "lines down the side. Needs Comments", true),
         Switch("${KEY}_inbox", "Inbox", "Each message as a rounded card", true),
         Switch("${KEY}_writing", "Writing a post", "The title and text, the subreddit, and the " +
             "switches as groups, and the formatting buttons as a floating toolbar", true),
@@ -118,7 +122,7 @@ private val PAGE = listOf(
         Switch("${KEY}_view_cards", "Cards", "Rounded cards, the picture inset, and under it " +
             "the votes as a group, the comments, and save with a menu", true),
         Switch("${KEY}_view_slides", "Slides", "Material's controls under each post: the " +
-            "votes and comments as pills, and save with a menu", true),
+            "votes as a group, the comments as a pill, and save with a menu", true),
         Switch("${KEY}_thread_post", "The post in a thread", "The post at the top of a " +
             "thread with the same controls as the feed's", true),
     ),
@@ -130,6 +134,9 @@ private val PAGE = listOf(
             "primary"),
         Choice("${KEY}_fab_size", "Floating button size", listOf(
             "standard" to "Standard", "medium" to "Medium"), "standard"),
+        Choice("${KEY}_matching", "Controls alike in every view", listOf(
+            "all" to "Icons, colors, and type", "icons" to "Icons only",
+            "off" to "Off: each view as Sync draws it"), "all"),
     ),
     "More" to listOf(
         Switch("${KEY}_wide_items", "Labels beside icons on wide screens",

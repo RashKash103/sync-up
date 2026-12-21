@@ -64,6 +64,8 @@ public final class ExpressiveLook {
                 "google_sans");
         // And its floating bar is a floating toolbar, round at both ends.
         StyleLocks.declare(ExpressiveConfig.EXPRESSIVE, "Expressive", "sync_up_bar_shape", "pill");
+        // And its icons are Material Symbols, in the rounded style Material 3 Expressive draws.
+        StyleLocks.declare(ExpressiveConfig.EXPRESSIVE, "Expressive", "sync_up_icon_set", "material");
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityResumed(@NonNull Activity activity) {

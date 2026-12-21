@@ -1012,6 +1012,12 @@ public final class GlassLook {
      */
     public static void indentLine(android.graphics.Canvas canvas, float left, float top,
                                   float right, float bottom, android.graphics.Paint paint) {
+        // Expressive steps a reply's row in instead, so the line is not drawn at all.
+        try {
+            if (app.morphe.extension.syncforreddit.ui.expressive.Threads.stepped()) return;
+        } catch (Throwable ex) {
+            // Expressive is not in the build.
+        }
         // Expressive keeps the line inside its comment's rounded segment.
         boolean clipped = false;
         try {
