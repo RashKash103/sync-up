@@ -209,6 +209,7 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // so that where no route answers the original request still reaches the archive.
         interceptors.add(new ImgurUnblock());
         interceptors.add(new RecoverThumbnailsPatch());
+        interceptors.add(new app.morphe.extension.syncforreddit.http.imgbb.ImgbbFullSizePatch());
         interceptors.add(new UndeleteImgurPatch());
         interceptors.add(RedirectGfycatPatch.get());
         interceptors.add(new WebsitePreviewImagePatch());
