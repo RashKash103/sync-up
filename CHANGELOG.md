@@ -1,3 +1,10 @@
+## [1.20.0-dev.11](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.10...v1.20.0-dev.11) (2026-12-21)
+
+### ✨ New Features
+
+* In Expressive, a comment's actions and every view's vote buttons are a connected group, comments and settings rows have more room, replies step in, sheets keep the navigation bar see-through, and a post's controls look alike in every view (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([11c3812](https://github.com/RashKash103/sync-up/commit/11c3812203e7a1e9f8d0619d6c2ab4543a1e54a6))
+* Load full-size ImgBB pictures, which ImgBB served to Sync as a blurry 176px thumbnail ([265db9c](https://github.com/RashKash103/sync-up/commit/265db9cf83a9538d9861bafcded2800ee0753f99))
+
 ## [1.20.0-dev.10](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.9...v1.20.0-dev.10) (2026-12-21)
 
 ### 🐛 Bug Fixes

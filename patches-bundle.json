@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T17:05:41",
-  "description": "## [1.20.0-dev.10](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.9...v1.20.0-dev.10) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* In the Expressive viewer, the video's slider rises clear of the details panel as it is pulled up, and the row of actions at the panel's foot has room under it ([4e11984](https://github.com/RashKash103/sync-up/commit/4e11984ad894d195ba6f3e27ea6b0f8cba481fc0))",
-  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.10/patches-1.20.0-dev.10.mpp",
+  "created_at": "2026-12-21T22:30:54",
+  "description": "## [1.20.0-dev.11](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.10...v1.20.0-dev.11) (2026-12-21)\n\n### ✨ New Features\n\n* In Expressive, a comment's actions and every view's vote buttons are a connected group, comments and settings rows have more room, replies step in, sheets keep the navigation bar see-through, and a post's controls look alike in every view (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([11c3812](https://github.com/RashKash103/sync-up/commit/11c3812203e7a1e9f8d0619d6c2ab4543a1e54a6))\n* Load full-size ImgBB pictures, which ImgBB served to Sync as a blurry 176px thumbnail ([265db9c](https://github.com/RashKash103/sync-up/commit/265db9cf83a9538d9861bafcded2800ee0753f99))",
+  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.11/patches-1.20.0-dev.11.mpp",
   "signature_download_url": "",
-  "version": "1.20.0-dev.10"
+  "version": "1.20.0-dev.11"
 }

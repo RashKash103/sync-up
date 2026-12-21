@@ -36,9 +36,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.20.0-dev.10](https://github.com/RashKash103/sync-up/releases/tag/v1.20.0-dev.10)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;96 patches total
+> **[v1.20.0-dev.11](https://github.com/RashKash103/sync-up/releases/tag/v1.20.0-dev.11)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;97 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;95 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;96 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -95,6 +95,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Keep your place in a feed](#keep-your-place-in-a-feed) | Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading. |  |
 | [Let Android say what was copied](#let-android-say-what-was-copied) | Drops Sync's own message after copying something on Android 13 and later, which show their own. |  |
 | [Lists of painted and tagged users](#lists-of-painted-and-tagged-users) | Adds pages to the Comments settings listing the users you have painted and tagged, where each can be searched for, changed, or removed. |  |
+| [Load full-size ImgBB pictures](#load-full-size-imgbb-pictures) | Opens pictures hosted on ImgBB at full size, where ImgBB served the app a small, blurry thumbnail. |  |
 | [Load threads whose text contains a dollar sign](#load-threads-whose-text-contains-a-dollar-sign) | Stops a thread failing to load when the text in it contains a dollar sign. |  |
 | [Lock an account with a PIN](#lock-an-account-with-a-pin) | Adds a PIN to the Security settings that is asked for when an account is opened and, if you like, when the app is opened, beside or instead of Sync's fingerprint lock. |  |
 | [Make an address in a post tappable](#make-an-address-in-a-post-tappable) | Draws a bare address in a post's body as a link. |  |
