@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.20.0-dev.11",
+  "version": "1.20.0-dev.12",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -485,7 +485,7 @@
     },
     {
       "name": "Customize the comment navigation bar",
-      "description": "Adds settings under Settings > Comments for Sync's navigation bar along the foot of a thread: which buttons it shows, Top and Refresh among them, one pill or separate pieces, horizontal or vertical, its size, and its colors.",
+      "description": "Adds settings under Settings > Comments for Sync's navigation bar along the foot of a thread: which buttons it shows, Top, Sort, and Refresh among them, one pill or separate pieces, their order, lines between the buttons, horizontal or vertical, its size, and its colors. The bar comes in whole as a thread opens.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
@@ -2116,6 +2116,33 @@
       "description": "Fills in a profile from Project Arctic Shift when Reddit answers with nothing.",
       "default": true,
       "category": "3. Archives",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show a posted comment straight away",
+      "description": "Shows a comment or an edit as soon as it is sent, where some of Reddit's answers made the app take it for a failure and leave it out until the thread was refreshed.",
+      "default": true,
+      "category": "1. Essentials",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",

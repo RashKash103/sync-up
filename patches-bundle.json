@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T22:30:54",
-  "description": "## [1.20.0-dev.11](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.10...v1.20.0-dev.11) (2026-12-21)\n\n### ✨ New Features\n\n* In Expressive, a comment's actions and every view's vote buttons are a connected group, comments and settings rows have more room, replies step in, sheets keep the navigation bar see-through, and a post's controls look alike in every view (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([11c3812](https://github.com/RashKash103/sync-up/commit/11c3812203e7a1e9f8d0619d6c2ab4543a1e54a6))\n* Load full-size ImgBB pictures, which ImgBB served to Sync as a blurry 176px thumbnail ([265db9c](https://github.com/RashKash103/sync-up/commit/265db9cf83a9538d9861bafcded2800ee0753f99))",
-  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.11/patches-1.20.0-dev.11.mpp",
+  "created_at": "2026-12-22T02:38:09",
+  "description": "## [1.20.0-dev.12](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.11...v1.20.0-dev.12) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* Show a posted comment straight away, where some of Reddit's answers made the app take it for a failure and leave it out until the thread was refreshed (Fixes [#83](https://github.com/RashKash103/sync-up/issues/83)) ([486a283](https://github.com/RashKash103/sync-up/commit/486a283ce449df6a793afa262f57bdf4006203aa))\n\n### ✨ New Features\n\n* Order the comment navigation bar's buttons by dragging, separate them with lines, give Refresh the floating button's icon, and bring the bar in whole as a thread opens; sort posts from the bottom bar or the floating button and comments from the comment bar, with every sort in Expressive a dropdown from the button pressed (Refs [#82](https://github.com/RashKash103/sync-up/issues/82), Refs [#84](https://github.com/RashKash103/sync-up/issues/84)) ([8ba506d](https://github.com/RashKash103/sync-up/commit/8ba506ddc4fdecfe21230770e3fdda3c7268cbad))",
+  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.12/patches-1.20.0-dev.12.mpp",
   "signature_download_url": "",
-  "version": "1.20.0-dev.11"
+  "version": "1.20.0-dev.12"
 }

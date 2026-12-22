@@ -1,3 +1,13 @@
+## [1.20.0-dev.12](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.11...v1.20.0-dev.12) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Show a posted comment straight away, where some of Reddit's answers made the app take it for a failure and leave it out until the thread was refreshed (Fixes [#83](https://github.com/RashKash103/sync-up/issues/83)) ([486a283](https://github.com/RashKash103/sync-up/commit/486a283ce449df6a793afa262f57bdf4006203aa))
+
+### ✨ New Features
+
+* Order the comment navigation bar's buttons by dragging, separate them with lines, give Refresh the floating button's icon, and bring the bar in whole as a thread opens; sort posts from the bottom bar or the floating button and comments from the comment bar, with every sort in Expressive a dropdown from the button pressed (Refs [#82](https://github.com/RashKash103/sync-up/issues/82), Refs [#84](https://github.com/RashKash103/sync-up/issues/84)) ([8ba506d](https://github.com/RashKash103/sync-up/commit/8ba506ddc4fdecfe21230770e3fdda3c7268cbad))
+
 ## [1.20.0-dev.11](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.10...v1.20.0-dev.11) (2026-12-21)
 
 ### ✨ New Features
