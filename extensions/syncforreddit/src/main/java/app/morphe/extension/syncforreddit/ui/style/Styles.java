@@ -41,6 +41,12 @@ public final class Styles {
     /** Called as one of Sync's sheets is given its view. */
     public static void sheet(Object fragment, @Nullable View view) {
         try {
+            // Whatever the style, and whether the list is a sheet or a dropdown.
+            app.morphe.extension.syncforreddit.ui.flair.FlairEmoji.watch(fragment, view);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "style: could not watch a flair list: " + ex);
+        }
+        try {
             if (ExpressiveSheets.sheet(fragment, view)) return;
         } catch (Throwable ex) {
             Logger.printInfo(() -> "style: Expressive could not take a sheet: " + ex);
