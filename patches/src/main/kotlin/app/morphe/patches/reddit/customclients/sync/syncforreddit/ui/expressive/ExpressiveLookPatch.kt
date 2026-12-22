@@ -96,6 +96,9 @@ private val PAGE = listOf(
         Switch("${KEY}_stepped_replies", "Stepped replies",
             "Each reply's row starts further in than the comment it answers, in place of Sync's " +
                 "lines down the side. Needs Comments", true),
+        Switch("${KEY}_joined_replies", "Join replies",
+            "A thread's comments as one block with a fine line between each, rather than " +
+                "apart. Needs Comments", false),
         Switch("${KEY}_inbox", "Inbox", "Each message as a rounded card", true),
         Switch("${KEY}_writing", "Writing a post", "The title and text, the subreddit, and the " +
             "switches as groups, and the formatting buttons as a floating toolbar", true),

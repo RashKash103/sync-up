@@ -1565,7 +1565,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     from the next and the thread's ends rounded. A comment's highlight keeps to its segment, and
     its actions are a connected button group under it, a cast vote's segment filled. With
     **Stepped replies**, on unless turned off, a reply's row starts further in than the comment it
-    answers, in place of Sync's lines down the side. A comment's
+    answers, in place of Sync's lines down the side. **Join replies**, off unless turned on, draws
+    each thread as one block with a fine line between its comments, as Glass does: stepped, the
+    block steps in with each reply and each line starts where the comment's words do; otherwise
+    each line starts at the reply's indent line. A comment's
     words have 16dp of room inside it whichever of Sync's *Padding style* is chosen. **Inbox** draws each message as a rounded
     card, and a profile's comments are drawn as that view's posts are.
   - **Writing a post**: the title and text, the subreddit, and the switches are three groups, as

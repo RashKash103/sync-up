@@ -57,6 +57,7 @@ public final class ExpressiveConfig {
     /** A thread's comments as a segmented group, and a comment's actions as a toolbar. */
     static boolean comments;
     static boolean steppedReplies;
+    static boolean joinedReplies;
     /** Each message in the inbox as a rounded card. */
     static boolean inbox;
     /** The composer's fields and switches as groups, its formatting buttons a toolbar. */
@@ -148,6 +149,7 @@ public final class ExpressiveConfig {
         threadPost = flag("thread_post", true);
         comments = flag("comments", true);
         steppedReplies = flag("stepped_replies", true);
+        joinedReplies = flag("joined_replies", false);
         inbox = flag("inbox", true);
         writing = flag("writing", true);
         press = flag("press", true);

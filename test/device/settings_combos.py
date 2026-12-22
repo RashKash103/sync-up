@@ -55,7 +55,7 @@ DOMAIN = {
         "locks", "colors", "app_bars", "bar", "fab", "fab_menu", "fab_menu_on_tap", "press", "votes", "sheets",
         "actions_editor", "dialogs", "settings", "view_list", "view_compact",
         "view_smaller_cards", "view_small_cards", "view_cards", "view_slides", "thread_post", "comments", "inbox", "writing",
-        "loading", "type", "panes", "wide_items", "split_sort", "wavy", "viewer", "shapes", "stepped_replies"]},
+        "loading", "type", "panes", "wide_items", "split_sort", "wavy", "viewer", "shapes", "stepped_replies", "joined_replies"]},
     "sync_up_expressive_toolbar": (STR, ["standard", "vibrant"]),
     "sync_up_expressive_fab_color": (STR, ["primary", "secondary", "tertiary"]),
     "sync_up_expressive_fab_size": (STR, ["standard", "medium"]),

@@ -278,15 +278,13 @@ public final class Threads {
         boolean first = beginsAThread(list, item, density);
         boolean last = endsAThread(list, item, density);
         cornered.put(item, new Object[] {first, last, row});
-        float half = density;
-        float side = 8 * density;
-        RectF segment = new RectF(startOf(list, item, density) - x, (first ? 0 : half) - y,
-                item.getWidth() - side - x, item.getHeight() - (last ? 0 : half) - y);
-        float up = (first ? 20 : 4) * density;
-        float down = (last ? 20 : 4) * density;
+        RectF segment = new RectF();
+        float[] radii = new float[8];
+        shape(list, item, neighbour(list, item, -1, false), neighbour(list, item, 1, false), first,
+                last, item.getLeft(), item.getTop(), item.getHeight(), density, segment, radii);
+        segment.offset(-item.getLeft() - x, -item.getTop() - y);
         Path shape = new Path();
-        shape.addRoundRect(segment, new float[] {up, up, up, up, down, down, down, down},
-                Path.Direction.CW);
+        shape.addRoundRect(segment, radii, Path.Direction.CW);
         return shape;
     }
 
@@ -365,16 +363,77 @@ public final class Threads {
             if (next == null || other.getY() < next.getY()) next = other;
         }
         boolean last = next == null || beginsAThread(list, next, density);
-        float half = density;
-        float side = 8 * density;
-        out.set(row.getX() + startOf(list, row, density), row.getY() + (first ? 0 : half),
-                row.getX() + row.getWidth() - side,
-                row.getY() + drawnHeight(row) - (last ? 0 : half));
-        float up = (first ? 20 : 4) * density;
-        float down = (last ? 20 : 4) * density;
-        float[] corners = {up, up, up, up, down, down, down, down};
-        System.arraycopy(corners, 0, radii, 0, 8);
+        shape(list, row, first ? null : neighbour(list, row, -1, true), last ? null : next, first,
+                last, row.getX(), row.getY(), drawnHeight(row), density, out, radii);
         return true;
+    }
+
+    /** Whether a thread's replies are drawn as one block with a line between each. */
+    static boolean joined() {
+        return clearsTheFill() && ExpressiveConfig.joinedReplies;
+    }
+
+    /** How round the outer corner of a step is, where replies are joined and stepped. */
+    private static final float STEP_DP = 12;
+
+    /**
+     * A row's segment, at {@code left}, {@code top} in the list, {@code height} tall, and how
+     * round each corner is. Apart, the thread's first and last are rounded large and the rest
+     * small, a little apart. Joined, the rows meet with square corners, and where replies are
+     * stepped a row's corner that stands out past its neighbour's start is rounded, so the
+     * thread reads as one stepped shape.
+     */
+    private static void shape(ViewGroup list, View row, @Nullable View above,
+            @Nullable View below, boolean first, boolean last, float left, float top,
+            float height, float density, RectF out, float[] radii) {
+        boolean join = joined();
+        float half = join ? 0 : density;
+        float side = 8 * density;
+        float start = startOf(list, row, density);
+        out.set(left + start, top + (first ? 0 : half), left + row.getWidth() - side,
+                top + height - (last ? 0 : half));
+        float big = 20 * density;
+        float small = join ? 0 : 4 * density;
+        float topLeft = first ? big : small;
+        float bottomLeft = last ? big : small;
+        if (join && !first && above != null) {
+            float by = startOf(list, above, density) - start;
+            if (by > 0.5f) topLeft = Math.min(STEP_DP * density, by / 2f);
+        }
+        if (join && !last && below != null) {
+            float by = startOf(list, below, density) - start;
+            if (by > 0.5f) bottomLeft = Math.min(STEP_DP * density, by / 2f);
+        }
+        float topRight = first ? big : small;
+        float bottomRight = last ? big : small;
+        float[] corners = {topLeft, topLeft, topRight, topRight, bottomRight, bottomRight,
+                bottomLeft, bottomLeft};
+        System.arraycopy(corners, 0, radii, 0, 8);
+    }
+
+    /**
+     * The comment row next above ({@code -1}) or below ({@code 1}) this one, by where it is
+     * drawn ({@code drawn}) or laid out.
+     */
+    @Nullable
+    private static View neighbour(ViewGroup list, View row, int way, boolean drawn) {
+        float at = drawn ? row.getY() : row.getTop();
+        View best = null;
+        float bestAt = 0;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View other = list.getChildAt(i);
+            if (other == row || other.getVisibility() != View.VISIBLE || other.getHeight() <= 0
+                    || indentOf(other) < 0) {
+                continue;
+            }
+            float y = drawn ? other.getY() : other.getTop();
+            if (way > 0 ? y <= at : y >= at) continue;
+            if (best == null || (way > 0 ? y < bestAt : y > bestAt)) {
+                best = other;
+                bestAt = y;
+            }
+        }
+        return best;
     }
 
     private static float drawnHeight(View row) {
@@ -487,11 +546,18 @@ public final class Threads {
      * post is left as it was.
      */
     private static void apart(ViewGroup list, boolean wanted, float density) {
+        // Never while a fold or anything else is animating: a margin changed then sends the
+        // list into another layout, which starts the animation over from somewhere else. That
+        // was the collapse playing twice and the comments below jumping as a thread opened
+        // (issue #78). The rows taken away are also laid out wherever the list likes then, so
+        // the room between rows cannot be read until it settles.
+        if (wanted && animating(list)) return;
         int least = Math.round(8 * density);
         View above = null;
         List<View> rows = new ArrayList<>();
         for (int at = 0; at < list.getChildCount(); at++) rows.add(list.getChildAt(at));
         java.util.Collections.sort(rows, (a, b) -> Integer.compare(a.getTop(), b.getTop()));
+        List<Object[]> moved = new ArrayList<>();
         for (View row : rows) {
             if (!(row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
                 above = row;
@@ -509,12 +575,60 @@ public final class Threads {
             }
             if (at.topMargin != want) {
                 if (own == null) topMargins.put(row, base);
+                if (wanted) moved.add(new Object[] {row, want - at.topMargin});
                 at.topMargin = want;
                 row.setLayoutParams(at);
             }
             if (!wanted && own != null && at.topMargin == base) topMargins.remove(row);
             above = row;
         }
+        if (!moved.isEmpty()) slide(list, moved);
+    }
+
+    /**
+     * Eases the rows a margin change moved into their new places, rather than letting them jump.
+     * A row arriving during a fold still carries the margin of what it was last used for, and as
+     * that is put right once the list is still, the rows below it moved by the difference in a
+     * single frame. They are drawn where they were on the frame after the layout and slid home.
+     */
+    private static void slide(ViewGroup list, List<Object[]> moved) {
+        list.getViewTreeObserver().addOnPreDrawListener(
+                new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        list.getViewTreeObserver().removeOnPreDrawListener(this);
+                        for (int at = 0; at < list.getChildCount(); at++) {
+                            View row = list.getChildAt(at);
+                            int by = 0;
+                            for (Object[] change : moved) {
+                                View changed = (View) change[0];
+                                if (changed.getParent() == list && row.getTop() >= changed.getTop()) {
+                                    by += (Integer) change[1];
+                                }
+                            }
+                            if (by == 0) continue;
+                            row.setTranslationY(row.getTranslationY() - by);
+                            row.animate().translationY(0f).setDuration(150)
+                                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                                    .start();
+                        }
+                        return true;
+                    }
+                });
+    }
+
+    /** Whether any row is moved, faded, or cut short, as one is while the list animates. */
+    private static boolean animating(ViewGroup list) {
+        if (list.isLayoutRequested()) return true;
+        for (int at = 0; at < list.getChildCount(); at++) {
+            View row = list.getChildAt(at);
+            if (row.getTranslationY() != 0f || row.getTranslationX() != 0f
+                    || row.getAlpha() != 1f
+                    || (android.os.Build.VERSION.SDK_INT >= 18 && row.getClipBounds() != null)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean beginsAThread(ViewGroup list, View row, float density) {
@@ -562,12 +676,81 @@ public final class Threads {
             // The shallowest indent first, which says what begins a thread.
             for (View row : rows) beginsAThread(list, row, density);
             float[] radii = new float[8];
+            if (!joined()) {
+                for (View row : rows) {
+                    if (!segmentOf(list, row, density, segment, radii)) continue;
+                    path.reset();
+                    path.addRoundRect(segment, radii, Path.Direction.CW);
+                    canvas.drawPath(path, fill);
+                }
+                return;
+            }
+            // Joined: each thread as one shape, so no seam shows where its rows meet while they
+            // move, with the inside corners of its steps filled round and a fine line between
+            // each comment.
+            java.util.Collections.sort(rows, (a, b) -> Float.compare(a.getY(), b.getY()));
+            // Fainter than a divider anywhere else: it only marks where one comment ends.
+            int variant = Colors.outlineVariant(dark);
+            line.setColor((variant & 0x00FFFFFF) | ((dark ? 0x80 : 0x99) << 24));
+            float hair = Math.max(1f, density * 0.5f);
+            View above = null;
+            RectF aboveSegment = new RectF();
+            path.reset();
             for (View row : rows) {
                 if (!segmentOf(list, row, density, segment, radii)) continue;
-                path.reset();
-                path.addRoundRect(segment, radii, Path.Direction.CW);
-                canvas.drawPath(path, fill);
+                boolean starts = above == null || beginsAThread(list, row, density);
+                if (starts && !path.isEmpty()) {
+                    canvas.drawPath(path, fill);
+                    path.reset();
+                }
+                Path one = new Path();
+                one.addRoundRect(segment, radii, Path.Direction.CW);
+                path.op(one, Path.Op.UNION);
+                if (!starts) {
+                    float y = segment.top;
+                    float r = STEP_DP * density;
+                    if (segment.left > aboveSegment.left + 0.5f) {
+                        // Stepping in: the corner under the comment above, left of this one.
+                        float fillet = Math.min(r, (segment.left - aboveSegment.left) / 2f);
+                        path.op(fillet(segment.left, y, fillet, true), Path.Op.UNION);
+                    } else if (segment.left < aboveSegment.left - 0.5f) {
+                        // Stepping out: the corner over this one, left of the comment above.
+                        float fillet = Math.min(r, (aboveSegment.left - segment.left) / 2f);
+                        path.op(fillet(aboveSegment.left, y, fillet, false), Path.Op.UNION);
+                    }
+                }
+                if (!starts) dividers.add(new float[] {Math.max(segment.left, aboveSegment.left),
+                        segment.top, segment.right, list.indexOfChild(row)});
+                above = row;
+                aboveSegment.set(segment);
             }
+            if (!path.isEmpty()) canvas.drawPath(path, fill);
+            for (float[] at : dividers) {
+                View row = list.getChildAt((int) at[3]);
+                float from = stepped() ? at[0] + 16 * density
+                        : Math.max(at[0], row.getX() + indentOf(row) - 4 * density);
+                float to = at[2] - 12 * density;
+                if (to > from) canvas.drawRect(from, at[1] - hair / 2f, to, at[1] + hair / 2f, line);
+            }
+            dividers.clear();
+        }
+
+        private final Paint line = new Paint();
+        private final List<float[]> dividers = new ArrayList<>();
+
+        /**
+         * The inside corner where two joined rows of different steps meet, at {@code x} on the
+         * line between them: a square of {@code r} with a quarter circle taken out, below the
+         * line where the lower row steps in, above it where it steps out.
+         */
+        private static Path fillet(float x, float y, float r, boolean below) {
+            Path square = new Path();
+            float top = below ? y : y - r;
+            square.addRect(x - r, top, x, top + r, Path.Direction.CW);
+            Path round = new Path();
+            round.addCircle(x - r, below ? y + r : y - r, r, Path.Direction.CW);
+            square.op(round, Path.Op.DIFFERENCE);
+            return square;
         }
 
         @Override public void setAlpha(int alpha) {}
