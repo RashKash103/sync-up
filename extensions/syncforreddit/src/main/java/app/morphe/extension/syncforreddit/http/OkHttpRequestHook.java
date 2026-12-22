@@ -186,6 +186,9 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // Answers a request Reddit no longer serves outright, so it goes before anything that
         // would read Reddit's answer.
         interceptors.add(new app.morphe.extension.syncforreddit.http.random.RandomSubredditPatch());
+        // Outside everything that reads a comment's answer, so each of them, and Sync, is
+        // handed the shape Sync reads.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.comments.PostedCommentPatch());
         interceptors.add(new UndeleteRedditPatch());
         interceptors.add(new PlayCommentVideoPatch());
         interceptors.add(new TappableLinksPatch());
