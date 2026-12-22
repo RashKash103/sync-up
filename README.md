@@ -36,9 +36,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.20.0-dev.12](https://github.com/RashKash103/sync-up/releases/tag/v1.20.0-dev.12)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;98 patches total
+> **[v1.20.0-dev.13](https://github.com/RashKash103/sync-up/releases/tag/v1.20.0-dev.13)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;100 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;97 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;99 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -81,6 +81,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Fix revealing spoilers](#fix-revealing-spoilers) | Opens a spoiler where it sits when it is tapped, which Sync otherwise answers with "Missing post information". |  |
 | [Fix running out of memory](#fix-running-out-of-memory) | Lets a thread's screen go once it is closed. Each one used to stay in memory, so a long session filled it and the app crashed. |  |
 | [Fix searching for a picture](#fix-searching-for-a-picture) | Searches for a picture with Google Lens. Sync asks Google's search-by-image page, which Google retired and which now answers every request with an error. |  |
+| [Fix the flair list](#fix-the-flair-list) | Loads a subreddit's flairs where Reddit refuses the list, and draws their emoji as pictures rather than as codes. |  |
 | [Fix the video position bar falling behind](#fix-the-video-position-bar-falling-behind) | Moves the position bar under a video straight to where the video has reached, instead of animating it there. The animation can be left unfinished for seconds at a time, which leaves the bar sitting still while the video plays on. |  |
 | [Fix video downloads](#fix-video-downloads) | Fixes a bug in Sync's MPD parser resulting in only the audio-track being saved. |  |
 | [Floating bottom bar](#floating-bottom-bar) | Adds settings under Settings > General to draw the bottom bar as a rounded bar floating over the feed, and to put see-through or frosted glass behind the bar and the floating button. Off until turned on. |  |
@@ -90,6 +91,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Glass look](#glass-look) | Adds a Glass style under Settings > Style that redraws Sync in glass: posts, comments, and settings as panes over a soft wash of the theme's color, glass buttons and chips, dark glass controls in the viewer and the album, and gentle motion, each of which can be shaped or turned off. Off until chosen. |  |
 | [Haptic feedback (Experimental)](#haptic-feedback-experimental) | Adds shaped haptics, as Android's own apps have, when you vote, save, refresh, swipe, scroll, send, or open things, each of which can be turned off. They are off until turned on in Settings > General. |  |
 | [Icon sets](#icon-sets) | Lets you choose the icons Sync draws from ten sets: Sync's own, Tabler, Lucide, Phosphor, Material Symbols, Material Design Icons, Heroicons, Fluent, Bootstrap, and Iconoir, with a preview of each. Starts on Sync's own. Votes and saves are drawn filled. |  |
+| [Keep the feed's header when the screen changes](#keep-the-feed-s-header-when-the-screen-changes) | Puts the feed's header back where it was after a fold or a rotation, rather than losing it. |  |
 | [Keep the links in the text of a post](#keep-the-links-in-the-text-of-a-post) | Keeps the formatting and links in the body shown under a post, which Sync otherwise discards. |  |
 | [Keep transparency in a picture](#keep-transparency-in-a-picture) | Draws the transparent parts of a picture opened in the viewer as the background behind it rather than as white. |  |
 | [Keep your place in a feed](#keep-your-place-in-a-feed) | Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading. |  |

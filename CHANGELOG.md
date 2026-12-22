@@ -1,3 +1,15 @@
+## [1.20.0-dev.13](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.12...v1.20.0-dev.13) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Draw a flair's emoji as pictures in the flair list, and load the list from the subreddit's posts where Reddit refuses it, saying so where its posts carry no flairs ([96bc49b](https://github.com/RashKash103/sync-up/commit/96bc49b9c5773d9d5fefe581ca2a7410ba30d297))
+* Draw no split on a sort chip that has no arrow, where a search's Relevance chip was cut through its last letter ([410952d](https://github.com/RashKash103/sync-up/commit/410952dce330ab90452c299dded317d4a96c8317))
+* Keep the feed's header collapsed or open as it was when a fold or a rotation rebuilds the screen ([5013a67](https://github.com/RashKash103/sync-up/commit/5013a67ededd61433efd6dade12e1d707d009660))
+
+### ✨ New Features
+
+* Order the whole side bar button as its stack reads on a phone, with a choice to reverse it; keep collapsed threads apart in Expressive; offer Glass sheets along the bottom of the screen; and drop every menu down from the button pressed, in every style (Refs [#78](https://github.com/RashKash103/sync-up/issues/78), Refs [#84](https://github.com/RashKash103/sync-up/issues/84)) ([1d7b384](https://github.com/RashKash103/sync-up/commit/1d7b384c45562a8ee38534c2e1f123bf1367b846))
+
 ## [1.20.0-dev.12](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.11...v1.20.0-dev.12) (2026-12-22)
 
 ### 🐛 Bug Fixes
