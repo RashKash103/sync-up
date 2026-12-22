@@ -68,6 +68,7 @@ do not need to be listed in `settings.gradle.kts`.
 | Regenerate the patch list | `./gradlew generatePatchesList` → `patches-list.json` |
 | Patch real APKs | `uv run test/test_all_apks.py` (APKs go in `test/`) |
 | Apply patches by hand | See [Verifying changes](#️-verifying-changes) — the only way to catch smali errors |
+| Before-and-after images and videos for an issue | The `before-after-images` skill in `.claude/skills/` |
 | Read the target APK | `uv run --with androguard==4.1.4 python ...` — see [Inspecting the APK](#inspecting-the-apk) |
 | Refresh the README patch list | `uv run .github/scripts/generate_patches_readme.py RashKash103/sync-up dev patches-list.json README.md` |
 
@@ -443,6 +444,10 @@ layout — which costs no file at all and is what the id is for.
   a surviving vector whose `fillColor` is a literal `#FF000000` or `#FFFFFFFF` disappears in one
   of the two themes, while the ones Sync uses on its own rows carry
   `android:tint="?attr/..."` and follow the theme.
+- **Never take a view out of its parent while that view's own touch is being dispatched.** A
+  drag list that moved the dragged row on `ACTION_UP` took the app down: removing it has the
+  parent cancel the touch, the cancel arrives back in the same listener, and it moved the row
+  again mid-removal. Commit a reorder once, posted, after the touch has finished (`OrderEditor`).
 - **Another bundle may have wrapped the method first.** Patcheddit's *Fix broken markdown links*
   wraps Sync's HTML parse (`Lnc/c;->a`): the body moves into a `private static`
   `morpheOriginal_a_0`, and `a` becomes a call to the extension and then to it. When that ran
@@ -1107,6 +1112,16 @@ reader asked for a button that never hides. Where they do and the button is invi
 shown. Where autohide is on, being invisible is the app doing what it was told and nothing is
 touched.
 
+**A smooth recording of an animation is the emulator's own recorder on slowed animations.**
+`adb shell screenrecord` catches 10 to 15 frames a second here, and the app itself draws only a
+few frames of a short animation on this emulator, so neither alone gives a smooth clip. Set
+`animator_duration_scale`, `transition_animation_scale`, and `window_animation_scale` to 10,
+record with `adb emu screenrecord start --fps 60 --size 720x1138 <file>.webm` (written on the
+host) and `adb emu screenrecord stop`, then `ffmpeg -vf "setpts=PTS/10,fps=60"` back to true
+speed: every output frame then differs. **A sleeping device records solid black**, from the
+emulator's recorder and its screenshot alike, which reads as a broken recorder; wake it and
+`svc power stayon true` first.
+
 **A flicker cannot be seen in a screenshot, and `screenrecord` drops the frame.** What settles it
 is logging the button's position, opacity, visibility and scale on every `OnPreDrawListener`
 call, printing only when the line changes and the first few unconditionally. A capture of the
@@ -1174,6 +1189,18 @@ and `api/editusertext`) decides a comment failed by `StringUtils.contains(answer
 `json.data.things[0].data`. So the bare form reads as a failure and the comment appears not to
 have posted although it has. It is wrapped back up, with that string written exactly as Sync
 looks for it.
+
+**Reddit now answers some comments in a second, compact shape, and Sync drops every one of them
+(issue #83).** `{"json":{"data":{"things":[...]}}}` — no `errors` key at all, no spaces,
+`"likes": null`, and whole-second `created_utc` — arrived for about half of the comments posted in
+a row on one thread, unpredictably, and on a control build carrying only `Spoof client` as much as
+on ours. Sync's `"errors": []` test fails, so the comment is posted and never stored or drawn; the
+only word is Sync's *Error submitting comment* notification, which a copy without the notification
+permission never shows. The tell is that the stored row is simply missing (`tbl_posts` read with
+`run-as`), while Sync's own parser handles the compact comment perfectly when handed it.
+`PostedCommentPatch` writes such an answer back with the literal Sync looks for. Measuring it took
+a diagnostic logging the answer body at index 0 of `Ly8/e;->parseNetworkResponse`; comparing the
+bodies of stored and dropped comments named it in one run, where reading the parser had not.
 
 **An image submission does not answer with the post.** Sync reads `json.data.id` and raises a
 parse error without it; Reddit answers `kind=image` with `json.data.websocket_url` instead,
@@ -3803,6 +3830,15 @@ the Fonts and Icon sets patches and to adding a font or a set; update them with 
 as for styles below. A font's number is its place in `IDS` and `Fonts.FAMILIES`, which only grow
 at the end; where it is shown is `ORDER` and `FontPicker`, free to change; `uv run
 test/check_fonts.py` fails if the two numbering lists disagree.
+
+**A locked setting has to be untappable, not only faded, and that was missed twice.** A style
+holds settings through `StyleLocks` (Expressive holds the font, the icon set, and the bar's
+shape), and the row is drawn faded and turned off. A row with a tap handler of its own
+(`Preference.A0`) still ran it: the font's row shipped pressable, and then the icon set's did the
+same way. `SettingsRows.showTheLock` now takes the tap off every locked row as it is drawn, and a
+handler of ours also asks `StyleLocks.locked(key)` first. Any new lock is tapped on a device,
+locked and unlocked, before it ships; it is on the
+[new patch checklist](docs/new-patch-checklist.md).
 
 **[docs/styles.md](docs/styles.md) is the guide to making a style**, built from everything Glass
 covers: how a style is chosen and gated, the three ways it reaches Sync, every surface it has to

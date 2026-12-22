@@ -120,6 +120,16 @@ public final class SettingsRows {
         }
         boolean first = LOCKED.put(row, Boolean.TRUE) == null;
         itemView.setAlpha(FADED);
+        // Turning the row off is not enough on its own: a row of ours with a tap handler of its
+        // own still had it run, so the font and the icon set both opened their pickers while
+        // locked. The tap is taken off the drawn row too, for every row at once; Sync's binding
+        // gives it back the next time the row is drawn, which is how lifting the lock restores it.
+        // Posted: this runs at the start of the row's binding, and androidx sets the tap after.
+        itemView.post(() -> {
+            if (!LOCKED.containsKey(row) || StyleLocks.holder(row.r()) == null) return;
+            itemView.setOnClickListener(null);
+            itemView.setClickable(false);
+        });
         if (!first && !row.I()) return;
         // Once per row: each of these has the row drawn again, which comes back through here.
         // Some rows write their own summary as their screen loads, so the note is set on the row

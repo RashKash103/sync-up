@@ -2,10 +2,12 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.navigation
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
@@ -13,6 +15,7 @@ import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.Gathe
 import app.morphe.patches.util.requireExtensionMethods
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
@@ -20,6 +23,7 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 
 private const val DRESS_METHOD = "dress(Landroid/widget/LinearLayout;)V"
 private const val COMMENTS_METHOD = "commentsShown(Ljava/lang/Object;Landroid/view/View;)V"
+private const val ANIMATE_IN_METHOD = "animateIn(Landroid/widget/LinearLayout;)Z"
 
 private const val BAR = "Lcom/laurencedawson/reddit_sync/ui/views/comments/CommentsNavigationView;"
 private const val COMMENTS_FRAGMENT =
@@ -34,6 +38,8 @@ private const val CATEGORY_HEADER =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference"
 private const val CHECK_BOX =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference"
+private const val ROW =
+    "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference"
 private const val LIST =
     "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncListPreference"
 
@@ -53,6 +59,11 @@ private val SIZES = listOf(
     "larger" to "Larger, as thick as the floating button",
 )
 
+private val ENTRANCES = listOf(
+    "rise" to "Fade and rise",
+    "button" to "Grow from the floating button",
+)
+
 private val COLORS = listOf(
     "auto" to "Follow the style",
     "button" to "The floating button's",
@@ -66,6 +77,7 @@ private val BUTTONS = listOf(
     Triple("previous", "Previous" to "The previous comment in the navigation mode", "true"),
     Triple("mode", "Navigation mode" to "Chooses which comments the arrows move between", "true"),
     Triple("next", "Next" to "The next comment in the navigation mode", "true"),
+    Triple("sort", "Sort" to "Chooses how the comments are sorted", "false"),
     Triple("refresh", "Refresh" to "Loads the thread again", "false"),
     Triple("reply", "Reply" to "Replies to the post", "true"),
 )
@@ -119,9 +131,25 @@ private val commentBarSettingsPatch = resourcePatch(
             list(style, "${KEY}_direction", "Direction", "horizontal")
             list(style, "${KEY}_size", "Size", "regular")
             list(style, "${KEY}_colors", "Colors", "auto")
+            list(style, "${KEY}_entrance", "Coming in", "rise")
+            document.createElement(CHECK_BOX).let { row ->
+                row.setAttribute("android:key", "${KEY}_separators")
+                row.setAttribute("android:title", "Separate the buttons")
+                row.setAttribute("android:summary", "Draws a line between them in one pill")
+                row.setAttribute("android:defaultValue", "false")
+                style.appendChild(row)
+            }
             navigation.parentNode.insertBefore(style, navigation.nextSibling)
 
             val buttons = category("Navigation bar buttons")
+            document.createElement(ROW).let { row ->
+                row.setAttribute("android:key", "${KEY}_order")
+                row.setAttribute("android:title", "Button order")
+                row.setAttribute("android:summary",
+                    "Drag the buttons into the order they stand in, left to right or top to " +
+                        "bottom as the bar runs")
+                buttons.appendChild(row)
+            }
             BUTTONS.forEach { (name, words, default) ->
                 val row = document.createElement(CHECK_BOX)
                 row.setAttribute("android:key", "${KEY}_show_$name")
@@ -146,7 +174,7 @@ private val commentBarSettingsPatch = resourcePatch(
                 resources.appendChild(array)
             }
             for ((name, choices) in listOf("shape" to SHAPES, "direction" to DIRECTIONS,
-                    "size" to SIZES, "colors" to COLORS)) {
+                    "size" to SIZES, "colors" to COLORS, "entrance" to ENTRANCES)) {
                 array("${KEY}_${name}_entries", choices.map { it.second })
                 array("${KEY}_${name}_values", choices.map { it.first })
             }
@@ -158,8 +186,9 @@ private val commentBarSettingsPatch = resourcePatch(
 val commentBarPatch = bytecodePatch(
     name = "Customize the comment navigation bar",
     description = "Adds settings under Settings > Comments for Sync's navigation bar along the " +
-            "foot of a thread: which buttons it shows, Top and Refresh among them, one pill or " +
-            "separate pieces, horizontal or vertical, its size, and its colors.",
+            "foot of a thread: which buttons it shows, Top, Sort, and Refresh among them, one " +
+            "pill or separate pieces, their order, lines between the buttons, horizontal or " +
+            "vertical, its size, and its colors. The bar comes in whole as a thread opens.",
     default = true,
 ) {
     category("5. Interface")
@@ -172,6 +201,7 @@ val commentBarPatch = bytecodePatch(
         requireExtensionMethods(
             "$EXTENSION_CLASS_DESCRIPTOR->$DRESS_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$COMMENTS_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$ANIMATE_IN_METHOD",
         )
         Fingerprint(
             definingClass = EXTENSION_CLASS_DESCRIPTOR,
@@ -202,6 +232,41 @@ val commentBarPatch = bytecodePatch(
             returns.single(),
             "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->$DRESS_METHOD",
         )
+
+        // Sync's entrance, which grows each piece from nothing and slides the arrows in: in one
+        // pill only Reply could be seen popping. The whole bar comes in together instead. Found
+        // by the words Sync logs as it starts; at index 0, where nothing branches over it.
+        val animateIn = mutableClassDefBy(BAR).methods.singleOrNull { method ->
+            method.returnType == "V" && method.parameterTypes.isEmpty() &&
+                method.instructions.any {
+                    it.opcode == Opcode.CONST_STRING &&
+                        it.getReference<StringReference>()?.string == "ANIMATE IN"
+                }
+        } ?: throw PatchException("The comment navigation bar has no entrance")
+        animateIn.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->$ANIMATE_IN_METHOD
+                move-result v0
+                if-eqz v0, :sync_up_sync_entrance
+                return-void
+                :sync_up_sync_entrance
+                nop
+            """,
+        )
+
+        // The order's row, wired as any settings screen finishes loading its rows.
+        Fingerprint(
+            definingClass = "Lpa/d;",
+            name = "t3",
+            parameters = listOf("I"),
+            returnType = "V",
+        ).method.apply {
+            addInstructions(
+                instructions.count() - 1,
+                "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->settle(Lpa/d;)V",
+            )
+        }
 
         // A thread as it is given its view, for Top and Refresh to find their thread by.
         mutableClassDefBy(COMMENTS_FRAGMENT).methods.singleOrNull {

@@ -62,6 +62,8 @@ DOMAIN = {
     "sync_up_comment_bar_shape": (STR, ["pieces", "pill"]),
     "sync_up_comment_bar_direction": (STR, ["horizontal", "vertical"]),
     "sync_up_comment_bar_size": (STR, ["smaller", "regular", "larger"]),
+    "sync_up_comment_bar_separators": (B, [False, True]),
+    "sync_up_comment_bar_entrance": (STR, ["rise", "button"]),
     "sync_up_comment_bar_colors": (STR, ["auto", "button", "theme"]),
     "sync_up_bar_floating": (B, [True, False]),
     "sync_up_bar_glass": (STR, ["off", "clear", "frosted"]),

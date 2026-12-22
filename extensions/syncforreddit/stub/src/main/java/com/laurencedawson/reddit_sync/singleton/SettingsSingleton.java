@@ -32,6 +32,8 @@ public class SettingsSingleton {
     public static class Settings {
         /** {@code Show FAB}. */
         public boolean mainFab;
+        /** {@code Navigation bar} under Comments: whether the bar is shown at all. */
+        public boolean commentNavBar;
         /** {@code Navigation bar position} under Comments: 0 left, 1 center, 2 right. */
         public int commentNavigationPosition;
 

@@ -80,6 +80,13 @@ public final class ExpressiveSheets {
             if (top && ExpressiveConfig.toolbarMenus && ToolbarMenu.take(fragment, view, null)) {
                 return true;
             }
+            // A sort, opened from anywhere: the feed's chip, a button of the bar, the floating
+            // button, or the comment bar. A dropdown from the button pressed stands in for it,
+            // as a toolbar's does, rather than a sheet from the foot of the screen (issue #84).
+            if (ExpressiveConfig.toolbarMenus && isSort(fragment)) {
+                android.graphics.Rect pressed = ToolbarMenu.pressedAt(fragment, view);
+                if (pressed != null && ToolbarMenu.take(fragment, view, pressed)) return true;
+            }
             if (!ExpressiveConfig.sheets) return true;
             if (!top) underTheHandle(fragment);
             later(view, top, 0);
@@ -87,6 +94,43 @@ public final class ExpressiveSheets {
             Logger.printInfo(() -> "expressive: could not dress a sheet: " + ex);
         }
         return true;
+    }
+
+    /**
+     * Whether the sheet is one of Sync's sorts: posts by subreddit, profile, search, or
+     * multireddit ({@code "Subreddit sort"} and its kin), comments ({@code "Comment sort"}), or
+     * the span a sort is taken over, which is the one whose arguments carry {@code current_sort}.
+     */
+    private static boolean isSort(Object fragment) {
+        try {
+            Object title = fragment.getClass().getMethod("getTitle").invoke(fragment);
+            if (title instanceof String && ((String) title).endsWith(" sort")) return true;
+        } catch (Throwable ignored) {
+            // Not a sheet with a heading.
+        }
+        android.os.Bundle arguments = argumentsOf(fragment);
+        return arguments != null && arguments.containsKey("current_sort");
+    }
+
+    /** A fragment's arguments, found by shape: androidx's accessor is renamed. */
+    @Nullable
+    private static android.os.Bundle argumentsOf(Object fragment) {
+        for (Class<?> type = fragment.getClass(); type != null; type = type.getSuperclass()) {
+            if (!type.getName().equals("androidx.fragment.app.Fragment")) continue;
+            for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+                if (method.getParameterTypes().length != 0
+                        || method.getReturnType() != android.os.Bundle.class
+                        || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
+                try {
+                    method.setAccessible(true);
+                    Object found = method.invoke(fragment);
+                    if (found instanceof android.os.Bundle) return (android.os.Bundle) found;
+                } catch (Throwable ignored) {
+                    // requireArguments throws where there are none.
+                }
+            }
+        }
+        return null;
     }
 
     /**

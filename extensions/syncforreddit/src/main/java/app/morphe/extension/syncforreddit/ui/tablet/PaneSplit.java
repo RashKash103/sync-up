@@ -356,7 +356,10 @@ public final class PaneSplit {
         }
         View line = lineIn(first, density);
         if (line != null) {
-            int shown = dual && shown() ? View.INVISIBLE : View.VISIBLE;
+            // With no second pane the line divides nothing, and stood down the edge of the
+            // screen: faint in Sync's own shadow, a plain gray line in Expressive.
+            boolean alone = second.getVisibility() != View.VISIBLE;
+            int shown = alone || (dual && shown()) ? View.INVISIBLE : View.VISIBLE;
             if (line.getVisibility() != shown) line.setVisibility(shown);
         }
 

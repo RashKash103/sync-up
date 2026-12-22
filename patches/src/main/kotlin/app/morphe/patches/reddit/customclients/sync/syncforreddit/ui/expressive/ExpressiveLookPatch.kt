@@ -89,8 +89,9 @@ private val PAGE = listOf(
             "The three dots on More actions open every action with a switch, and a handle to " +
                 "drag the shown ones into order", true),
         Switch("${KEY}_toolbar_menus", "Menus as dropdowns",
-            "A menu opened from a button in the toolbar, or from a card's chevron, drops down " +
-                "from that button rather than as a sheet", true),
+            "A menu opened from a button in the toolbar or a card's chevron, and every sort " +
+                "wherever it is opened, drops down from the button pressed rather than as a " +
+                "sheet", true),
         Switch("${KEY}_dialogs", "Dialogs", "Rounded dialogs on Material's container color", true),
         Switch("${KEY}_comments", "Comments", "Each thread as a group of rows, as the settings " +
             "are, and a comment's actions as a connected group of buttons", true),

@@ -837,6 +837,24 @@ final class ToolbarMenu {
     }
 
     /**
+     * Where a sort menu opened from anywhere stands: the button under the touch that opened it,
+     * on the screen, wherever in the window it is. Sync notes every touch in an activity and
+     * hands the last one to each sheet as it is made, so this is the bar's button, the floating
+     * button's action, the comment bar's button, or the feed's sort chip, whichever was pressed.
+     *
+     * @return Null where the sheet carries no touch or nothing clickable is under it.
+     */
+    @Nullable
+    static Rect pressedAt(Object fragment, View view) {
+        float[] touch = touchOf(fragment);
+        Activity activity = activityOf(view.getContext());
+        if (touch == null || touch[0] < 0 || activity == null) return null;
+        View button = deepestClickable(activity.getWindow().getDecorView(),
+                (int) touch[0], (int) touch[1]);
+        return button == null ? null : onScreen(button);
+    }
+
+    /**
      * The button in the toolbar under the touch, on the screen, or a place at the end of the
      * toolbar where none is found.
      */

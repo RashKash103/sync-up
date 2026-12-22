@@ -113,6 +113,11 @@ address of anything the reader runs or typed in themselves.
 
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
+- [ ] **A setting a style locks (`StyleLocks.declare`) cannot be changed while locked.** Tap the
+  locked row on a device: nothing may open. A row with its own tap handler (`Preference.A0`) asks
+  `StyleLocks.locked(key)` at the top of the handler, as the font's and the icon set's do; turning
+  the row off alone does not stop that handler, which is how both shipped pressable. Then lift the
+  lock and tap again: it must open.
 - [ ] **It is tested in every released style** (Stock, Glass, and Expressive), light and dark, if it draws
   anything. A new thing drawn works in every style, dressed by each style that dresses what is
   around it, unless it is a feature of one style alone. See

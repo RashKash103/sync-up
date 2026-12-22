@@ -318,6 +318,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     navigation drawer.
 - <a name="disable-ads"></a>**Disable ads**, <a name="disable-sync-for-lemmy-bottom-sheet"></a>**Disable Sync for Lemmy bottom sheet** — Removes the ads shown between
   posts, and the prompt to sign up to Sync for Lemmy at startup.
+- <a name="show-a-posted-comment-straight-away"></a>**Show a posted comment straight away** —
+  Reddit answers some new comments and edits in a newer, compact shape, and the app read every
+  one of those as a failure: the comment was posted, but it did not appear until the thread was
+  refreshed, and the app's only word about it was a notification many phones never show. This
+  puts such an answer back in the shape the app reads, so the comment appears where it belongs
+  as soon as it is sent, with its own upvote. An answer that already reads correctly, or that
+  names an error, is left exactly as it is.
 
 #### Media
 
@@ -881,7 +888,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Each of the first four can be left alone, taken off, or **replaced** with one of the actions
   from Sync's own actions sheet — Saved, Search, Submit, Profile, Settings and eighteen others —
   drawn under the name and the icon Sync gives it there. Button 5 is a further button beside
-  them, which is *None* until something is chosen for it.
+  them, which is *None* until something is chosen for it. Two actions of this bundle's own are
+  offered as well: **Report a Sync problem**, and **Sort posts**, which opens the sort of the
+  feed in front, exactly as the sort button in its toolbar does. In tablet mode, with a post
+  open beside the feed, it is still the feed's sort.
 
   Only one further button, because the bottom bar has room for five and the rail for seven,
   counted over every item the menu holds rather than over the ones being drawn — so taking
@@ -1010,8 +1020,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   are next opened.
 - <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** — Sync's floating button carries one of three things,
   and everything else it can do is behind the *More actions* sheet. This puts up to three more of
-  Sync's own actions beside it, chosen from the two dozen that sheet already offers, with the
-  button's own action last — four in all. Each is one of Sync's own, carried out by the call Sync
+  Sync's own actions beside it, chosen from the two dozen that sheet already offers, or
+  *Sort posts* from above, with the button's own action last — four in all. Each is one of Sync's own, carried out by the call Sync
   carries it out with; nothing new is added to the app. What is drawn is laid over Sync's button
   rather than replacing it, so the button goes on deciding what it is for and goes on sliding and
   fading away with the feed, and where any of it fails the button is given back what it draws
@@ -1320,8 +1330,25 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     pill, and a column of pieces, sit on the middle of where the floating button would, as far
     in from that side as from the foot.
   - **Navigation bar buttons**: a switch for each of Sync's (Collapse, Previous, Navigation mode,
-    Next, and Reply) and two more, **Top**, which goes to the top of the thread, and
-    **Refresh**, which loads it again. Top and Refresh start off.
+    Next, and Reply) and three more: **Top**, which goes to the top of the thread, **Sort**,
+    which opens the comment sort as the sort button in the thread's toolbar does, and
+    **Refresh**, which loads it again. Top, Sort, and Refresh start off. Sort and Refresh wear
+    the icons the floating button's *Sort posts* and *Refresh* do, so they follow the icon set;
+    Top keeps a chevron under a line, since Sync's *Scroll to top* is a bare chevron like
+    Previous beside it.
+  - **Button order**: the buttons dragged into the order they stand in, in a list with a handle
+    on each. The list says which way it reads for the bar as it is set: left to right for a
+    row, top to bottom for a column. In one pill every button follows the order; as Sync's
+    separate pieces, Collapse and Reply keep their own round pieces at the two ends, whichever
+    comes first in the order at the start, and the rest follow it in the middle. A button
+    turned off keeps its place, shown faded, and *Reset order* puts Sync's own order back.
+  - **Separate the buttons**: a line between each of the buttons shown in one pill, as the
+    floating button's extra actions can have. Off until turned on.
+  - **Coming in**: Sync grows each piece in from nothing as a thread opens, which in one pill
+    reads as Reply popping on its own. The bar comes in whole instead: **Fade and rise**, the
+    default, rises and grows as it fades in, and **Grow from the floating button** opens it as
+    a circle where the floating button stands and widens it into the bar, upwards for a
+    column.
 
   Left as they are, the bar is Sync's own.
 - <a name="resizable-panes"></a>**Resizable panes** — In tablet mode, three dots mark what can
@@ -1482,7 +1509,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     each switch does is still Sync's, and the sheet's grid follows at once.
   - **Menus as dropdowns**: a menu opened from a button in the toolbar, such as the sort or
     *More actions*, drops down from that button as Material's menu, with the chosen sort a pill,
-    rather than as a sheet from the top of the screen. A post's menu, opened from its chevron,
+    rather than as a sheet from the top of the screen. **Every sort does the same, wherever it is
+    opened**: the feed's sort chip, *Sort posts* on the bottom bar, the side bar, or the floating
+    button, and *Sort* on the comment navigation bar each open the sort as a dropdown from the
+    button pressed, rather than as a sheet from the foot of the screen; Top and Controversial
+    open their time spans in the same place. A post's menu, opened from its chevron,
     drops down from the chevron the same way, its sections split by dividers. A menu grows open
     from its button and fades as it closes, and Back closes it. Every choice is still Sync's own:
     Top's arrow opens its spans as a menu of their own.

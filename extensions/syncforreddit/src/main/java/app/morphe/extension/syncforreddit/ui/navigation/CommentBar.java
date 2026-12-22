@@ -41,6 +41,9 @@ public final class CommentBar {
     static final String SIZE = PREFIX + "_size";
     static final String COLORS = PREFIX + "_colors";
     static final String SHOW = PREFIX + "_show_";
+    static final String SEPARATORS = PREFIX + "_separators";
+    static final String ORDER = PREFIX + "_order";
+    static final String ENTRANCE = PREFIX + "_entrance";
     static final String HORIZONTAL = "horizontal";
     static final String VERTICAL = "vertical";
 
@@ -113,10 +116,11 @@ public final class CommentBar {
 
     private static String key() {
         StringBuilder key = new StringBuilder();
-        for (String name : new String[] {SHAPE, DIRECTION, SIZE, COLORS}) {
+        for (String name : new String[] {SHAPE, DIRECTION, SIZE, COLORS, ORDER}) {
             key.append(SyncUpSettings.word(name, "")).append('/');
         }
         for (String part : PARTS) key.append(shown(part) ? '1' : '0');
+        key.append(SyncUpSettings.flag(SEPARATORS, false) ? 'l' : '-');
         key.append('/').append(fill()).append('/').append(ink());
         try {
             key.append('/').append(com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x()
@@ -127,17 +131,173 @@ public final class CommentBar {
         return key.toString();
     }
 
-    /** Sync's parts and ours, in the order they stand. */
+    /** Sync's parts and ours, in the order they stand unless the reader orders them. */
     private static final String[] PARTS = {"collapse", "top", "previous", "mode", "next",
-            "refresh", "reply"};
+            "sort", "refresh", "reply"};
+
+    /**
+     * The order chosen, every part in it once. A part the saved order does not name, such as
+     * one added by a later build, takes its place from the default order: after the last of
+     * the parts that come before it there.
+     */
+    static java.util.List<String> order() {
+        java.util.List<String> order = new java.util.ArrayList<>();
+        for (String word : SyncUpSettings.word(ORDER, "").split(",")) {
+            String part = word.trim();
+            if (java.util.Arrays.asList(PARTS).contains(part) && !order.contains(part)) {
+                order.add(part);
+            }
+        }
+        for (int at = 0; at < PARTS.length; at++) {
+            if (order.contains(PARTS[at])) continue;
+            int place = 0;
+            for (int before = 0; before < at; before++) {
+                int found = order.indexOf(PARTS[before]);
+                if (found >= 0) place = found + 1;
+            }
+            order.add(place, PARTS[at]);
+        }
+        return order;
+    }
+
+    /**
+     * Puts the parts in the order chosen. In one pill every part stands in the middle, in that
+     * order. As Sync's separate pieces, Collapse and Reply keep their own round pieces at the two
+     * ends, whichever of them comes first in the order on the left, and the rest stand in the
+     * middle piece in order. Views are only moved where they are not already in place, and they
+     * stay inside the bar, so Sync's listeners and fields keep them.
+     */
+    private static void arrange(LinearLayout row, LinearLayout middle, boolean pill,
+            View[] byPart) {
+        java.util.List<String> order = order();
+        java.util.List<View> inMiddle = new java.util.ArrayList<>();
+        java.util.List<View> ends = new java.util.ArrayList<>();
+        for (String part : order) {
+            View view = byPart[java.util.Arrays.asList(PARTS).indexOf(part)];
+            if (view == null) continue;
+            boolean end = "collapse".equals(part) || "reply".equals(part);
+            if (end && !pill) ends.add(view);
+            else inMiddle.add(view);
+        }
+        java.util.List<View> outer = new java.util.ArrayList<>();
+        if (!ends.isEmpty()) outer.add(ends.get(0));
+        outer.add(middle);
+        if (ends.size() > 1) outer.add(ends.get(1));
+        place(row, outer);
+        place(middle, inMiddle);
+    }
+
+    /** Puts views at the start of a layout in this order, moving only what is out of place. */
+    private static void place(LinearLayout parent, java.util.List<View> wanted) {
+        for (int at = 0; at < wanted.size(); at++) {
+            View view = wanted.get(at);
+            if (view.getParent() == parent && parent.indexOfChild(view) == at) continue;
+            if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+            parent.addView(view, Math.min(at, parent.getChildCount()));
+        }
+    }
+
+    /** Wires the order's row as a settings screen loads, where the screen holds it. */
+    public static void settle(pa.d screen) {
+        try {
+            androidx.preference.Preference row = screen.y(ORDER);
+            if (row == null) return;
+            row.A0(tapped -> {
+                android.app.Activity activity = activityOf(tapped.k());
+                if (activity != null) editOrder(activity);
+                return true;
+            });
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "comment bar: could not settle the order's row: " + ex);
+        }
+    }
+
+    @Nullable
+    private static android.app.Activity activityOf(android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof android.app.Activity) return (android.app.Activity) context;
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    private static void editOrder(android.app.Activity activity) {
+        float density = activity.getResources().getDisplayMetrics().density;
+        java.util.List<app.morphe.extension.syncforreddit.settings.OrderEditor.Entry> entries =
+                new java.util.ArrayList<>();
+        for (String part : order()) {
+            entries.add(new app.morphe.extension.syncforreddit.settings.OrderEditor.Entry(
+                    part, nameOf(part), iconOf(activity, part, density), !shown(part)));
+        }
+        // The list always runs down the screen, and the bar may run across it, so it says which
+        // way it reads for the bar as it is set now.
+        boolean vertical = VERTICAL.equals(SyncUpSettings.word(DIRECTION, HORIZONTAL));
+        String first = vertical ? "Top" : "Left end";
+        String last = vertical ? "Bottom" : "Right end";
+        String note = (vertical
+                ? "The bar is a column, so the first button here is at its top and the last at "
+                        + "its bottom."
+                : "The bar is a row, so the first button here is at its left end and the last "
+                        + "at its right.")
+                + " Drag a button by its handle. As separate pieces, Collapse and Reply keep the "
+                + "two ends.";
+        app.morphe.extension.syncforreddit.settings.OrderEditor.show(activity, "Button order",
+                note, first, last, entries, java.util.Arrays.asList(PARTS),
+                order -> SyncUpSettings.store().edit()
+                        .putString(ORDER, android.text.TextUtils.join(",", order)).apply());
+    }
+
+    private static String nameOf(String part) {
+        switch (part) {
+            case "collapse": return "Collapse";
+            case "top": return "Top";
+            case "previous": return "Previous";
+            case "mode": return "Navigation mode";
+            case "next": return "Next";
+            case "sort": return "Sort";
+            case "refresh": return "Refresh";
+            default: return "Reply";
+        }
+    }
+
+    /** The icon each part wears on the bar, for the order's list. */
+    @Nullable
+    private static Drawable iconOf(android.content.Context context, String part, float density) {
+        float stroke = Math.max(2f, 2 * density);
+        int ink = 0xFF000000;
+        try {
+            switch (part) {
+                case "top": return new PillIcon(PillIcon.Shape.TOP, ink, stroke);
+                case "previous": return new PillIcon(PillIcon.Shape.UP, ink, stroke);
+                case "next": return new PillIcon(PillIcon.Shape.DOWN, ink, stroke);
+                case "sort":
+                case "refresh": {
+                    int icon = iconFor("sort".equals(part) ? PillIcon.Shape.SORT
+                            : PillIcon.Shape.REFRESH);
+                    return icon == 0 ? null : context.getDrawable(icon).mutate();
+                }
+                default: {
+                    String name = "collapse".equals(part) ? "arrow_collapse"
+                            : "mode".equals(part) ? "outline_explore_24" : "outline_reply";
+                    int id = context.getResources().getIdentifier(name, "drawable",
+                            context.getPackageName());
+                    return id == 0 ? null : context.getDrawable(id).mutate();
+                }
+            }
+        } catch (Throwable ex) {
+            return null;
+        }
+    }
 
     private static boolean shown(String part) {
-        boolean fallback = !"top".equals(part) && !"refresh".equals(part);
+        boolean fallback = !"top".equals(part) && !"refresh".equals(part)
+                && !"sort".equals(part);
         return SyncUpSettings.flag(SHOW + part, fallback);
     }
 
     private static final String TOP_TAG = "sync-up-comment-bar-top";
     private static final String REFRESH_TAG = "sync-up-comment-bar-refresh";
+    private static final String SORT_TAG = "sync-up-comment-bar-sort";
 
     private static void apply(LinearLayout bar) {
         float density = bar.getResources().getDisplayMetrics().density;
@@ -162,22 +322,30 @@ public final class CommentBar {
         boolean vertical = VERTICAL.equals(SyncUpSettings.word(DIRECTION, HORIZONTAL));
         float scale = scale();
 
-        // Ours, made once, in the middle beside Sync's arrows: Top first, Refresh last.
+        // Ours, made once, in the middle beside Sync's arrows: Top first, then Sort and Refresh
+        // last.
         View top = ours(middle, TOP_TAG, PillIcon.Shape.TOP, 0, ink, density,
                 () -> toTheTop(bar));
+        View sort = ours(middle, SORT_TAG, PillIcon.Shape.SORT, -1, ink, density,
+                () -> app.morphe.extension.syncforreddit.ui.sort.Sorts.comments(bar));
         View refresh = ours(middle, REFRESH_TAG, PillIcon.Shape.REFRESH, -1, ink, density,
                 () -> refresh(bar));
+        arrange(row, middle, pill, new View[] {collapse, top, previous, mode, next, sort,
+                refresh, reply});
 
         show(collapse, shown("collapse"));
         show(top, shown("top"));
         show(previous, shown("previous"));
         show(mode, shown("mode"));
         show(next, shown("next"));
+        show(sort, shown("sort"));
         show(refresh, shown("refresh"));
         show(reply, shown("reply"));
         // The middle goes where everything in it has.
+        // In one pill Collapse and Reply stand inside the middle as well.
         boolean any = shown("top") || shown("previous") || shown("mode") || shown("next")
-                || shown("refresh");
+                || shown("sort") || shown("refresh")
+                || (pill && (shown("collapse") || shown("reply")));
         show(middle, any);
         if (vertical) scale = Math.min(scale, roomFor(bar, pill));
 
@@ -189,7 +357,7 @@ public final class CommentBar {
         row.setGravity(centered);
         middle.setGravity(centered);
 
-        for (View button : new View[] {collapse, top, previous, mode, next, refresh, reply}) {
+        for (View button : new View[] {collapse, top, previous, mode, next, sort, refresh, reply}) {
             size(button, scale, vertical, pill);
         }
 
@@ -222,8 +390,11 @@ public final class CommentBar {
             } else {
                 piece.setOutlineProvider(outlines.get(piece));
                 piece.setClipToOutline(true);
-                // Vertical, Sync's gaps between the pieces run down rather than across.
-                margin(piece, vertical ? TURNED : SYNCS);
+                // Sync's layout gives Collapse its gap on its right and Reply its gap on its
+                // left, so an order that swaps the ends would leave each gap facing the edge and
+                // the pieces touching. The gap goes by place instead: after the first piece and
+                // before the last, as wide as Sync's own, and down rather than across vertically.
+                gapByPlace(row, piece, middle, collapse, reply, vertical);
             }
         }
         place(row, pill, vertical, scale, density);
@@ -245,6 +416,13 @@ public final class CommentBar {
             row.setClipToOutline(false);
             row.setElevation(0);
         }
+        // Lines between the buttons, as the floating button's extra actions can have: drawn by
+        // the layouts themselves, so a button that is hidden leaves no line behind it.
+        boolean lines = pill && SyncUpSettings.flag(SEPARATORS, false);
+        int lineInk = ink != 0 ? ink : sOwnInk(middle);
+        divide(row, lines, lineInk, vertical, scale, density);
+        divide(middle, lines, lineInk, vertical, scale, density);
+
         // An earlier build put the pill on the bar itself.
         if (bar.getBackground() instanceof GradientDrawable) {
             bar.setBackground(null);
@@ -394,23 +572,67 @@ public final class CommentBar {
         }
     }
 
+    /** Each button of ours by the drawable it was last given, so it is set only on a change. */
+    private static final Map<View, Integer> icons = new ScreenMap<>();
+
+    /**
+     * The icon the floating button draws the same action with, so the two match and both follow
+     * the icon set: Sync's own for Refresh (15), and the toolbar's sort for Sort. Nought where it
+     * cannot be had, and the button is drawn by hand instead. Top keeps its own, a chevron under
+     * a line: Sync's Scroll to top is a bare up chevron in most sets, the same as Previous beside
+     * it.
+     */
+    private static int iconFor(PillIcon.Shape shape) {
+        try {
+            if (shape == PillIcon.Shape.REFRESH) return t7.b.d(15);
+            if (shape == PillIcon.Shape.SORT) {
+                return app.morphe.extension.syncforreddit.ui.actions.SyncUpActions.iconOf(
+                        app.morphe.extension.syncforreddit.ui.actions.SyncUpActions.SORT_POSTS);
+            }
+        } catch (Throwable ex) {
+            // Drawn by hand.
+        }
+        return 0;
+    }
+
+    /** Gives one of ours its icon and ink, setting only what has changed. */
+    private static void dressOurs(ImageView image, PillIcon.Shape shape, int color, float density) {
+        int icon = iconFor(shape);
+        if (icon != 0) {
+            Integer had = icons.get(image);
+            if (had == null || had != icon) {
+                image.setImageResource(icon);
+                icons.put(image, icon);
+            }
+            ColorStateList tint = image.getImageTintList();
+            if (tint == null || tint.getDefaultColor() != color) {
+                image.setImageTintList(ColorStateList.valueOf(color));
+            }
+            return;
+        }
+        Drawable now = image.getDrawable();
+        if (!(now instanceof PillIcon) || ((PillIcon) now).color() != color) {
+            image.setImageTintList(null);
+            image.setImageDrawable(new PillIcon(shape, color, Math.max(2f, 2 * density)));
+            icons.remove(image);
+        }
+    }
+
     /** One of ours, made where it is not there yet, or given its ink again where it is. */
     private static View ours(LinearLayout middle, String tag, PillIcon.Shape shape, int at,
             int ink, float density, Runnable tap) {
         View found = middle.findViewWithTag(tag);
         int color = ink != 0 ? ink : sOwnInk(middle);
-        float stroke = Math.max(2f, 2 * density);
         if (found instanceof ImageView) {
-            Drawable now = ((ImageView) found).getDrawable();
-            if (!(now instanceof PillIcon) || ((PillIcon) now).color() != color) {
-                ((ImageView) found).setImageDrawable(new PillIcon(shape, color, stroke));
-            }
+            dressOurs((ImageView) found, shape, color, density);
             return found;
         }
         ImageView made = new ImageView(middle.getContext());
         made.setTag(tag);
-        made.setImageDrawable(new PillIcon(shape, color, stroke));
-        made.setContentDescription(shape == PillIcon.Shape.TOP ? "Top" : "Refresh");
+        made.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        dressOurs(made, shape, color, density);
+        made.setContentDescription(shape == PillIcon.Shape.TOP ? "Top"
+                : shape == PillIcon.Shape.SORT ? "Sort" : "Refresh");
         android.util.TypedValue ripple = new android.util.TypedValue();
         if (middle.getContext().getTheme().resolveAttribute(
                 android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
@@ -435,6 +657,144 @@ public final class CommentBar {
         } catch (Throwable ex) {
             return 0xFFFFFFFF;
         }
+    }
+
+    /** What each layout's dividers were last set to, so they are set again only on a change. */
+    private static final Map<View, String> dividers = new ScreenMap<>();
+
+    /**
+     * Turns a layout's dividers on or off: a line of 1dp at half a button's length, in the icons'
+     * ink at the floating button's separators' weight.
+     */
+    private static void divide(LinearLayout layout, boolean on, int ink, boolean vertical,
+            float scale, float density) {
+        String key = on ? ink + "/" + vertical + "/" + scale : "off";
+        if (key.equals(dividers.get(layout))) return;
+        dividers.put(layout, key);
+        if (!on) {
+            if (layout.getShowDividers() != LinearLayout.SHOW_DIVIDER_NONE) {
+                layout.setShowDividers(LinearLayout.SHOW_DIVIDER_NONE);
+            }
+            return;
+        }
+        int thickness = Math.max(1, Math.round(density));
+        GradientDrawable line = new GradientDrawable();
+        line.setColor(android.graphics.Color.argb(60, android.graphics.Color.red(ink),
+                android.graphics.Color.green(ink), android.graphics.Color.blue(ink)));
+        // The layout draws a divider across its whole depth, less this padding at each end, so
+        // a quarter of a button's depth off each end leaves the line half the button.
+        line.setSize(thickness, thickness);
+        int across = Math.round((vertical ? 56 : 40) * scale * density);
+        layout.setDividerDrawable(line);
+        layout.setDividerPadding(across / 4);
+        layout.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+    }
+
+    /**
+     * Sync's entrance for the bar as a thread opens, stood in for: Sync grows each piece from
+     * nothing and slides the arrows in from above and below, so in one pill only Reply could be
+     * seen popping on its own. The bar comes in whole instead, rising and growing as it fades in,
+     * on Material's emphasized curve.
+     *
+     * @return Whether it was answered here, so Sync's own is not run.
+     */
+    public static boolean animateIn(LinearLayout bar) {
+        try {
+            if (!isPatchIncluded()) return false;
+            // Sync's does nothing unless the bar is away and meant to be shown at all.
+            if (bar.getVisibility() != View.GONE) return true;
+            com.laurencedawson.reddit_sync.singleton.SettingsSingleton.Settings settings =
+                    com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x();
+            if (settings == null || !settings.commentNavBar) return true;
+            bar.setVisibility(View.VISIBLE);
+            // Every piece where it rests: what Sync's entrance would have left them at.
+            for (String name : new String[] {"nav_collapse", "inner_wrapper", "nav_previous",
+                    "nav_next", "nav_reply"}) {
+                View piece = part(bar, name);
+                if (piece == null) continue;
+                piece.animate().cancel();
+                piece.setScaleX(1f);
+                piece.setScaleY(1f);
+                piece.setTranslationY(0f);
+            }
+            if (!bar.isAttachedToWindow()) return true;
+            float density = bar.getResources().getDisplayMetrics().density;
+            if ("button".equals(SyncUpSettings.word(ENTRANCE, "rise"))) {
+                fromTheButton(bar);
+                return true;
+            }
+            bar.animate().cancel();
+            bar.setAlpha(0f);
+            bar.post(() -> {
+                // Grown from the foot of the buttons, the middle across, once laid out.
+                bar.setPivotX(bar.getWidth() / 2f);
+                bar.setPivotY(bar.getHeight() - bar.getPaddingBottom());
+                bar.setScaleX(0.85f);
+                bar.setScaleY(0.85f);
+                bar.setTranslationY(16 * density);
+                bar.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                        .setDuration(350)
+                        .setInterpolator(new android.view.animation.PathInterpolator(
+                                0.05f, 0.7f, 0.1f, 1f))
+                        .start();
+            });
+            return true;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "comment bar: could not bring the bar in: " + ex);
+            return false;
+        }
+    }
+
+    /**
+     * The bar opening out of where the floating button stands: revealed as a circle the size of
+     * the bar's own thickness, at the end of it the button sits at, widening into the whole bar.
+     * The button stands at the side Sync's Navigation bar position names, or in the middle for
+     * the center; a column opens upwards from its foot, where the button is.
+     */
+    private static void fromTheButton(LinearLayout bar) {
+        View inner = part(bar, "inner_wrapper");
+        View row = inner == null || !(inner.getParent() instanceof View) ? bar
+                : (View) inner.getParent();
+        row.setAlpha(0f);
+        row.post(() -> {
+            try {
+                int wide = row.getWidth();
+                int tall = row.getHeight();
+                if (wide <= 0 || tall <= 0 || !row.isAttachedToWindow()) {
+                    row.setAlpha(1f);
+                    return;
+                }
+                boolean column = VERTICAL.equals(SyncUpSettings.word(DIRECTION, HORIZONTAL));
+                int side = 2;
+                try {
+                    side = com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x()
+                            .commentNavigationPosition;
+                } catch (Throwable ignored) {
+                    // On the right, as Sync puts it unless told otherwise.
+                }
+                float thick = column ? wide : tall;
+                float cx;
+                float cy;
+                if (column) {
+                    cx = wide / 2f;
+                    cy = tall - thick / 2f;
+                } else {
+                    cy = tall / 2f;
+                    cx = side == 0 ? thick / 2f : side == 1 ? wide / 2f : wide - thick / 2f;
+                }
+                float reach = (float) Math.hypot(Math.max(cx, wide - cx), Math.max(cy, tall - cy));
+                android.animation.Animator reveal = android.view.ViewAnimationUtils
+                        .createCircularReveal(row, Math.round(cx), Math.round(cy), thick / 2f, reach);
+                reveal.setDuration(420);
+                reveal.setInterpolator(new android.view.animation.PathInterpolator(
+                        0.05f, 0.7f, 0.1f, 1f));
+                row.setAlpha(1f);
+                reveal.start();
+            } catch (Throwable ex) {
+                row.setAlpha(1f);
+                Logger.printInfo(() -> "comment bar: could not grow the bar from the button: " + ex);
+            }
+        });
     }
 
     private static void show(@Nullable View view, boolean shown) {
@@ -485,6 +845,49 @@ public final class CommentBar {
     private static final int TURNED = 2;
 
     /** A piece's margins: none, Sync's, or Sync's turned to run down rather than across. */
+    /**
+     * Gives an end piece Sync's gap on the side that faces the middle, and the middle none of
+     * its own on either side, keeping each piece's margins across the bar as Sync set them.
+     */
+    private static void gapByPlace(LinearLayout row, View piece, View middle,
+            @Nullable View collapse, @Nullable View reply, boolean vertical) {
+        if (!(piece.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) piece.getLayoutParams();
+        if (!margins.containsKey(piece)) {
+            margins.put(piece, new int[] {params.leftMargin, params.topMargin,
+                    params.rightMargin, params.bottomMargin});
+        }
+        int[] was = margins.get(piece);
+        int gap = Math.max(syncsGap(collapse), syncsGap(reply));
+        int at = row.indexOfChild(piece);
+        int middleAt = row.indexOfChild(middle);
+        int before = piece != middle && at > middleAt ? gap : 0;
+        int after = piece != middle && at < middleAt ? gap : 0;
+        // Across the bar, what Sync set: top and bottom in a row, turned to the sides in a column.
+        int[] want = vertical
+                ? new int[] {was[1], before, was[3], after}
+                : new int[] {before, was[1], after, was[3]};
+        if (params.leftMargin != want[0] || params.topMargin != want[1]
+                || params.rightMargin != want[2] || params.bottomMargin != want[3]) {
+            params.setMargins(want[0], want[1], want[2], want[3]);
+            piece.setLayoutParams(params);
+        }
+    }
+
+    /** The gap Sync's layout puts beside an end piece, from the margins it first had. */
+    private static int syncsGap(@Nullable View piece) {
+        if (piece == null) return 0;
+        int[] was = margins.get(piece);
+        if (was == null && piece.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams params =
+                    (ViewGroup.MarginLayoutParams) piece.getLayoutParams();
+            was = new int[] {params.leftMargin, params.topMargin, params.rightMargin,
+                    params.bottomMargin};
+            margins.put(piece, was);
+        }
+        return was == null ? 0 : Math.max(was[0], was[2]);
+    }
+
     private static void margin(View piece, int which) {
         if (!(piece.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) piece.getLayoutParams();
