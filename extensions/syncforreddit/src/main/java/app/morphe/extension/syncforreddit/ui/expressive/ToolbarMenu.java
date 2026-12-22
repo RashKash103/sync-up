@@ -109,11 +109,24 @@ final class ToolbarMenu {
         view.post(() -> {
             try {
                 if (!dialog.isShowing()) return;
-                // Again once shown: the sheet gives its window its animation as it starts.
-                if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(0);
+                // Again once shown: the sheet gives its window its animation as it starts, and
+                // colors its navigation bar then too, which left an opaque band across the foot
+                // of the screen in dark mode, where the bar's color differs from the page.
+                if (dialog.getWindow() != null) {
+                    dialog.getWindow().setWindowAnimations(0);
+                    dialog.getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+                }
                 View root = view.getRootView();
-                if (!build(root, dialog, touch, from) && tries < 10) {
+                if (build(root, dialog, touch, from)) return;
+                if (tries < 10) {
                     later(view, dialog, touch, from, tries + 1);
+                } else if (tries < 60) {
+                    // A list that loads from Reddit, the flair list, a subreddit's mods, or
+                    // trophies, has no rows for a moment: asked again for up to five seconds.
+                    view.postDelayed(() -> later(view, dialog, touch, from, tries + 1), 80);
+                } else {
+                    // Nothing to make a menu of: the sheet is given back as it was.
+                    show(root);
                 }
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "expressive: could not open a toolbar menu: " + ex);
@@ -152,7 +165,7 @@ final class ToolbarMenu {
                 // Gone for good, whatever Sync's own exit does to the sheet's opacity.
                 View sheet = pane.getRootView().findViewById(ExpressiveLook.id(SHEET));
                 if (sheet != null) sheet.setVisibility(View.INVISIBLE);
-                if (dialog.isShowing()) dialog.cancel();
+                if (dialog.isShowing()) gone(dialog);
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "expressive: could not close a toolbar menu: " + ex);
             }
@@ -164,13 +177,37 @@ final class ToolbarMenu {
     }
 
     /**
+     * Takes the sheet's window away at once. The menu has already played its exit, and the
+     * sheet under it is invisible, but Sync's sheets ask Material to dismiss with an animation
+     * ({@code BottomSheetDialog.u(true)} in {@code s9.f}), so a cancel slid the invisible sheet
+     * the height of the screen and then played the window's own exit, and the window took every
+     * touch until it was gone: about 600ms on the emulator and seconds on a phone, during which
+     * the page would not scroll and the chevron stayed turned. Nothing of Sync's answers a
+     * cancel as distinct from a dismiss, so the sheet is dismissed, with no window animation.
+     */
+    private static void gone(Dialog dialog) {
+        try {
+            if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(0);
+        } catch (Throwable ignored) {
+            // The window's exit then plays; the sheet still goes.
+        }
+        dialog.dismiss();
+    }
+
+    /**
      * Hands a choice to the sheet once the menu has left, and settles it if the sheet is still
      * open a moment later: closed where another sheet has come up over it, and the menu brought
      * back otherwise. A choice nearly always closes the sheet, but the overflow menu's Sort once
      * opened the sort sheet over it and left it open, and the clear sheet's window then sat over
      * the page, taking every tap and answering none, until the app was closed.
      */
+    /** The row last chosen in a menu, and when, for a menu it opens to drop from. */
+    @Nullable private static Rect chosenAt;
+    private static long chosenWhen;
+
     private static void choose(View view, View target, View sheet, Dialog dialog) {
+        chosenAt = onScreen(view);
+        chosenWhen = android.os.SystemClock.uptimeMillis();
         View pane = menuOf(view);
         leave(pane, () -> {
             tap(target, sheet);
@@ -191,7 +228,7 @@ final class ToolbarMenu {
                     // menu's Sort opens the sort sheet. Closed, as Sync meant it to be.
                     View sheet = pane.getRootView().findViewById(ExpressiveLook.id(SHEET));
                     if (sheet != null) sheet.setVisibility(View.INVISIBLE);
-                    dialog.cancel();
+                    gone(dialog);
                     Logger.printInfo(() -> "expressive: a toolbar menu's choice opened another"
                             + " sheet over its own, so its own is closed");
                     return;
@@ -266,6 +303,7 @@ final class ToolbarMenu {
         Context context = root.getContext();
         float density = context.getResources().getDisplayMetrics().density;
         boolean dark = ExpressiveLook.dark();
+        palette = Ink.of(dark);
 
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -278,12 +316,8 @@ final class ToolbarMenu {
         pane.setVerticalScrollBarEnabled(false);
         pane.setOverScrollMode(View.OVER_SCROLL_NEVER);
         pane.addView(column);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(Colors.container(dark));
-        shape.setCornerRadius(16 * density);
-        pane.setBackground(shape);
+        palette.pane(pane, density);
         pane.setClipToOutline(true);
-        pane.setElevation(3 * density);
         // Takes its own taps, so a tap on the pane between rows does not reach the sheet's
         // outside, which would close it.
         pane.setClickable(true);
@@ -457,7 +491,7 @@ final class ToolbarMenu {
             if (lastGroup != null && entry.section != lastGroup) {
                 // Where Sync starts a new section: Material's divider between a menu's groups.
                 View line = new View(context);
-                line.setBackgroundColor(Colors.outlineVariant(dark));
+                line.setBackgroundColor(palette.line);
                 LinearLayout.LayoutParams between = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(density)));
                 between.topMargin = Math.round(4 * density);
@@ -476,8 +510,8 @@ final class ToolbarMenu {
             row.setMinimumHeight(tall);
             int side = Math.round(12 * density);
             row.setPadding(side, 0, side, 0);
-            int fill = entry.chosen ? Colors.secondaryContainer(dark) : 0;
-            int ink = entry.chosen ? Colors.onSecondaryContainer(dark) : Colors.onSurface(dark);
+            int fill = entry.chosen ? palette.chosenFill : 0;
+            int ink = entry.chosen ? palette.chosenText : palette.text;
             row.setBackground(item(fill, dark, density));
             Drawable shown = entry.icon;
             if (back && shown == null) shown = chevron(context);
@@ -489,7 +523,7 @@ final class ToolbarMenu {
                 icon.setImageDrawable(shown);
                 if (back) icon.setRotation(180f);
                 icon.setImageTintList(ColorStateList.valueOf(
-                        entry.chosen ? ink : Colors.onSurfaceVariant(dark)));
+                        entry.chosen ? ink : palette.variant));
                 row.addView(icon, at);
             } else if (anyIcon) {
                 int size = Math.round(24 * density);
@@ -520,7 +554,7 @@ final class ToolbarMenu {
                         ? ((ImageView) entry.more).getDrawable() : null);
                 if (drawn == null) drawn = chevron(context);
                 arrow.setImageDrawable(drawn);
-                arrow.setImageTintList(ColorStateList.valueOf(Colors.onSurfaceVariant(dark)));
+                arrow.setImageTintList(ColorStateList.valueOf(palette.variant));
                 arrow.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 int inset = Math.round(8 * density);
                 arrow.setPadding(inset, inset, inset, inset);
@@ -537,7 +571,7 @@ final class ToolbarMenu {
             column.addView(row, around);
             if (back) {
                 View line = new View(context);
-                line.setBackgroundColor(Colors.outlineVariant(dark));
+                line.setBackgroundColor(palette.line);
                 LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(density)));
                 under.topMargin = Math.round(4 * density);
@@ -550,28 +584,48 @@ final class ToolbarMenu {
         // The sheet's own menu, which chooses which of its actions are shown.
         View more = sheet.findViewById(ExpressiveLook.id(MORE));
         if (more != null && more.isClickable() && more.getVisibility() == View.VISIBLE) {
-            View line = new View(context);
-            line.setBackgroundColor(Colors.outlineVariant(dark));
-            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(density)));
-            at.topMargin = Math.round(4 * density);
-            at.bottomMargin = Math.round(4 * density);
-            column.addView(line, at);
-            TextView choose = new TextView(context);
-            choose.setText("Choose actions");
-            choose.setTextColor(Colors.onSurface(dark));
-            choose.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            choose.setGravity(Gravity.CENTER_VERTICAL);
-            choose.setMinHeight(tall);
-            int side = Math.round(12 * density);
-            // Its words in the column the other rows' words start in.
-            int start = anyIcon ? side + Math.round(24 * density) + side : side;
-            choose.setPadding(start, 0, side, 0);
-            choose.setBackground(item(0, dark, density));
-            choose.setOnClickListener(view -> choose(view, more, sheet, dialog));
-            column.addView(choose, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            footRow(column, "Choose actions", more, sheet, dialog, anyIcon, tall, dark, density);
         }
+        // The sheet's own button at its foot, such as Change view's Customize view: a button is
+        // never read as a row, so without this it had no way in from the menu. Cancel is what
+        // a tap outside the menu already does, and is left out.
+        View positive = sheet.findViewById(ExpressiveLook.id(POSITIVE));
+        if (positive instanceof TextView && positive.isShown() && positive.isClickable()) {
+            CharSequence says = ((TextView) positive).getText();
+            if (says != null && says.toString().trim().length() > 0) {
+                footRow(column, says.toString(), positive, sheet, dialog, anyIcon, tall, dark,
+                        density);
+            }
+        }
+    }
+
+    private static final String POSITIVE = "action_button_positive";
+
+    /** A row at the foot of the menu, after a divider, standing for one of the sheet's own. */
+    private static void footRow(LinearLayout column, String words, View target, View sheet,
+            Dialog dialog, boolean anyIcon, int tall, boolean dark, float density) {
+        Context context = column.getContext();
+        View line = new View(context);
+        line.setBackgroundColor(palette.line);
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(density)));
+        at.topMargin = Math.round(4 * density);
+        at.bottomMargin = Math.round(4 * density);
+        column.addView(line, at);
+        TextView choose = new TextView(context);
+        choose.setText(words);
+        choose.setTextColor(palette.text);
+        choose.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        choose.setGravity(Gravity.CENTER_VERTICAL);
+        choose.setMinHeight(tall);
+        int side = Math.round(12 * density);
+        // Its words in the column the other rows' words start in.
+        int start = anyIcon ? side + Math.round(24 * density) + side : side;
+        choose.setPadding(start, 0, side, 0);
+        choose.setBackground(item(0, dark, density));
+        choose.setOnClickListener(view -> choose(view, target, sheet, dialog));
+        column.addView(choose, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** The menu a row of it is in. */
@@ -613,6 +667,96 @@ final class ToolbarMenu {
         }
     }
 
+    /** The colors of the menu being drawn, from the style it is drawn in. */
+    private static Ink palette = Ink.of(false);
+
+    /**
+     * A menu's colors, by style: Expressive's own palette, the glass look's pane and accent, or
+     * Sync's own colors in Stock, so a menu dropped from a button looks like the sheet it stands
+     * in for whichever style is chosen.
+     */
+    private static final class Ink {
+        int text, variant, line, chosenFill, chosenText, state;
+        private int style;
+        private boolean dark;
+
+        private static final int EXPRESSIVE = 0, GLASS = 1, STOCK = 2;
+
+        static Ink of(boolean dark) {
+            Ink ink = new Ink();
+            ink.dark = dark;
+            if (ExpressiveConfig.styled()) {
+                ink.style = EXPRESSIVE;
+                ink.text = Colors.onSurface(dark);
+                ink.variant = Colors.onSurfaceVariant(dark);
+                ink.line = Colors.outlineVariant(dark);
+                ink.chosenFill = Colors.secondaryContainer(dark);
+                ink.chosenText = Colors.onSecondaryContainer(dark);
+                ink.state = Colors.stateLayer(dark);
+                return ink;
+            }
+            boolean glass = false;
+            try {
+                glass = app.morphe.extension.syncforreddit.ui.glass.GlassSheets.glassy();
+            } catch (Throwable notInTheBuild) {
+                // The glass look is another patch; without it, Stock.
+            }
+            ink.style = glass ? GLASS : STOCK;
+            try {
+                ink.text = gb.i.E(dark);
+                ink.variant = gb.i.L(dark);
+            } catch (Throwable ex) {
+                ink.text = dark ? 0xFFE6E1E5 : 0xFF1C1B1F;
+                ink.variant = dark ? 0xFFCAC4D0 : 0xFF49454F;
+            }
+            ink.line = (ink.text & 0x00FFFFFF) | 0x1F000000;
+            ink.state = (ink.text & 0x00FFFFFF) | 0x1F000000;
+            ink.chosenText = ink.text;
+            int chosen;
+            if (glass) {
+                chosen = app.morphe.extension.syncforreddit.ui.glass.GlassSheets.menuChosen(dark);
+            } else {
+                int accent;
+                try {
+                    accent = gb.i.r(dark);
+                } catch (Throwable ex) {
+                    accent = 0xFF6750A4;
+                }
+                chosen = (accent & 0x00FFFFFF) | 0x33000000;
+            }
+            ink.chosenFill = chosen;
+            return ink;
+        }
+
+        /** The pane the menu is drawn on. */
+        void pane(View pane, float density) {
+            if (style == GLASS) {
+                try {
+                    app.morphe.extension.syncforreddit.ui.glass.GlassSheets.menuPane(pane, dark,
+                            density);
+                    return;
+                } catch (Throwable ex) {
+                    // Drawn as Stock's.
+                }
+            }
+            GradientDrawable shape = new GradientDrawable();
+            int fill;
+            if (style == EXPRESSIVE) {
+                fill = Colors.container(dark);
+            } else {
+                try {
+                    fill = gb.i.g(dark);
+                } catch (Throwable ex) {
+                    fill = dark ? 0xFF2B2930 : 0xFFF3EDF7;
+                }
+            }
+            shape.setColor(fill);
+            shape.setCornerRadius(16 * density);
+            pane.setBackground(shape);
+            pane.setElevation(3 * density);
+        }
+    }
+
     /** A row's ground: clear, or a pill where it is the chosen one, pressed with a ripple. */
     private static Drawable item(int fill, boolean dark, float density) {
         float corner = 12 * density;
@@ -622,7 +766,7 @@ final class ToolbarMenu {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
         mask.setCornerRadius(corner);
-        return new RippleDrawable(ColorStateList.valueOf(Colors.stateLayer(dark)),
+        return new RippleDrawable(ColorStateList.valueOf(palette.state),
                 new InsetDrawable(shape, 0), mask);
     }
 
@@ -630,7 +774,7 @@ final class ToolbarMenu {
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.OVAL);
         mask.setColor(0xFFFFFFFF);
-        return new RippleDrawable(ColorStateList.valueOf(Colors.stateLayer(dark)), null, mask);
+        return new RippleDrawable(ColorStateList.valueOf(palette.state), null, mask);
     }
 
     /** The choices in the sheet, in its order, with the one Sync marks as chosen. */
@@ -647,7 +791,7 @@ final class ToolbarMenu {
             entry.name = words.getText().toString().replace('\n', ' ').trim();
             entry.icon = copy(iconOf(row));
             entry.more = indicatorBeside(row);
-            entry.chosen = row == chosen;
+            entry.chosen = row == chosen || checkedIn(row);
             entry.group = groupOf(row, rows);
             entries.add(entry);
         }
@@ -665,6 +809,19 @@ final class ToolbarMenu {
             entry.section = section;
         }
         return entries;
+    }
+
+    /** Whether a row of a list to choose one thing from is the one chosen: its radio is on. */
+    private static boolean checkedIn(View view) {
+        if (view instanceof android.widget.CompoundButton) {
+            return ((android.widget.CompoundButton) view).isChecked();
+        }
+        if (!(view instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int at = 0; at < group.getChildCount(); at++) {
+            if (checkedIn(group.getChildAt(at))) return true;
+        }
+        return false;
     }
 
     /**
@@ -846,6 +1003,14 @@ final class ToolbarMenu {
      */
     @Nullable
     static Rect pressedAt(Object fragment, View view) {
+        // Opened from a row of another menu, as Copy is from a comment's: the menu it came from
+        // has gone, so what lies under the finger now is the page, and it dropped from an odd
+        // place partway down a comment. It drops from the row chosen instead.
+        Rect row = chosenAt;
+        chosenAt = null;
+        if (row != null && android.os.SystemClock.uptimeMillis() - chosenWhen < 1500) {
+            return row;
+        }
         float[] touch = touchOf(fragment);
         Activity activity = activityOf(view.getContext());
         if (touch == null || touch[0] < 0 || activity == null) return null;

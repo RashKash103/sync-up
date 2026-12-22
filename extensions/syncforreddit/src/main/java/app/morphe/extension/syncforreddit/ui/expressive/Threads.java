@@ -77,6 +77,7 @@ public final class Threads {
             ViewGroup rows = (ViewGroup) list;
             if (!wanted) {
                 if (ExpressiveLook.wearing(list)) ExpressiveLook.giveBack(list);
+                apart(rows, false, density);
                 continue;
             }
             ExpressiveLook.wear(list, () -> new Segments(dark, density));
@@ -85,6 +86,7 @@ public final class Threads {
                 ExpressiveLook.giveBack(list);
                 ExpressiveLook.wear(list, () -> new Segments(dark, density));
             }
+            apart(rows, true, density);
             follow(rows);
             headerInTheColumn(rows, wanted, density);
         }
@@ -467,6 +469,52 @@ public final class Threads {
             return ((TextView) row).getTotalPaddingLeft();
         }
         return -1;
+    }
+
+    /** Each comment row's own top margin, before a thread was set apart from the one above. */
+    private static final Map<View, Integer> topMargins = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /**
+     * The threads apart: a row that begins a thread is at least 8dp below the comment above it.
+     * The segments only part by 2dp inside a thread and the first and last of a thread are drawn
+     * flush with their rows, so where Sync leaves no room between top-level comments (its *Top
+     * level comment padding* turned off) one thread ran straight into the next, and with every
+     * thread collapsed the page read as one long block. Only what is missing is added, measured
+     * from the room Sync already leaves: adding a fixed 12dp stacked on Sync's own padding where
+     * that was on and set the threads far apart. A margin rather than a smaller segment, which
+     * would have cut into the room above the author's name. Worked out every frame, since a
+     * recycled row may begin a thread in one place and be a reply in the next; the row under the
+     * post is left as it was.
+     */
+    private static void apart(ViewGroup list, boolean wanted, float density) {
+        int least = Math.round(8 * density);
+        View above = null;
+        List<View> rows = new ArrayList<>();
+        for (int at = 0; at < list.getChildCount(); at++) rows.add(list.getChildAt(at));
+        java.util.Collections.sort(rows, (a, b) -> Integer.compare(a.getTop(), b.getTop()));
+        for (View row : rows) {
+            if (!(row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
+                above = row;
+                continue;
+            }
+            ViewGroup.MarginLayoutParams at = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
+            Integer own = topMargins.get(row);
+            int base = own != null ? own : at.topMargin;
+            int want = base;
+            if (wanted && indentOf(row) >= 0 && above != null && indentOf(above) >= 0
+                    && beginsAThread(list, row, density)) {
+                // The room Sync leaves, without what was added here.
+                int sync = row.getTop() - (at.topMargin - base) - above.getBottom();
+                want = base + Math.max(0, least - sync);
+            }
+            if (at.topMargin != want) {
+                if (own == null) topMargins.put(row, base);
+                at.topMargin = want;
+                row.setLayoutParams(at);
+            }
+            if (!wanted && own != null && at.topMargin == base) topMargins.remove(row);
+            above = row;
+        }
     }
 
     private static boolean beginsAThread(ViewGroup list, View row, float density) {

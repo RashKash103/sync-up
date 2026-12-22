@@ -61,7 +61,16 @@ public final class ExpressiveConfig {
     static boolean inbox;
     /** The composer's fields and switches as groups, its formatting buttons a toolbar. */
     static boolean writing;
-    static boolean toolbarMenus;
+    /**
+     * Menus as dropdowns: a setting of its own on the Style page, read in any style, which
+     * Expressive holds on through its locks. It used to be Expressive's own switch.
+     */
+    public static final String DROPDOWNS = "sync_up_menus_dropdowns";
+
+    /** Whether a menu or a sort drops down from the button pressed, in whichever style. */
+    static boolean dropdowns() {
+        return app.morphe.extension.syncforreddit.settings.SyncUpSettings.flag(DROPDOWNS, false);
+    }
     static boolean press;
     static boolean votes;
 
@@ -141,7 +150,6 @@ public final class ExpressiveConfig {
         steppedReplies = flag("stepped_replies", true);
         inbox = flag("inbox", true);
         writing = flag("writing", true);
-        toolbarMenus = flag("toolbar_menus", true);
         press = flag("press", true);
         votes = flag("votes", true);
         sheets = flag("sheets", true);

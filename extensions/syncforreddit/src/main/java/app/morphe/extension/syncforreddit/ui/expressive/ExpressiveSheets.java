@@ -67,26 +67,29 @@ public final class ExpressiveSheets {
      * @return Whether the style took the sheet, so the glass look leaves it alone.
      */
     public static boolean sheet(Object fragment, @Nullable View view) {
-        if (view == null || !ExpressiveConfig.styled()) return false;
+        if (view == null) return false;
+        boolean styled = ExpressiveConfig.styled();
+        // Menus as dropdowns is a setting of its own, read in any style (issue #84): Stock and
+        // Glass can have it too, and a sheet it does not take goes on to the style chosen.
+        boolean drops = ExpressiveConfig.dropdowns();
+        if (!styled && !drops) return false;
         try {
             boolean top = fromTheTop(fragment);
-            // Opened from a button in the toolbar: a dropdown from that button stands in for it.
-            // Or from a card's chevron, the trailing half of a split button: a dropdown from it.
-            android.graphics.Rect chevron = Cards.lastChevron();
-            if (chevron != null && ExpressiveConfig.toolbarMenus
-                    && ToolbarMenu.take(fragment, view, chevron)) {
-                return true;
+            if (drops) {
+                // Opened from a button in the toolbar: a dropdown from that button stands in for
+                // it. Or from a card's chevron, the trailing half of Expressive's split button.
+                android.graphics.Rect chevron = Cards.lastChevron();
+                if (chevron != null && ToolbarMenu.take(fragment, view, chevron)) return true;
+                if (top && ToolbarMenu.take(fragment, view, null)) return true;
+                // A sort, opened from anywhere: the feed's chip, a button of the bar, the
+                // floating button, or the comment bar. A dropdown from the button pressed stands
+                // in for it, rather than a sheet from the foot of the screen.
+                if (isSort(fragment) || isMenu(fragment)) {
+                    android.graphics.Rect pressed = ToolbarMenu.pressedAt(fragment, view);
+                    if (pressed != null && ToolbarMenu.take(fragment, view, pressed)) return true;
+                }
             }
-            if (top && ExpressiveConfig.toolbarMenus && ToolbarMenu.take(fragment, view, null)) {
-                return true;
-            }
-            // A sort, opened from anywhere: the feed's chip, a button of the bar, the floating
-            // button, or the comment bar. A dropdown from the button pressed stands in for it,
-            // as a toolbar's does, rather than a sheet from the foot of the screen (issue #84).
-            if (ExpressiveConfig.toolbarMenus && isSort(fragment)) {
-                android.graphics.Rect pressed = ToolbarMenu.pressedAt(fragment, view);
-                if (pressed != null && ToolbarMenu.take(fragment, view, pressed)) return true;
-            }
+            if (!styled) return false;
             if (!ExpressiveConfig.sheets) return true;
             if (!top) underTheHandle(fragment);
             later(view, top, 0);
@@ -94,6 +97,28 @@ public final class ExpressiveSheets {
             Logger.printInfo(() -> "expressive: could not dress a sheet: " + ex);
         }
         return true;
+    }
+
+    /**
+     * Whether the sheet is a menu: a list of things to choose from and nothing else, which is
+     * what drops down from the button pressed. Every one of Sync's selection sheets (comment,
+     * subreddit, link, and message options, Copy, Share, the flair list, and the rest), every
+     * list to choose one thing from (Change view among them), the post's own menu, and the grids
+     * of actions. Not a confirmation, a box to type in, a searchable list, the Explore panel, a
+     * progress sheet, rules, a wiki page, or a table, which are not menus.
+     */
+    private static boolean isMenu(Object fragment) {
+        for (Class<?> type = fragment.getClass(); type != null; type = type.getSuperclass()) {
+            String name = type.getSimpleName();
+            if (name.equals("AbstractSelectionDialogBottomSheet")
+                    || name.equals("AbstractRadioSelectionDialogBottomSheet")
+                    || name.equals("PostMoreBottomSheetFragment")
+                    || name.equals("ActionsBottomSheetFragment")
+                    || name.equals("CommentActionsBottomSheetFragment")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

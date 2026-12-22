@@ -51,6 +51,16 @@ public class i {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /** The secondary text color, for dark mode or for light. */
+    public static int L(boolean dark) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** The card color, for dark mode or for light. */
+    public static int g(boolean dark) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** The highlight, for dark mode or for light. */
     public static int r(boolean dark) {
         throw new UnsupportedOperationException("Stub");

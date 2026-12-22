@@ -216,8 +216,10 @@ private val PAGE = listOf(
         Choice("${KEY}_media_panes", "Viewer panes", listOf(
             "solid" to "Solid", "glass" to "Glass", "clear" to "Nearly clear",
             "none" to "Buttons only"), "none"),
-        Switch("${KEY}_sheets", "Menus and sheets",
-            "Sync's sheets as glass panes floating a little in from the edges", true),
+        Switch("${KEY}_sheets", "Menus and sheets", "Sync's sheets as panes of glass", true),
+        Choice("${KEY}_sheet_position", "Sheet position", listOf(
+            "float" to "Floating a little in from the edges",
+            "bottom" to "Along the bottom, edge to edge"), "float"),
         Switch("${KEY}_dialogs", "Dialogs and pop-ups",
             "Sync's dialogs, and the ones these patches add, as panes of glass", true),
         Switch("${KEY}_writing", "Writing",

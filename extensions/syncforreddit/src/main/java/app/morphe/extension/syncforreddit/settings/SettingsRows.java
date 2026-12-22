@@ -129,6 +129,7 @@ public final class SettingsRows {
             if (!LOCKED.containsKey(row) || StyleLocks.holder(row.r()) == null) return;
             itemView.setOnClickListener(null);
             itemView.setClickable(false);
+            showTheValueHeld(row, itemView);
         });
         if (!first && !row.I()) return;
         // Once per row: each of these has the row drawn again, which comes back through here.
@@ -140,6 +141,37 @@ public final class SettingsRows {
                     + "to change it");
         }
         if (row.I()) row.q0(false);
+    }
+
+    /**
+     * A locked switch shows what the style holds it at, not what is stored: Menus as dropdowns
+     * stored off read as off while Expressive was dropping every menu down. The library's own
+     * listener on the switch is taken off first, since it saves on every change, and would have
+     * written the style's value into the reader's own setting; the next binding puts it back,
+     * which is also how the reader's own value is shown again once the lock is lifted.
+     */
+    private static void showTheValueHeld(Preference row, View itemView) {
+        Object held = StyleLocks.locked(row.r());
+        if (!(held instanceof Boolean)) return;
+        android.widget.CompoundButton widget = switchIn(itemView);
+        if (widget == null || widget.isChecked() == (Boolean) held) return;
+        widget.setOnCheckedChangeListener(null);
+        widget.setChecked((Boolean) held);
+    }
+
+    @androidx.annotation.Nullable
+    private static android.widget.CompoundButton switchIn(View view) {
+        if (view instanceof android.widget.CompoundButton) {
+            return (android.widget.CompoundButton) view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                android.widget.CompoundButton found = switchIn(group.getChildAt(at));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /**

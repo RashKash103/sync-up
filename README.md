@@ -729,6 +729,20 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     every feed with a view of its own, each of which can be changed or reset from the list.
   - **The View type chips** on that page show any view's settings without making it the default.
   - Every change applies at once, to the feed underneath as well, with no restart.
+- <a name="fix-the-flair-list"></a>**Fix the flair list** — The list the *Flairs* chip above a
+  feed opens. Reddit writes a flair made of emoji and words as codes, `:cat3: CATS :cat1:`, and
+  Sync drew the codes, still escaped (`Family &amp; Friends`). Each emoji is drawn as its picture
+  now, whether the list is a sheet or a dropdown, and the words read as written. Where Reddit
+  refuses the list, as it does wherever readers cannot pick their own post flair, the flairs are
+  gathered from the subreddit's hot and new posts instead; where those carry none either, the
+  list says the subreddit's posts carry no flairs, rather than that loading failed. Tapping a
+  flair still searches the subreddit by it, as before.
+- <a name="keep-the-feeds-header-when-the-screen-changes"></a>**Keep the feed's header when the screen changes** — Sync saves whether
+  the feed's header was collapsed and puts it back when the screen is rebuilt, as on a fold or a
+  rotation, but it hands the state to the header before the rebuilt header has been laid out,
+  when the part that takes it does not exist yet. The restore failed every time, Sync caught the
+  error, and the header came back open. This waits for the header's first layout and restores
+  it then. It is Sync's own, measured on a build carrying nothing but *Spoof client*.
 - <a name="keep-your-place-in-a-feed"></a>**Keep your place in a feed** — Sync writes down where a feed was as a row number and
   nothing else, which stops meaning the same post the moment the list it counts into changes.
   It does change: the app throws a cached post away two days after it was written, from inside
@@ -962,6 +976,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     button's height apart, the pill ends as far below the last button as it starts above the
     avatar, and the side bar grows to hold them. On a foldable that is the
     unfolded screen; a tablet always has it. Turned off, the button stays in the feed.
+    - **Order in the side bar** is *Same as the floating button* unless changed: the button's
+      actions read down the side bar in the order they read down its stack on a phone, the
+      button's own action at the foot. *Reversed* turns the column over, with the button's own
+      action at the top and the action nearest it on a phone just under it.
   - **Bar background** is *Solid*, *See-through*, or *Frosted*, for the bar and the floating
     button. See-through lets the feed show through both. Frosted blurs it as well, on Android 17
     QPR2 and later, and is see-through on anything older. It applies to the ordinary bar too,
@@ -1410,7 +1428,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     wash, with the formatting buttons floating beneath it as a pill and sending in the accent.
   - **Sheets and menus**, and the account switcher behind the avatar, float as rounded panes a
     little in from the edges of the screen, with the chosen row a rounded pill. Each one bubbles
-    out of the point that was tapped to open it.
+    out of the point that was tapped to open it. *Sheet position* set to *Along the bottom*
+    runs a sheet from the foot of the screen edge to edge and down under the gesture handle
+    instead, rounded only at the top, as Sync's own sheets and Expressive's do.
   - **The viewer and the album** get glass: the row of actions floats as a pill, the details
     sheet is a rounded pane floating above the bottom of the screen, rounded all round wherever
     the sheet stands, the
@@ -1508,7 +1528,14 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     sheet of every action with its icon and a switch, rather than Sync's menu of checkboxes. The
     shown actions have a handle to drag them into order, and *Reset order* is at the foot. What
     each switch does is still Sync's, and the sheet's grid follows at once.
-  - **Menus as dropdowns**: a menu opened from a button in the toolbar, such as the sort or
+  - **Menus as dropdowns** (on the Style page, held on while Expressive's *Use the style's
+    choices* is on, and available in Stock and Glass too): every one of Sync's sheets that is a
+    list to choose from drops down from the button pressed: *Change view* (with *Customize view*
+    at its foot), a post's and a comment's menus, *Copy*, *Share*, the inbox's filter, the flair
+    list, a settings list, *More actions*, and the rest. A menu chosen from another menu drops from
+    the row chosen. A list that loads from Reddit opens once it has. Confirmations, boxes to type
+    in, searchable lists, and the Explore panel stay sheets. A menu opened from a button in the
+    toolbar, such as the sort or
     *More actions*, drops down from that button as Material's menu, with the chosen sort a pill,
     rather than as a sheet from the top of the screen. **Every sort does the same, wherever it is
     opened**: the feed's sort chip, *Sort posts* on the bottom bar, the side bar, or the floating
@@ -1517,7 +1544,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     open their time spans in the same place. A post's menu, opened from its chevron,
     drops down from the chevron the same way, its sections split by dividers. A menu grows open
     from its button and fades as it closes, and Back closes it. Every choice is still Sync's own:
-    Top's arrow opens its spans as a menu of their own.
+    Top's arrow opens its spans as a menu of their own. In Stock and Glass the toolbar's menus and
+    every sort drop down the same way, drawn in Sync's own colors or on a pane of glass; a card's
+    chevron keeps its sheet there, since the split button it drops from is Expressive's.
   - **Views**: each of Sync's six views has its own switch, and restyles that view where it
     stands, so none, some, or all of them can be changed. **List** and **Compact** draw each post
     as a rounded row on the container color, List's thumbnail running the row's full height. **Smaller cards** are rounded and flat, the

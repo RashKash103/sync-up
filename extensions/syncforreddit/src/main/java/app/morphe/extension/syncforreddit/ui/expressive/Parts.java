@@ -173,23 +173,73 @@ final class Parts {
                     child.setLayoutParams(around);
                 }
             }
-            // Room above and below a row's words. Sync's rows hold none of their own and rely on
-            // a minimum height, so with a large font the title ran against the segment's top and
-            // the summary against its foot. A row that already has room keeps its own.
-            int room = Math.round(12 * density);
-            if (roomy && (child.getPaddingTop() < room || child.getPaddingBottom() < room)) {
-                if (!paddings.containsKey(child)) {
-                    paddings.put(child, new int[] {child.getPaddingTop(), child.getPaddingBottom()});
-                }
-                child.setPadding(child.getPaddingLeft(), Math.max(room, child.getPaddingTop()),
-                        child.getPaddingRight(), Math.max(room, child.getPaddingBottom()));
-            }
+            if (roomy) roomAround(child, Math.round(12 * density));
             float outer = 20 * density;
             float inner = 4 * density;
             float top = first ? outer : inner;
             float foot = last ? outer : inner;
             ExpressiveLook.wear(child, () -> segment(Colors.segment(dark), top, foot,
                     Math.round(density), dark));
+        }
+    }
+
+    /**
+     * Room above and below a row's words. Sync's rows rely on a minimum height, so with a large
+     * font the title ran against the segment's top and the summary against its foot. Only what
+     * is missing is added, measured from where the words actually are: padding every row by a
+     * fixed amount stacked on rows that already had room, from their own padding or a minimum
+     * height, and made them half as tall again. Asked every frame, so it settles as the words
+     * move, and gives back what is no longer needed.
+     */
+    private static void roomAround(View child, int room) {
+        if (child.getHeight() == 0) return;
+        int[] words = wordsWithin(child);
+        if (words == null) return;
+        int[] was = paddings.get(child);
+        int baseTop = was == null ? child.getPaddingTop() : was[0];
+        int baseFoot = was == null ? child.getPaddingBottom() : was[1];
+        int addedTop = child.getPaddingTop() - baseTop;
+        int addedFoot = child.getPaddingBottom() - baseFoot;
+        int wantTop = Math.max(0, addedTop + room - words[0]);
+        int wantFoot = Math.max(0, addedFoot + room - (child.getHeight() - words[1]));
+        if (Math.abs(wantTop - addedTop) <= 1 && Math.abs(wantFoot - addedFoot) <= 1) return;
+        if (was == null) paddings.put(child, new int[] {baseTop, baseFoot});
+        child.setPadding(child.getPaddingLeft(), baseTop + wantTop,
+                child.getPaddingRight(), baseFoot + wantFoot);
+    }
+
+    /** The top of the highest line of words in a row and the foot of the lowest, in its terms. */
+    @androidx.annotation.Nullable
+    private static int[] wordsWithin(View row) {
+        int[] span = {Integer.MAX_VALUE, Integer.MIN_VALUE};
+        collectWords(row, row, span);
+        return span[0] == Integer.MAX_VALUE ? null : span;
+    }
+
+    private static void collectWords(View view, View row, int[] span) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof android.widget.TextView
+                && !(view instanceof android.widget.CompoundButton)
+                && !(view instanceof android.widget.EditText)) {
+            android.widget.TextView text = (android.widget.TextView) view;
+            if (text.length() == 0 || text.getLayout() == null) return;
+            int top = 0;
+            for (View at = view; at != row && at != null; ) {
+                top += at.getTop();
+                if (!(at.getParent() instanceof View)) return;
+                at = (View) at.getParent();
+            }
+            int first = top + text.getTotalPaddingTop();
+            int last = first + text.getLayout().getHeight();
+            span[0] = Math.min(span[0], first);
+            span[1] = Math.max(span[1], last);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                collectWords(group.getChildAt(at), row, span);
+            }
         }
     }
 

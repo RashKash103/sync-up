@@ -12,6 +12,7 @@ import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.shar
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.answerTheScreenLookupWith
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.Styles
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.STYLE_XML
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.styleHooksPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.style.stylePagePatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.swipe.applicationStartsFingerprint
@@ -31,6 +32,7 @@ private const val POPUP = "Lm/e;"
 private const val SHEETS_STYLE = "Lapp/morphe/extension/syncforreddit/ui/expressive/ExpressiveSheets;"
 
 private const val KEY = "sync_up_expressive"
+private const val DROPDOWNS = "sync_up_menus_dropdowns"
 private const val SCREEN_ID = "8603"
 private const val SCREEN_REFERENCE = "SYNC_UP_EXPRESSIVE"
 private const val SCREEN_XML = "cat_sync_up_expressive"
@@ -55,8 +57,8 @@ private class Choice(key: String, title: String, val choices: List<Pair<String, 
 private val PAGE = listOf(
     "The style's choices" to listOf(
         Switch("${KEY}_locks", "Use the style's choices",
-            "Google Sans, Material Symbols icons, and a floating bar round at both ends, " +
-                "whatever their own settings say. " +
+            "Google Sans, Material Symbols icons, a floating bar round at both ends, and " +
+                "menus as dropdowns, whatever their own settings say. " +
                 "Turn off to use your own", true),
     ),
     "What is Expressive" to listOf(
@@ -88,10 +90,6 @@ private val PAGE = listOf(
         Switch("${KEY}_actions_editor", "Editing actions",
             "The three dots on More actions open every action with a switch, and a handle to " +
                 "drag the shown ones into order", true),
-        Switch("${KEY}_toolbar_menus", "Menus as dropdowns",
-            "A menu opened from a button in the toolbar or a card's chevron, and every sort " +
-                "wherever it is opened, drops down from the button pressed rather than as a " +
-                "sheet", true),
         Switch("${KEY}_dialogs", "Dialogs", "Rounded dialogs on Material's container color", true),
         Switch("${KEY}_comments", "Comments", "Each thread as a group of rows, as the settings " +
             "are, and a comment's actions as a connected group of buttons", true),
@@ -192,6 +190,36 @@ private val expressiveLookSettingsPatch = resourcePatch(
                     resources.appendChild(array)
                 }
             }
+        }
+
+        // Menus as dropdowns, on the Style page rather than this one: it is read in every
+        // style, and Expressive holds it on through its locks (issue #84). Its own category,
+        // after the style's.
+        document("res/xml/$STYLE_XML.xml").use { document ->
+            val screen = document.getElementsByTagName("PreferenceScreen").item(0) as Element
+            val categories = document.getElementsByTagName("PreferenceCategory")
+            if (categories.length == 0) {
+                throw PatchException("The Style page has no category to add the menus after")
+            }
+            val first = categories.item(0) as Element
+            val category = document.createElement("PreferenceCategory")
+            document.createElement(CATEGORY_HEADER).let { header ->
+                header.setAttribute("app:categoryTitle", "Menus")
+                category.appendChild(header)
+            }
+            document.createElement(CHECK_BOX).let { row ->
+                row.setAttribute("android:key", DROPDOWNS)
+                row.setAttribute("android:title", "Menus as dropdowns")
+                row.setAttribute(
+                    "android:summary",
+                    "Every menu drops down from the button pressed rather than rising as a " +
+                        "sheet: the sorts, Change view, a post's or a comment's menu, the inbox " +
+                        "filter, the flair list, and the rest",
+                )
+                row.setAttribute("android:defaultValue", "false")
+                category.appendChild(row)
+            }
+            screen.insertBefore(category, first.nextSibling)
         }
 
         // Built line by line: an indented template is trimmed after what goes into it.

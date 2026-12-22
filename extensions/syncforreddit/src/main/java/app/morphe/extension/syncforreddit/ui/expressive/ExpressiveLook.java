@@ -66,6 +66,9 @@ public final class ExpressiveLook {
         StyleLocks.declare(ExpressiveConfig.EXPRESSIVE, "Expressive", "sync_up_bar_shape", "pill");
         // And its icons are Material Symbols, in the rounded style Material 3 Expressive draws.
         StyleLocks.declare(ExpressiveConfig.EXPRESSIVE, "Expressive", "sync_up_icon_set", "material");
+        // And its menus drop down from the button pressed, as Material 3 Expressive's do.
+        StyleLocks.declare(ExpressiveConfig.EXPRESSIVE, "Expressive", ExpressiveConfig.DROPDOWNS,
+                Boolean.TRUE);
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityResumed(@NonNull Activity activity) {

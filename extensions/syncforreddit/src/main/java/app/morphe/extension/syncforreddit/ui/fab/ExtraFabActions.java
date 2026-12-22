@@ -518,13 +518,19 @@ public final class ExtraFabActions {
                 if (fab instanceof ImageView && ((ImageView) fab).getDrawable() != null) {
                     of(fab).icon = ((ImageView) fab).getDrawable();
                 }
-                parts.add(itsOwn(context, fab, size, tint));
+                View own = itsOwn(context, fab, size, tint);
                 List<Integer> chosen = isPatchIncluded() ? chosen() : new ArrayList<>();
-                // Furthest first over the button; here the nearest comes first.
-                for (int at = chosen.size() - 1; at >= 0; at--) {
+                // Chosen furthest first, so in that order the column reads top to bottom as the
+                // stack does on a phone, with the button's own action at its foot. Reversed is
+                // the stack upside down: the button's own action at the top, the nearest next.
+                boolean reversed = RAIL_NEAREST.equals(railOrder());
+                if (reversed) parts.add(own);
+                for (int i = 0; i < chosen.size(); i++) {
+                    int at = reversed ? chosen.size() - 1 - i : i;
                     View part = extra(context, chosen.get(at), size, tint);
                     if (part != null) parts.add(part);
                 }
+                if (!reversed) parts.add(own);
             } finally {
                 iconPx = wasIcon;
             }
@@ -534,13 +540,22 @@ public final class ExtraFabActions {
         return parts;
     }
 
+    /** Which way round the side bar lists the actions: as a phone reads them, or nearest first. */
+    private static final String RAIL_ORDER = "sync_up_bar_button_rail_order";
+
+    private static final String RAIL_NEAREST = "reversed";
+
+    private static String railOrder() {
+        return app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(RAIL_ORDER, "same");
+    }
+
     /** What the side bar's parts are drawn from, which changes when they have to be drawn again. */
     public static String railKey(View fab) {
         try {
             Drawable icon = fab instanceof ImageView ? ((ImageView) fab).getDrawable() : null;
             if (icon == null) icon = of(fab).icon;
             return (isPatchIncluded() ? chosen() + "+" + mainAction() : "-") + "/"
-                    + System.identityHashCode(icon);
+                    + railOrder() + "/" + System.identityHashCode(icon);
         } catch (Throwable ex) {
             return "?";
         }
@@ -869,7 +884,10 @@ public final class ExtraFabActions {
         if (surface.getZ() <= fab.getZ()) {
             surface.setZ(fab.getZ() + 1f);
         }
-        if (fab.getBackground() != null) {
+        // Material's button refuses a background set from outside, logging that it is not
+        // supported and keeping its own, so this is asked once per background rather than every
+        // frame: it was logging about 120 times a second. The button is see-through here anyway.
+        if (fab.getBackground() != null && fab.getBackground() != its.background) {
             its.background = fab.getBackground();
             fab.setBackground(null);
         }

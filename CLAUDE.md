@@ -463,6 +463,35 @@ layout — which costs no file at all and is what the id is for.
   so a predicate matching "no parameters, returns void, on `Loc/c;`" finds the wrong one. Anchor
   on what guards or surrounds the call instead.
 
+**Material's floating button refuses a background set from outside, and says so every time.**
+`FloatingActionButton.setBackground` logs *Setting a custom background is not supported* and
+keeps its own, so `getBackground()` is never null afterwards. Code that clears it "where it is
+still set" on every pre-draw therefore runs every frame: a reader's log carried the line about
+120 times a second, from the extra actions' surface. Ask once per background, not per frame.
+
+**A screen rebuilt by a fold restores the feed's header before the header exists.**
+`PostsAppBarLayout.f0(Parcelable)` reads the app bar's behavior out of Material's field `K` and
+hands it the saved state, and after a fold `K` is still empty, since the behavior is made at the
+first layout. Sync catches the `NullPointerException` (it prints `OH NO MY DRAWER`), so nothing
+crashes and the header simply comes back open. Measured on a control build carrying only
+*Spoof client*. `keepHeaderStatePatch` waits for the layout.
+
+**An app reads only its own process's log, so a crash is gone once the app has restarted.**
+*Save what just happened* after a crash hands back a log beginning with the new process's
+`Zygote: Process ... created` and nothing of the one that died. And **a Galaxy Fold can be set to
+lock on folding**, after which unlocking lands on the home screen: that reads exactly like a
+crash, and was reported as one. Ask what was seen before looking for a stack trace.
+
+**Room around words is measured, never assumed.** A rule giving every settings row 12dp above
+and below its words padded rows that already had it, from a minimum height or the preference
+library's own padding, and made a page half as tall again. Add only the difference between the
+room the words have and the room wanted (`Parts.roomAround`).
+
+**Importing a reader's settings file into the emulator breaks Sync's own settings.** The JSON a
+reader sends cannot say whether a number was stored as text or as a number, Sync throws on the
+wrong one and falls back to defaults, and the app no longer looks like theirs. Set the handful
+of keys a test needs instead, and keep the account file from before so it can be put back.
+
 ## How Sync is put together
 
 Findings from reading the APK, recorded so they do not have to be rediscovered.
@@ -3211,6 +3240,27 @@ characters came off the wire. Wait it out rather than looking for a patch to bla
   a burst, which is a shared key being busy, not a retired one.
 - `raw.githubusercontent.com/laurencedawson/reddit-sync-development`, `api.streamable.com`,
   `reddit.statuspage.io`, `syncapps.io`, `api.redgifs.com` itself — all answering.
+
+### The flair list: two endpoints, a 403, and a cache
+
+**The Flairs chip's list asks `/r/<name>/api/link_flair.json` and reads `text` alone**
+(`Ly8/j0;`, sheet `Lt9/i1;`), so a flair of emoji and words was drawn as its codes and still
+escaped. `link_flair_v2` (what the posting picker `Ly8/i0;` uses) carries `richtext` with each
+emoji's `a` code and `u` picture, so `FlairListPatch` asks it first and notes the pictures, and
+`FlairEmoji` covers each code in the list's words with an `ImageSpan`, leaving the characters,
+since a tap searches `flair:"<text>"` and Reddit stores the codes.
+
+**Reddit answers both lists 403 wherever readers cannot pick their own post flair**, measured on
+r/interestingasfuck, r/wholesomememes, and others. The flairs a subreddit uses are on its posts
+(`link_flair_text`, `link_flair_richtext`), so its hot and new posts are read instead, and a
+subreddit whose posts carry none (r/interestingasfuck uses none) is said to have none, through
+the sheet's own error toast, rather than *Error loading post flairs*.
+
+**Sync keeps the list for an hour and reads it back without asking** (`setShouldCache(1)` and a
+one-hour cache entry), so after a restart the interceptor never runs and nothing would say which
+picture a code is. The pictures are kept in `sync_up_flair_emoji`, a file of ours: public
+addresses, nothing a backup needs to leave out. Note when testing that the list is cached by
+subreddit, and a subreddit already opened in the hour shows what was cached.
 
 ### Seven smaller patches, and what the device said
 
