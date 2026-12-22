@@ -75,8 +75,10 @@ final class SplitSort {
             // last letter of a short sort such as Hot.
             float arrow = bounds.right - ARROW_DP * density;
             float words = wordsEnd();
-            float at = Float.isNaN(words) || words >= arrow
-                    ? arrow - 2 * density : (words + arrow) / 2f;
+            // A chip whose words reach where the arrow would be has no arrow: a search's sort,
+            // which Sync draws without one. A cut there went through the last letter.
+            if (!Float.isNaN(words) && words > arrow - density) return;
+            float at = Float.isNaN(words) ? arrow - 2 * density : (words + arrow) / 2f;
             canvas.drawRect(at - density, bounds.top, at + density, bounds.bottom, paint);
         }
 
