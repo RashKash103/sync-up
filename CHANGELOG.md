@@ -1,3 +1,9 @@
+## [1.20.0-dev.14](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.13...v1.20.0-dev.14) (2026-12-22)
+
+### ✨ New Features
+
+* Join a thread's replies into one block with a faint line between comments in Expressive, and stop collapsing a long thread leaving the space below it blank until the next thread popped in (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([73a4d5a](https://github.com/RashKash103/sync-up/commit/73a4d5aded631a21d2250e335c2b0c8d5c737b2c))
+
 ## [1.20.0-dev.13](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.12...v1.20.0-dev.13) (2026-12-22)
 
 ### 🐛 Bug Fixes
