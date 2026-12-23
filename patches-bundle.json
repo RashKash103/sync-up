@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T21:18:58",
-  "description": "## [1.20.0-dev.14](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.13...v1.20.0-dev.14) (2026-12-22)\n\n### ✨ New Features\n\n* Join a thread's replies into one block with a faint line between comments in Expressive, and stop collapsing a long thread leaving the space below it blank until the next thread popped in (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([73a4d5a](https://github.com/RashKash103/sync-up/commit/73a4d5aded631a21d2250e335c2b0c8d5c737b2c))",
-  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.14/patches-1.20.0-dev.14.mpp",
+  "created_at": "2026-12-23T02:04:37",
+  "description": "## [1.20.0-dev.15](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.14...v1.20.0-dev.15) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* Fold a thread in Expressive without its corners snapping, its replies leaving a box behind, or the replies dropping before they fold, and keep indent lines out of a thread's rounded ends (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([7b5f86e](https://github.com/RashKash103/sync-up/commit/7b5f86e931e52af55147e418b7298ab0fe60974c))",
+  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.20.0-dev.15/patches-1.20.0-dev.15.mpp",
   "signature_download_url": "",
-  "version": "1.20.0-dev.14"
+  "version": "1.20.0-dev.15"
 }

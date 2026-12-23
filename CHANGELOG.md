@@ -1,3 +1,9 @@
+## [1.20.0-dev.15](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.14...v1.20.0-dev.15) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Fold a thread in Expressive without its corners snapping, its replies leaving a box behind, or the replies dropping before they fold, and keep indent lines out of a thread's rounded ends (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([7b5f86e](https://github.com/RashKash103/sync-up/commit/7b5f86e931e52af55147e418b7298ab0fe60974c))
+
 ## [1.20.0-dev.14](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.13...v1.20.0-dev.14) (2026-12-22)
 
 ### ✨ New Features
