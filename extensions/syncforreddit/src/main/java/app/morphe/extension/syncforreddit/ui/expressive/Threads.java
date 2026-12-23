@@ -243,6 +243,9 @@ public final class Threads {
         if (shape == null) return false;
         canvas.save();
         canvas.clipPath(shape);
+        // Out of the thread's rounded ends altogether, rather than following their curve: the
+        // last reply's line ran down into the block's rounded foot.
+        canvas.clipRect(-10000f, endsAt[0], 10000f, endsAt[1]);
         return true;
     }
 
@@ -283,10 +286,16 @@ public final class Threads {
         shape(list, item, neighbour(list, item, -1, false), neighbour(list, item, 1, false), first,
                 last, item.getLeft(), item.getTop(), item.getHeight(), density, segment, radii);
         segment.offset(-item.getLeft() - x, -item.getTop() - y);
+        float big = 20 * density - 0.5f;
+        endsAt[0] = segment.top + (Math.max(radii[1], radii[3]) >= big ? radii[1] : 0);
+        endsAt[1] = segment.bottom - (Math.max(radii[5], radii[7]) >= big ? radii[7] : 0);
         Path shape = new Path();
         shape.addRoundRect(segment, radii, Path.Direction.CW);
         return shape;
     }
+
+    /** Where the last shape worked out lets its lines run, top and bottom, past its rounded ends. */
+    private static final float[] endsAt = new float[2];
 
     /** Whether the row laid out after this one begins a new thread, or there is none. */
     private static boolean endsAThread(ViewGroup list, View row, float density) {
@@ -294,6 +303,7 @@ public final class Threads {
         for (int at = 0; at < list.getChildCount(); at++) {
             View other = list.getChildAt(at);
             if (other == row || other.getVisibility() != View.VISIBLE || other.getHeight() <= 0
+                    || leavingBeside(row, other)
                     || other.getTop() <= row.getTop() || indentOf(other) < 0) {
                 continue;
             }
@@ -354,18 +364,55 @@ public final class Threads {
         if (indentOf(row) < 0 || row.getHeight() <= 0) return false;
         boolean first = beginsAThread(list, row, density);
         View next = null;
+        View leaving = null;
         for (int at = 0; at < list.getChildCount(); at++) {
             View other = list.getChildAt(at);
             if (other == row || other.getVisibility() != View.VISIBLE || other.getHeight() <= 0
                     || other.getY() <= row.getY() || indentOf(other) < 0) {
                 continue;
             }
+            if (leavingBeside(row, other)) {
+                if (leaving == null || other.getY() < leaving.getY()) leaving = other;
+                continue;
+            }
             if (next == null || other.getY() < next.getY()) next = other;
         }
         boolean last = next == null || beginsAThread(list, next, density);
+        // How far this row's foot has rounded, in step with what a fold is doing beside it: the
+        // replies folding away from under it fade out as it rounds, and replies being opened
+        // under it fade in as it squares. Decided all at once, the corners snapped at one end of
+        // the fold or the other, which read as a flash.
+        float round = 0f;
+        if (last && leaving != null && (next == null || leaving.getY() < next.getY())) {
+            last = false;
+            round = 1f - leaving.getAlpha();
+        } else if (!last && next.getAlpha() < 0.999f) {
+            round = 1f - next.getAlpha();
+        }
         shape(list, row, first ? null : neighbour(list, row, -1, true), last ? null : next, first,
                 last, row.getX(), row.getY(), drawnHeight(row), density, out, radii);
+        if (round > 0f) {
+            float big = 20 * density;
+            for (int corner = 4; corner < 8; corner++) {
+                radii[corner] = radii[corner] + (big - radii[corner]) * round;
+            }
+        }
         return true;
+    }
+
+    /**
+     * Whether a row next to this one is being folded away while this one is not. It is left out
+     * of what decides this row's corners: as it moved past the rows rising to meet it, the
+     * comment above it and the comment below flipped between round and square corners from frame
+     * to frame.
+     */
+    private static boolean leavingBeside(View row, View other) {
+        try {
+            return app.morphe.extension.syncforreddit.ui.comments.CollapseAnimation.isLeaving(other)
+                    && !app.morphe.extension.syncforreddit.ui.comments.CollapseAnimation.isLeaving(row);
+        } catch (Throwable ex) {
+            return false;
+        }
     }
 
     /** Whether a thread's replies are drawn as one block with a line between each. */
@@ -423,6 +470,7 @@ public final class Threads {
         for (int i = 0; i < list.getChildCount(); i++) {
             View other = list.getChildAt(i);
             if (other == row || other.getVisibility() != View.VISIBLE || other.getHeight() <= 0
+                    || leavingBeside(row, other)
                     || indentOf(other) < 0) {
                 continue;
             }
@@ -676,13 +724,19 @@ public final class Threads {
             // The shallowest indent first, which says what begins a thread.
             for (View row : rows) beginsAThread(list, row, density);
             float[] radii = new float[8];
+            int opaque = Colors.segment(dark) >>> 24;
             if (!joined()) {
                 for (View row : rows) {
+                    if (row.getAlpha() < 0.01f) continue;
                     if (!segmentOf(list, row, density, segment, radii)) continue;
                     path.reset();
                     path.addRoundRect(segment, radii, Path.Direction.CW);
+                    // At the row's own opacity: a comment fading away as its thread folded left
+                    // its segment behind at full strength, an odd box over the comments below.
+                    fill.setAlpha(Math.round(opaque * row.getAlpha()));
                     canvas.drawPath(path, fill);
                 }
+                fill.setAlpha(opaque);
                 return;
             }
             // Joined: each thread as one shape, so no seam shows where its rows meet while they
@@ -697,6 +751,24 @@ public final class Threads {
             RectF aboveSegment = new RectF();
             path.reset();
             for (View row : rows) {
+                if (row.getAlpha() < 0.999f) {
+                    // Fading, as a fold does: drawn on its own at its own opacity, out of the
+                    // thread's shape, so it fades with its words.
+                    if (row.getAlpha() >= 0.01f && segmentOf(list, row, density, segment, radii)) {
+                        Path alone = new Path();
+                        alone.addRoundRect(segment, radii, Path.Direction.CW);
+                        fill.setAlpha(Math.round(opaque * row.getAlpha()));
+                        canvas.drawPath(alone, fill);
+                        fill.setAlpha(opaque);
+                        // Its line over it fades with it too, rather than going in one frame.
+                        if (above != null && !beginsAThread(list, row, density)) {
+                            dividers.add(new float[] {Math.max(segment.left, aboveSegment.left),
+                                    segment.top, segment.right, list.indexOfChild(row),
+                                    row.getAlpha()});
+                        }
+                    }
+                    continue;
+                }
                 if (!segmentOf(list, row, density, segment, radii)) continue;
                 boolean starts = above == null || beginsAThread(list, row, density);
                 if (starts && !path.isEmpty()) {
@@ -720,7 +792,7 @@ public final class Threads {
                     }
                 }
                 if (!starts) dividers.add(new float[] {Math.max(segment.left, aboveSegment.left),
-                        segment.top, segment.right, list.indexOfChild(row)});
+                        segment.top, segment.right, list.indexOfChild(row), 1f});
                 above = row;
                 aboveSegment.set(segment);
             }
@@ -730,7 +802,10 @@ public final class Threads {
                 float from = stepped() ? at[0] + 16 * density
                         : Math.max(at[0], row.getX() + indentOf(row) - 4 * density);
                 float to = at[2] - 12 * density;
+                int was = line.getAlpha();
+                line.setAlpha(Math.round(was * at[4]));
                 if (to > from) canvas.drawRect(from, at[1] - hair / 2f, to, at[1] + hair / 2f, line);
+                line.setAlpha(was);
             }
             dividers.clear();
         }

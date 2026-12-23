@@ -5699,6 +5699,14 @@ screen had a row laid out below it, across a dozen folds; rotating to landscape 
 landing on the rows after it, so a long press does nothing at all and reads exactly like a
 collapse that failed.
 
+**The row below a fold keeps the room above it.** The block is pinned to the row below, and that
+row may be the first of the next thread, which stands a thread's gap below the block. Folding the
+block to that row's own top squeezed it by the gap on the first frame, so the replies dropped by
+it (18px, measured) before folding at all, which a reader saw as the parent and its first reply
+moving apart. A collapse now ends at the row's final top less the gap it had (`settle`); opening
+already kept it. Tracking the band below the parent frame to frame, recorded at
+`animator_duration_scale` 20, is what flags it: a downward step during a collapse.
+
 **And the tapped comment's body still goes in one frame.** `animateChange` is `final` on a base
 class the feed's own `EnterExitAnimator` shares, so fading it would mean rewriting a method two
 animators run. What the pinning buys is that the hole it leaves is swallowed by the fold rather
