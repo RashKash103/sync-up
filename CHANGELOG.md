@@ -1,3 +1,16 @@
+## [1.21.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.1...v1.21.0-dev.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Play haptics off the drawing thread, so ticking past posts no longer stalls a thread being scrolled slowly, and feel every button on the bars, the floating button, and the comment bar alike, without a stronger swell where it opens a sheet (Refs [#87](https://github.com/RashKash103/sync-up/issues/87)) ([32e6fef](https://github.com/RashKash103/sync-up/commit/32e6fef064c614fbceb29938a537c36776f4f9ac))
+
+### ✨ New Features
+
+* Add Google Sans Flex, which Expressive now draws in, and in Expressive round each slide as a card, set the subreddit banner in with rounded ends, and offer a wavy video position (Refs [#88](https://github.com/RashKash103/sync-up/issues/88)) ([6e52944](https://github.com/RashKash103/sync-up/commit/6e52944c7c229fb77efda8181a8e2327f56fc6d3))
+* Choose every set of buttons by dragging and switching them in one sheet: the bottom bar and the side bar in any order with any of Sync's tabs and actions, the floating button as one list from what it does to what stands beside it (up to five, with More actions and Hide read offered anywhere), and the comment bar's and the pill's buttons, with what each end of a list means on the phone and the side bar, Reset asking first, and older settings and backups read both ways ([6cf48c6](https://github.com/RashKash103/sync-up/commit/6cf48c6c48fe704b3a63a917eb199dec6584ac1a))
+* Draw a hidden NSFW preview as a blur of the picture, hide spoiler previews too, and move a preview's media badge into a corner in words or as an icon, each a choice under Settings (Refs [#89](https://github.com/RashKash103/sync-up/issues/89), Refs [#90](https://github.com/RashKash103/sync-up/issues/90)) ([eaa4f68](https://github.com/RashKash103/sync-up/commit/eaa4f68d73c5c8d88e472412eb5f5086f4e60f00))
+* Show Sync's own NSFW preview switches above the hidden previews' rows on the Sync Up screen (Refs [#89](https://github.com/RashKash103/sync-up/issues/89)) ([d74b91a](https://github.com/RashKash103/sync-up/commit/d74b91af8a80eea62c5f4e7c00935c8ddc57ff88))
+
 ## [1.21.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.20.0...v1.21.0-dev.1) (2026-12-23)
 
 ### ✨ New Features

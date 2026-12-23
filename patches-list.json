@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.21.0-dev.1",
+  "version": "1.21.0-dev.2",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -311,7 +311,7 @@
     },
     {
       "name": "Choose what the bottom bar shows",
-      "description": "Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well.",
+      "description": "Lets the bottom bar and the tablet side bar show any of Sync's own tabs and actions, in any order, chosen and dragged into place under Settings > General.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
@@ -1275,6 +1275,33 @@
       "options": []
     },
     {
+      "name": "Hidden previews",
+      "description": "Lets a hidden NSFW preview be drawn as a blur of the picture rather than a solid color, and spoiler previews be hidden too, under Settings > Filters.",
+      "default": true,
+      "category": "8. Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Icon sets",
       "description": "Lets you choose the icons Sync draws from ten sets: Sync's own, Tabler, Lucide, Phosphor, Material Symbols, Material Design Icons, Heroicons, Fluent, Bootstrap, and Iconoir, with a preview of each. Starts on Sync's own. Votes and saves are drawn filled.",
       "default": true,
@@ -1599,6 +1626,33 @@
       "options": []
     },
     {
+      "name": "Media badges",
+      "description": "Lets the badge on a picture for a video, a GIF, an album, or NSFW be drawn as a small label in a corner, in words or as an icon, under Settings > Images.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Modify login WebView",
       "description": "Modify the WebView used for logging into reddit to prevent login issues",
       "default": true,
@@ -1627,7 +1681,7 @@
     },
     {
       "name": "More actions on the floating button",
-      "description": "Puts up to four of Sync's own actions beside the feed's floating button.",
+      "description": "Puts up to five more of Sync's own actions beside the feed's floating button, chosen and put in order under Settings > General.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
