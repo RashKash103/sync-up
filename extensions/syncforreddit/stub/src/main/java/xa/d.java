@@ -125,4 +125,14 @@ public abstract class d {
     public boolean W() {
         throw new UnsupportedOperationException("stub");
     }
+
+    /** Whether its preview is to be hidden: NSFW, where the settings hide NSFW previews. */
+    public boolean Y() {
+        throw new UnsupportedOperationException("stub");
+    }
+
+    /** Whether it is marked a spoiler. */
+    public boolean T0() {
+        throw new UnsupportedOperationException("stub");
+    }
 }

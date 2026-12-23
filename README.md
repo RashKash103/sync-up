@@ -627,6 +627,15 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   The viewer now handles turning the screen and opening a foldable itself, which it has to for the
   window to work, so a zoomed picture is fitted to the screen again afterwards, as before.
 
+- <a name="media-badges"></a>**Media badges** — Sync marks a video, a GIF, an album, or an NSFW
+  post with a round badge in the middle of its picture, which covers what the picture shows.
+  *Settings > Images > Media badges* can move it into the bottom right corner, **in words**
+  (*Reddit ▶*, *GIF*, *Album*, *NSFW*) or **as icons** where an icon says it plainly (a play
+  mark for a video, stacked pictures for an album), raised above the link's address where a post
+  shows one. NSFW is red, and NSFW and spoilers are always words. *In the middle, as Sync draws
+  them* is the default. A preview hidden for being a spoiler (see *Hidden previews*) is badged as
+  a spoiler in every style.
+
 #### Archives
 
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and
@@ -1789,6 +1798,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   away with it because a fingerprint prompt belongs to the system. The cost of doing it this way
   round is that a lock which cannot be drawn leaves the app open rather than shut, which is the
   right way round for something that can otherwise brick it.
+
+- <a name="hidden-previews"></a>**Hidden previews** — Where Sync's *Hide all NSFW previews* or
+  *Selectively hide NSFW previews* is on, Sync covers the preview with a solid color.
+  *Settings > Filters > Hidden previews* can draw a blur of the picture instead (Android 12 and
+  later), so the post still reads as a picture, and **Hide spoiler previews too** hides a post
+  marked as a spoiler the same way, which Sync never did. A solid color is the default, and
+  below Android 12 it is what is drawn either way.
 
 #### Advanced
 

@@ -4052,6 +4052,24 @@ changed nothing, while `getBackground().setAlpha` fades the fill and leaves the 
 `setOutlineProvider` with an oval and `setClipToOutline(true)` makes Material's rounded square
 round, shadow and all.
 
+### Hidden previews and media badges: what Sync draws over a picture
+
+**A hidden NSFW preview is the real picture under a color filter.** Sync loads it as usual and
+`CustomImageView.getColorFilter` hands back a `PorterDuffColorFilter` painting the whole of it one
+color wherever `i()` (the hide flag, set from `xa/d.Y()` by `PostThumbnailView.H` and
+`kc/a.K`) says so. So a blur needs nothing reloaded: the filter is asked for as though the
+picture were not hidden and the view is given a `RenderEffect` blur (Android 12 and later).
+Sync never hides a spoiler's preview; `xa/d.T0()` is the spoiler flag, and answering `Y()` there
+hides one the same way. A thread's own post is never covered, and Reddit already sends a
+spoiler's picture blurred, so test covering in a feed, never in a thread (issue #89).
+
+**Sync's media badge is one of a dozen pictures decoded once.** `RedditApplication.i()` decodes
+each `play_*` drawable with `BitmapFactory.decodeResource` into a static, and `IndicatorView.b`
+hands one to the badge view, a `wrap_content` view centered in its frame in all three layouts
+that hold one. Which kind was handed over is read back by decoding the same drawables the same
+way and comparing with `Bitmap.sameAs`, so none of Sync's tests is repeated and no minified field
+name is written down (issue #90).
+
 ### The glass look: what drawing over Sync's own views taught
 
 `glassLookPatch` restyles Sync without replacing anything: a pre-draw listener on each screen
