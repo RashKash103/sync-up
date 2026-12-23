@@ -997,7 +997,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   Every row takes effect as it is chosen, without restarting the app.
 - <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
-  which is what you start with, the phone's own System font, Roboto, Google Sans, Inter, Geist,
+  which is what you start with, the phone's own System font, Roboto, Google Sans, Google Sans
+  Flex (the one Material 3 Expressive is designed in, made for every size of text), Inter, Geist,
   Figtree, Manrope, Plus Jakarta Sans, Nunito (rounded), Lora (a serif for reading), Atkinson
   Hyperlegible Next (every letter easy to tell apart), Space Grotesk (quirky), Lexend (wide
   and open), and six sillier ones: Shantell Sans (comic and bouncy), Fredoka (bubbly), Caveat
@@ -1587,7 +1588,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     between them, the comment count as a pill that opens the thread, then save and the menu as a
     split button, the menu's dots a chevron that turns over while the menu is open. **Slides**
     draw the votes as the same group of up, score, and down, the comment count as a pill, and save and the menu as the same split
-    button, and swipe mode's buttons as a floating toolbar. *The post in a thread* gives the post
+    button, and swipe mode's buttons as a floating toolbar; *Rounded slides*, on by default, makes
+    each slide a rounded card set in from the edges. *The post in a thread* gives the post
     at the top of a thread those controls too. A cast vote's arrow takes the color made for the
     fill behind it.
   - **Comments**: each thread is a group of rows, as the settings are, each comment a segment 2dp
@@ -1626,11 +1628,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     *Viewer controls* draws a video's position as Material's slider, just above the buttons and
     lined up with them, the viewer's buttons as icon buttons that change shape when pressed and
     floating over the picture with no panel, and its details as a rounded panel that fades in as
-    they are pulled up, with the buttons set in from its edges,
+    they are pulled up, with the buttons set in from its edges, *Wavy video position*, off by
+    default, draws the part of a video played as a wave that moves as it plays, *Rounded banner*
+    sets a subreddit's banner in from the edges with rounded ends,
     and *Shaped icons* draws subreddit icons, in the header and on a subreddit's About sheet, as
     Material's 9-sided cookie (Android 13 and later).
 
-  **Use the style's choices**, on unless turned off, has the style draw Sync in Google Sans, its
+  **Use the style's choices**, on unless turned off, has the style draw Sync in Google Sans Flex, its
   icons in Material Symbols (rounded), and the floating bar round at both ends whatever the Fonts
   page, the Icons page, and the bar's *Shape* say. **Controls alike in every view** has a post's
   votes and comment count look the same in every view, where Sync draws a slide's with other
@@ -2106,12 +2110,15 @@ the app beside what it adds:
   [Fredoka](https://github.com/hafontia-zz/Fredoka),
   [Caveat](https://github.com/googlefonts/caveat),
   [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
-  [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), and
-  [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), each under the
+  [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans),
+  [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand), and
+  [Google Sans Flex](https://github.com/googlefonts/googlesans-flex), each under the
   [SIL Open Font License 1.1](patches/src/main/resources/sync_up_fonts/inter-OFL.txt), with its
   own license beside it, taken from the [Google Fonts](https://github.com/google/fonts)
-  repository. Each but Lora is scaled to take the room Sync's own font does, which the license
-  allows since none of them reserves its name; Lora reserves its name, and is unmodified.
+  repository. Each but Lora and Google Sans Flex is scaled to take the room Sync's own font does,
+  which the license allows since none of them reserves its name; Lora reserves its name, and
+  Google Sans Flex's name is a Google trademark for the font as published, so both are
+  unmodified. "Google Sans Flex" is a trademark of Google LLC, used here only to name the font.
 - **Icon sets** draws [Tabler Icons](https://github.com/tabler/tabler-icons) under the
   [MIT License](patches/src/main/resources/icon_sets/tabler/LICENSE),
   [Lucide](https://github.com/lucide-icons/lucide) under the
