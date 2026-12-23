@@ -3262,6 +3262,434 @@ picture a code is. The pictures are kept in `sync_up_flair_emoji`, a file of our
 addresses, nothing a backup needs to leave out. Note when testing that the list is cached by
 subreddit, and a subreddit already opened in the hour shows what was cached.
 
+### Predictive back everywhere: how it is built, and what it found
+
+**The libraries cannot be upgraded to get it for free.** androidx.activity 1.5, fragment 1.3.6
+and Material 1.9.0-alpha01 predate predictive back, and R8 merged and renamed them into Sync's
+own code, which calls their members by those renamed names: swapping a newer version in would
+leave every call reaching nothing. Everything here is framework API: `OnBackAnimationCallback`
+from Android 14, a plain `OnBackInvokedCallback` on 13.
+
+**Every screen opts in, and each works out what back does on every frame.** `PredictiveBack`
+attaches to every `BaseActivity` and settles one of three modes in a pre-draw listener:
+*inside* (Sync's back would act within the screen: the main feed's tab, home feed, drawer or
+exit confirmation, read from `MainActivity.onKeyUp`'s own branches; a subreddit window's panel;
+a web page's history), *peek* (the screen closes and what is beneath can be drawn), or *none*
+(no callback of ours, so Android does what it does, which at the root is its own way home).
+*Inside* and every screen named by the patch as handling back itself hand the screen a back key
+through `onKeyUp`, so what back did before is exactly what it does now. A screen opaque because
+Sync's *Swipe to dismiss* is off is made see-through as the gesture starts, through the same
+switch Sync's swipe flips, and put back if the gesture is let go of.
+
+**The viewer is handed to Sync's own close.** Carrying the viewer off and then calling its back
+played two closes, the second being Sync's shared-element return into the thumbnail, with a black
+frame between. The picture shrinks in place with the finger instead, comes back to full size in
+90ms on release, and `Q0` takes it from there.
+
+**Every dialog and popup the app shows is found by its call site.** `Dialog.show()`, a builder's
+`show()` (the dialog is the `move-result`), and `PopupWindow.showAsDropDown`/`showAtLocation` are
+each followed by a call to `BackWindows`, which registers a callback on that window's own
+dispatcher: a bottom sheet sinks and narrows, a top sheet rises, a dropdown or popup shrinks toward
+where it opened, a dialog shrinks toward its middle, and the dim behind lightens. 61 dialog sites
+and 4 popup sites, androidx's `DialogFragment` among them, which covers every sheet.
+
+**With predictive back on, no window is sent the back key, and Sync's dialogs listen for it.**
+`EditFragment`'s key listener asks about a typed draft (*Discard?*, with *Save draft*) before the
+comment editor closes, and `SubredditsBottomSheetFragment`'s clears the Explore search before the
+sheet closes. The opt-in this bundle shipped in v1.19.0 silenced both, so a back in the editor
+threw a typed comment away unasked, measured on a build of that code. `BackWindows.keyTaken` hands
+a dialog a back key, down then up, as the gesture completes and before anything is drawn going; a
+dialog that takes it stays and is drawn back into place, and only one that does not is closed. A
+dialog with no listener takes nothing, since `Dialog.onKeyUp` does nothing with back once
+predictive back is on. Any new dialog listening for back is covered by this; a new screen that
+handles back in `onKeyUp` or `onKeyDown` is named by the patch from the bytecode.
+
+**Whether a dialog can be cancelled cannot be asked on Android 17**: `Dialog.mCancelable` is not
+reachable by reflection (`NoSuchFieldException`). The patch notes it where the app says it: each
+`setCancelable(boolean)` on a dialog, each on a builder, and the builder a `show()` is called on.
+A dialog that cannot be cancelled is never drawn going, and nor is anything covering the screen,
+which is what the PIN lock is: shrinking it would show the app behind the lock. Measured with a
+PIN set: the cover held whole through a held gesture and a completed one.
+
+**A back gesture's first touch reaches the app before Android claims it.** A popup closes on any
+touch outside it, and the Expressive dropdown closed on its outside layer's `ACTION_DOWN`, so both
+were gone before the gesture could draw them. The popup ignores an outside touch in the screen's
+back-gesture edges (read off the screen it opened over, since a popup's own window is not told
+them), and the dropdown closes on `ACTION_UP`.
+
+**Driving it from a script, three things that read as bugs and are not.** A thread reopened by
+its link comes back scrolled where it was left, with the toolbar collapsed, so a tap on its menu
+lands on nothing. A swipe injected while a screen is still opening can be dropped. And a Chrome
+first-run screen left in a task from an earlier tap sits under Sync's and is what back lands on.
+`ba/sweep.sh`-style sweeps (open, cancel a gesture, complete one, check the screen in front and the
+crash buffer) across the three styles, swipe to dismiss on and off, and tablet mode are what this
+was checked with: 66 phone and 42 tablet checks, all passing with no crashes.
+
+**Predictive back: Android draws the peek only over an opaque window, and Sync's are not.**
+Opting in (`android:enableOnBackInvokedCallback`) works: every screen still goes back, and
+Android 13 and later stop sending the back key to the screens that opt in. But the thread reports
+`occludesParent=false`, because Sync makes it see-through for its own swipe back, and the window
+manager's log (`wm logging enable-text WM_DEBUG_BACK_PREVIEW`) shows `backType=TYPE_CALLBACK`, so
+the system draws the arrow and nothing else. The system Settings app, opaque, animated in the same
+gesture. What is underneath is already being drawn, though, so `PredictiveBack` registers an
+`OnBackAnimationCallback` on the screens that only close on back and moves the window itself:
+shrunk, rounded, and shifted with the finger, then carried off and closed, or put back.
+`SwipeBack.isSeeThrough` says whether the window really is see-through, since one that is not
+would show black around it. Settings search has none because Sync never makes it see-through.
+
+**The peek dims what is beneath the way Sync's own drag does**, by moving the window's content
+rather than the window and drawing Sync's shade (black, `(1 - moved / width) × 0.6`) as the
+window's background behind it. Being in the top window, it dims a sheet left open beneath as
+well. **The shade's 60% has to be in the color, not only in its alpha**: a window decides whether
+its background is opaque as it is handed one, and an opaque black faded afterwards drew solid
+black behind the screen instead of the feed, measured. Every child of the decor view moves as one,
+pivoting on the decor's middle, and only the largest is given round corners.
+
+**The *Copy...* sheet is `Lt9/y;`**, built in `A4`: *Copy title* and *Copy permalink*, then
+*Copy selftext* where `xa.d.Y0()` is 2 (a text post) or *Copy link* otherwise, then *Copy
+username*. Its tap handler copies `xa.d.N0()` whatever the post is, so `copyPostTextPatch` only
+adds the text entry after the link where `N0()` is not empty. It is inserted where the jump from
+the text-post branch lands, so a text post steps over it and keeps one entry.
+
+**Settings and a subreddit's own window are given the peek too.** On a phone every settings
+screen is a `PreferencesActivity` of its own (`M0` starts one with a `mode` extra), and on a
+tablet a screen replaces the right pane with no back stack, so back closes either way; reading it
+as "steps out of a screen first" was wrong. `CasualActivity` handled back in `onKeyUp` only to
+close its side panel or drawer first (`a()` asks, `O0()` closes, both public), so it is no
+longer excluded from the opt-in, and the peek asks `a()` itself and calls `O0()` instead of
+moving the window. A subreddit held in the search panel is a task of its own, so the screen
+beneath is looked for in another task where none is in the same one. **A slide always leaves to
+the right**, the way a screen comes in, whichever edge the gesture began at. **A screen beneath with a
+sheet up is left still**: a sheet is a window of its own, and moving the screen under it pulled
+the two apart. A subreddit held in the search panel on a Fold opens with the panel still up, which
+is how it was seen; on the emulator the panel closes as the subreddit opens. `hasSheetUp` finds a
+sheet by shape: the fragment manager's one public method answering a `List` (`u0`) is its
+fragments, and a sheet is a fragment holding a showing `Dialog`. The panel and drawer path
+could not be reached on the emulator: with drawer navigation on, a subreddit window uses
+`activity_casual_drawer`, but every drag from either edge is taken by Android's back gesture or
+by Sync's own swipe back, and in three-button navigation by the swipe back alone. **Dragging a
+post sideways in a feed hides it**, so test swipes in a feed leave hidden posts on the account;
+unhide them from the profile's *Hidden* section.
+
+**These screens do not close when asked to, which made the first version close twice.**
+`BaseMaterialDragActivity.finish` posts the closing to the next frame (`m9/b` → `J0`), and `J0`
+calls `finish` and sets Sync's slide with `overridePendingTransition` in the same breath. Asking
+for no animation a frame later is too late. And `onBackPressed` goes through Android's
+`finishAfterTransition`, later still, so checking `isFinishing` after it found a screen not yet
+closing and put the window back. Measured from a reader's recording and on the emulator: the
+post was carried off, came back at full size, and slid away again. Now the peek calls `finish`
+itself, and the drag base's `overridePendingTransition` calls go through `PredictiveBack.closing`,
+which asks for none only for the screen a peek has just carried off.
+
+**The patch is applied by default and the peek is a choice, Slide until changed**
+(`sync_up_predictive_back_style`: `off`, `shrink`, or `slide`, in a *Predictive back* category
+after *Gestures* on General). With it off the screens still opt in, so a gesture shows Android's
+arrow and closes the screen as before. **Slide** moves the screen beneath as well: it is one of
+the app's own windows in the same process, found as the newest screen opened before this one in
+the same task and not closing, and its decor view is moved from a quarter of its width aside into
+place. Its translation is put back to nought whatever the gesture does, before closing as well
+as on a cancel. A gesture begun while a screen is already being carried off is ignored, since
+cancelling that animation would drop the close it ends in.
+
+**Sync's drag shade starts as opaque black.** `ac/a` is the drag layout; `t()` ("Starting drag")
+puts `D`, a black `ColorDrawable`, behind the screen, and only `computeScroll` sets its alpha, to
+`(1 - left / width) * 0.6`. A frame drawn between the two shows the full black over a
+see-through window, which a reader saw as a black flash when dragging a post away slowly.
+`SwipeBack.scrimAtStart` sets the alpha before it goes behind. The emulator draws both in one
+frame, so it cannot show the flash: the left strip measured 246 at rest and 103 on the drag's
+first frame, before the fix and after alike. Note that `r()`, called from `onResume` through
+`kb/b.c`, is what makes the window background transparent, so the window is clear at rest.
+
+**A window kept opaque is still dragged with that clear background, which smears.** A subreddit
+held open from the search panel is kept opaque once the app has been off the screen, since
+nothing of ours is behind it, and Sync's swipe back then dragged it across a strip nothing ever
+drew over: a reader's recording showed every frame of the screen left behind it. At the start
+of a drag over a window that is not see-through, `SwipeBack` gives it a black background, as
+dark as Sync's own shade at its darkest, and hands the old one back before the window is next
+made see-through. Reproduced by holding a subreddit in the search panel, going home, coming
+back through Recents, and dragging: the log says `dragged over black` and nothing smears.
+
+**A screen beneath a see-through one is laid out around a keyboard that has gone.** Only the
+screen in front is told the keyboard has gone, and the system goes on handing a covered screen
+the keyboard's space: on a Fold the feed was told `ime:null` and then `ime:[0,0,0,870]` again
+50ms later, under a subreddit held open from the search panel, with nothing in the app asking.
+Behind an opaque screen nobody sees that; behind a see-through one the feed's bottom bar floated
+where the keyboard had been and snapped down on the way back. Withdrawing the feed's own request
+for the keyboard (`WindowInsetsController.hide`) took on the emulator and changed nothing on the
+Fold, since the space came from the system. What works is `SwipeBack.cover`: from the moment a
+screen of ours opens over another until that one resumes, its decor view's insets listener
+leaves the keyboard out of what it is told. Measured on an Android 17 emulator at the Fold's
+size: 208ms after the subreddit opened, the covered feed was handed 756 pixels of keyboard and
+the listener left them out.
+
+**It took a long round to reproduce, so note what was needed.** Android 16 never handed the
+space back; an Android 17 image did, and only at `sw558dp` with the search opened from a bar
+button. The image is `system-images;android-37.0;google_apis;x86_64`, whose metadata the old
+`avdmanager` cannot read, so the AVD was made by copying `medium_phone.avd/config.ini`. Nor was
+it a fresh install, a setting, a patch selection, or debugging: all were ruled out by builds
+before the Android version was.
+
+Screens that handle back in `onKeyUp`, `onKeyDown`, `dispatchKeyEvent`, or `onBackPressed` keep
+the old behavior, found from the bytecode as the patch runs. The thread's `dispatchKeyEvent` handles
+only the volume keys, so the test is whether the method asks about key 4. Note that
+`opcode.name` is the smali name (`const/4`), so compare the `Opcode` itself. Hold a gesture
+mid-way with `input motionevent DOWN`/`MOVE`, then take a screenshot, to see what it draws.
+
+**Sync says "copied" through `gb.p`, in three shapes.** `c(Context, String)`, `d(String)` and
+`e(String, Context)` are its passing messages; `Ld7/f;` `a`/`b`/`c`, `Lt9/y2;->r0`, the post
+holders' select-text dialogs, `ShareReceiver` and Volley's error dialog each say a copy through
+one of them. `copiedMessagesPatch` finds every method holding *copied to clipboard* or *Text
+copied* and stands in for the call, so Android 13's own clipboard preview is not said twice.
+Measured: an unpatched copy shows *Text copied to clipboard* on top of Android's preview.
+
+**All of Sync's text shares end in `Intent.createChooser` on `Ld7/f;`** (`s`, `t` and `u`), so
+one stand-in reaches every share. Android 14's `EXTRA_CHOOSER_CUSTOM_ACTIONS` takes
+`ChooserAction`s; the sheet tints their icons itself, in both themes. The sheet already copies
+the shared text, so only actions it cannot do are worth adding. A copy action needs a receiver
+of ours declared in the manifest (`exported=false` works, since the `PendingIntent` is sent as
+the app).
+
+**A download's progress is `AbstractDownloadMediaJob.C(words, max, progress)`**, posting with
+`NotificationManager.notify(int, Notification)`; `B(words, progress)` calls it with 100. A video
+always passes -1, so its bar is indeterminate; an album counts pictures. Every ending cancels the
+id first (`z` success, `A` failure, `onStopped`), so a promoted notification cannot outlive the
+download. **Android 16 promotes it only with `POST_PROMOTED_NOTIFICATIONS`, an ongoing flag and
+the extra `android.requestPromotedOngoing`** — `setRequestPromotedOngoing` is not in the API 36
+SDK this builds against. Sync cancels a download by the notification's delete intent, which an
+ongoing one cannot fire, so it is offered as a button. **The emulator saves a 100 MB video in a
+couple of seconds**, and `adb emu network speed` does nothing on Wi-Fi; a slow CONNECT proxy set
+with `settings put global http_proxy 10.0.2.2:<port>` is what holds a download open, and a video
+already played is copied out of ExoPlayer's cache in a second whatever the network does.
+
+**Sync asks for a picture with `GET_CONTENT` in two places**: `UploadImageDialogFragment
+.onGalleryButtonClicked` (`image/*`) and the submit screen's `ma/n$f.onClick` (`*/*` with
+`EXTRA_MIME_TYPES` png/jpg/jpeg). **Android 14 and later already route an `image/*`
+`GET_CONTENT` to the photo picker**, so the patch matters most for the submit screen and older
+versions. `ACTION_PICK_IMAGES` honors `EXTRA_MIME_TYPES` (measured: GIF, WebP and HEIC left out)
+and wants *Done* tapped even for one picture. **Reddit's `api/media/asset.json` answers 403 with
+a web page now and then**, to an unpatched copy as readily as a patched one; do not blame the
+picker for it.
+
+**A long press on a picture in the viewer is Sync's**: `SubsamplingViewVerticalDragLayout.f(Lbc/d;)`
+sets it, and `ImageViewerFragment$p` shows or hides the controls. The zooming view's address is
+its one `Uri` field, a `file://` into Sync's own cache. **The Files app refuses a dropped file
+that is not from a storage provider** (`Reporting drop result: false`), so test a drop with a
+message being written in Google Messages; `wm shell splitscreen moveToSideStage <task> 1` puts
+an app beside Sync on the phone emulator.
+
+**Picture-in-picture: the viewer stops the player only in its `onStop` (`ImageViewerFragment.n2`)**,
+and a window in picture-in-picture is paused, not stopped, so playback carries on. Sync's
+`isVideoPlaying()` answers whether there is a player, so ask ExoPlayer's own `isPlaying()` through
+the view's `mPlayer`; ExoPlayer keeps its member names (`getVideoSize`). The viewers declared
+`configChanges=uiMode` only, so they would be built again on the way into the small window; they
+now handle size and orientation too, and **a zooming picture keeps the zoom of the old shape
+unless `resetScaleAndCenter` is called** after a rotation or a fold. **Closing the small window
+stops the viewer before it says it has left picture-in-picture**, so the viewer is finished when
+it is stopped while still in it with the screen on; a screen switched off stops it too and must
+not close it.
+
+**The home gesture never calls for picture-in-picture in time; only auto-enter works there.**
+From Android 12, swiping home takes the app off the screen before `onUserLeaveHint` can enter
+anything, so the window has to have said beforehand, with `setAutoEnterEnabled(true)`. The
+viewer says so every half second while it is resumed, and only while the video is playing. The
+Home key, `input keyevent HOME`, and opening another app from a notification all still go
+through `onUserLeaveHint`, which is why the first test passed: **test with a real swipe**, a
+fast `input swipe` from the bottom edge (`624 1960 624 700 200` at 1248x1972). A slow one made
+of `input motionevent` steps is read as Recents.
+
+**Sync's download Delete button (`DeleteReceiver`) deletes nothing.** It calls
+`DocumentFile.fromSingleUri(uri).delete()` on an address that is not a document, which fails
+with `Unsupported call: android:deleteDocument`, ignores the answer, and says *Deleted!*.
+`deleteDownloadPatch` stands in for the whole `onReceive`. Sync always asks for a folder before
+it saves, so there is always a write grant for the folder the file is in.
+
+**Sync's own comment navigation is four public members of `CommentsFragment`.**
+`onNextClicked()`/`onPreviousClicked()` (which call `P3`/`Q3`) follow the reader's navigation
+mode, as the volume keys do, and `nextLongPressed()`/`previousLongPressed()` jump to the end and
+the top. ButterKnife binds them, so they keep their names. `navigationPillPatch` reaches them
+through a stub, and checks at patch time that all four are still public.
+
+**An album's pager has one page more than it has pictures.** `MultiImageActivity$j.c()` answers
+the count plus one wherever there is more than one, and the last page is the grid of every
+picture. A "last picture" that goes to `count - 1` opens the grid. The pager is
+`HackyViewPager`, which only the album uses. On `ViewPager`, `t()` is getCurrentItem, `q()`
+getAdapter, and `S(int, boolean)` setCurrentItem; on its adapter `a`, `c()` is getCount.
+
+**A feed is stepped a post at a time with framework calls alone, and collapses the header as a
+finger does.** The next post is the laid-out row starting nearest below the top. The previous one
+is not laid out while the current row sits exactly at the top, so a `scrollBy` of one pixel
+brings it in first. Each frame is reported through `startNestedScroll`,
+`dispatchNestedPreScroll`, and `dispatchNestedScroll`, which RecyclerView keeps under the
+framework's names: the header takes what it wants of each step and the list moves the rest, so
+the header and the bottom bar collapse and come back exactly as under a finger. A plain
+`scrollBy` leaves them where they were.
+
+Two things about where "the top" is. The list runs under the status bar once the header has
+collapsed, so the line is below the window's top inset, measured with `getLocationInWindow`.
+And a subreddit's banner pads the list without clipping to it, so that padding scrolls away and
+only counts where `getClipToPadding()` is true. Because the header moves the list while it
+scrolls, the step is worked out again on every frame from where the row really is, rather than
+as a distance fixed at the start.
+
+**At the very top, the header has to be put away before the first post can be "at the top".**
+The first post already sits at the top of the list there, so measuring in the list's own terms
+finds nothing to move to and takes a press or two to get going. The next post is chosen on the
+screen instead, by its distance from the status bar, so one press collapses the header and leaves
+the first post at the top. Anything the list cannot take at the top is a pull to refresh:
+`SwipeRefreshLayout` is the list's own nested-scroll parent, so `openHeader` (Top and Refresh)
+sends the header's share from the refresh layout itself to the screen around it, past the
+spinner, with one pixel reported as taken because Material's hide-on-scroll bar reads only
+`dyConsumed`.
+
+**Going up moves the list alone.** It used to scroll with the header as a finger does, which
+brought back Sync's slim toolbar on the way and the whole large header at the top, and the
+reader asked for neither. A plain `scrollBy` with no nested scroll started leaves the header and
+the bottom bar where they are. Up stops at the first post rather than scrolling into the room a
+subreddit's banner leaves above it, and dims there: `FIRST_AT` keeps the scroll offset at which
+each list has its first post at the top.
+
+**Whether the pill has faded is the app's, not the screen's.** Each screen has its own pill, and
+each used to start bright and keep its own clock: a covered screen's fade went on counting, a new
+page undid a fade, going back from a post that had faded showed the feed's pill bright, and a
+pill that closed itself after fading came back as a bright button that then faded again. A
+static `faded` is set by the fade and cleared only by a touch on the pill, every pill takes it
+on from its first frame, and `resume` runs the clocks on the screen in front alone.
+
+**A move timed by the clock jumps whenever a frame is slow, and Slides makes slow frames.** Its
+posts are taller than the screen and frames of 150 to 350 ms come while they are laid out. The
+first frame after such a stall carried the whole step, measured by logging the post's position
+on every pre-draw: 487 px in one frame. A move now advances by at most 20 ms of its curve per
+drawn frame, so a stall delays it rather than skipping part of it. Measured in all six view
+types after the change: 14 to 22 frames per step, no frame carrying more than about a quarter of
+a step, and nothing going backwards. `screenrecord` cannot settle this: the emulator recorded
+35 frames in 3.3 seconds. **And a row can be rebound in the middle of a move**: Cards did it
+once, and a move aimed at the old view stopped a third of the way. What was left is now carried
+on from the list's scroll offset and the header's movement.
+
+**Sync's only vibration is a 10 ms one-shot buzz, and there is a log that proves a tap.**
+`Lwc/o;->c(Z)V` (found by its `"vibrator"` string) asks `haptic_feedback_enabled`, then calls
+`VibrationEffect.createOneShot(10, -1)`; its swipe actions (`gb/m.u`, `gb/k.u`) call it at each
+step crossed, both ways, and the image peek calls it through `b()`. `hapticsPatch` answers both. **Every haptic has a switch of its own**: a key in `Haptics`, passed to
+`felt`/`perform`/`allows` wherever it is played, and a row in the patch's `TRIGGERS`, which
+writes the *Haptic feedback* page. A new one without both cannot be turned off. Nearly every message Sync pops up goes
+through `gb.p`'s `c`, `d` and `e`, so a message saying something went wrong is felt from there
+by its words; *Error loading album* is `MultiImageActivity.z1` calling `e`.
+**`dumpsys vibrator_manager` lists every recent vibration** with the app, the usage, and what was
+played (`Prebaked=TICK`, `[Primitive=QUICK_RISE(scale=0.30),Primitive=CLICK(...)]`), so a tap
+can be measured on the emulator although nothing can be felt there. Its vibrator supports every
+primitive, so a shaped tap is checked there and the fallback has to be reasoned about. Two things
+of androidx keep their class names and are worth knowing: `SwipeRefreshLayout`'s drag is the
+private `(F)V` reading the float field its release compares against, and
+`TwoStatePreference.T()` is a switch row's click, calling the setter only where the change is
+accepted. `MultiImageActivity$i.c(I)` is the album's page-selected.
+
+**The two drag-to-close layouts are `ac/a` and `bc/a`, and what they drag is their first child.**
+`ac/a` is the post's swipe back (the class its `"Starting drag"` log is in), moving its child
+sideways; `bc/a` is the base of the viewer's `SubsamplingViewVerticalDragLayout` and
+`CustomPhotoViewVerticalDragLayout`, moving it up or down. `Motion` registers each from its
+constructors and reads the child's offset on every pre-draw, which sees a drag as it happens:
+`computeScroll` is not a reliable place, since a hardware-drawn child moves without its parent
+redrawing. A fling can finish within a frame or two on the emulator, which is why the first
+frame of any drag plays a detent of its own. **Sync's video player has no gestures**: no double
+tap and no volume swipe, and nothing in its code sets the volume. Its controls are buttons that
+ButterKnife binds by name on `ImageViewerFragment` (`onGifButtonClicked`, `onVolumeButtonClicked`,
+`onSpeedPlusClicked`, `onSpeedMinusClicked`, `onGifBackButtonClicked`), and the player's own
+`pause`, `resume`, `mute` and `unmute` on `CustomExoPlayerView` are also called by the viewer
+itself, so a change is only felt straight after a press. **On Android 17.0,
+`View.setBackdropRenderEffect` is a blocked hidden API**, logged as `hiddenapi: ... denied`; it
+is public from 37.2, and `getMethod` failing on 17.0 is what keeps the frosting off there.
+**Two panes are told apart by `id/second_pane`** being shown, which is where Sync opens a post
+beside the feed; `ya/a.v(post)` opens it there, and adds one of Sync's tabs for each.
+
+**The bottom bar already sits over the feed, and Sync stops the screen above the gesture
+handle.** The bar and the floating button are children of `activity_casual`'s
+`CustomCoordinatorLayout`, over the feed: the list runs to y=1918 under a bar starting at 1738 on
+a 1972 tall screen. The strip below 1918 is the system's own navigation bar background, colored
+by Sync from several places (`BaseMaterialActivity.F0`, `BaseActivity.x0` and more), because
+Sync targets API 33 and is not laid out edge to edge. `floatingBarPatch` asks the window for
+`SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION` and a clear navigation bar while the floating bar shows,
+and the list then runs to the bottom while the bar stays where it was. It is kept to on every
+frame, since Sync colors the band again. `BottomNavigationBehavior` hides the bar by moving it
+down its own height, so the floating bar is drawn inside the full-width view rather than by
+shrinking it, and hides the same way.
+
+**Sync paints the bar from its constructor**, in `SyncBottomNavigationView.R()`, which reads
+`gb.i.F()` into `setBackgroundColor` and is called again through `h()`. The first call is before
+the bar has a parent, so nothing beside it, such as the floating button, can be found then.
+**Material centers the bar's row of buttons and caps each button's width**, so the row is often
+narrower than the room it is given: three buttons came to 1137 of 1176 pixels. Uneven margins
+move a centered child by half their difference, and a start gravity leaves the row against one
+end of the floating bar. Equal margins and a `translationX` on the row and the shell together
+keep the row in the middle of the floating bar wherever the bar is moved.
+**The floating button's color is not its tint**: `setBackgroundTintList` with less alpha
+changed nothing, while `getBackground().setAlpha` fades the fill and leaves the icon solid.
+`setOutlineProvider` with an oval and `setClipToOutline(true)` makes Material's rounded square
+round, shadow and all.
+
+**A completed gesture carries on from what is drawn, never from a formula of the progress.**
+Letting go of a dropdown jumped it in one frame from 95% size and 89% opacity to 92% and 58%,
+because the close worked its start out from the gesture's progress with a different formula from
+the drag's, and then faded from there: read on a device as the menu growing and then vanishing.
+Measured by logging the view's scale and alpha on every pre-draw. Each close now reads the view's
+own scale, alpha, and translation as it starts. Nothing here says whether a device sends
+progress after the finger lifts (the emulator does not), and reading the view settles it either
+way.
+
+**The close's curve decides whether a slow screen shows a jump.** A decelerating curve puts most
+of its change in the first frame, and in a thread, whose first frame after letting go came 30ms
+late, a dropdown lost two thirds of its opacity at once; an accelerating one puts it in the last
+frame, and the window went while the menu was still a third opaque. Material's standard curve
+(0.4, 0, 0.2, 1), slow at both ends, is what holds on a busy screen. The feed draws fast enough
+to hide either mistake, so test closes in a thread.
+
+**A sheet's direction is read from the screen, not its parent.** With Glass's sheets along the
+bottom the window runs under the status bar, so a sheet dropped from the toolbar sits 54px down in
+its parent and was taken for a bottom sheet: it slid down, and since its distance was worked out
+from its parent too, vanished half way. Its side and its distance off now come from
+`getLocationInWindow` as the gesture starts.
+
+**Going back inside the main screen is drawn on the content, not the window.** The Posts tab after
+another, and the home feed after a subreddit opened in place, are the same `MainActivity`, so
+nothing is beneath to show. `MainScreen.swaps` picks those two out of `keeps` (the side panel,
+the drawer, and *Exit confirmation* change nothing on the screen), and the gesture shrinks and
+dims the page: `content_wrapper` (`PostsFragmentFrameLayout`) and `appbar` (`PostsAppBarLayout`)
+together, each pivoted on the coordinator's middle so they stay in register, while the bar and
+the floating button stay still. Moving the content alone left an inbox's title, toolbar, and chips
+standing while its list shrank, seen on a reader's Fold. The inbox is a tab of the main screen
+only where the bar carries Sync's own Inbox (`sync_up_nav_inbox` at `-2`); an action standing
+in for it opens `MessagingActivity`, which is a screen of its own and slides like any other. On release it fades out, back is handed over, and the content
+grows in only once the feed's first post id (`RecyclerView.e0().o(0)`) has changed, since Sync
+fetches the feed after back: growing in at once showed the old posts again, then a spinner.
+
+**The Sync Up page holds at most twelve pages of gathered settings.** Each is a class of its own
+(`SyncUpScreen.Group1` to `Group12`, ids 8001 to 8012) because androidx rebuilds a fragment from its
+class name, and `SyncUpScreenPatch.MOST_GROUPS` holds the patch to it. Predictive back's eight
+rows made it the ninth page, which failed the patch until four more were added.
+
+**The audit.** `test/device/predictive-back-audit/` holds the per-menu runner and its judge; put
+the `pbaudit` logger back into `BackWindows` to use it (it is removed before committing). Measured
+on 2026-12-22 across Stock, Glass (floating and along the bottom), and Expressive, with menus as
+dropdowns and as sheets, phone and tablet: every feed, thread, and comment menu, the account
+switcher, Explore, the editor's *Discard?* sheet, and the pane handle's popup, each completed and
+cancelled, with no jump, nothing left on screen, and every cancel back where it started.
+
+**A sheet's window stays up while Material hides it.** Asked a frame after back, a sheet that
+had just slid off read as still showing, and was drawn back into place. Whether back left a
+window up is asked for up to 700ms before anything is put back.
+
+**Sheets slide, the rest shrink.** A sheet follows the finger down by a quarter of its way off
+(up, for one dropped from the top) at full size, and carries on off its edge; dropdowns and
+popups shrink toward their button, and dialogs toward their middle.
+
+**The viewer closes two ways, and its intent says which.** `AbstractImageActivity` reads the
+boolean extra `transition`: true where it opened from a picture in the feed, which Sync's close
+draws it back into, and false where Sync's close is a fade at full size (List, and an album from
+a thumbnail). Growing the picture back to full size before either close read as it swelling
+before it went. With the return, the gesture hands over at once and eases its shrink out while
+the return runs; with the fade, the picture is carried on shrinking and fading from where it was
+let go, and Sync's fade (`AbstractImageActivity.Q0`'s `overridePendingTransition`) is answered
+with none through `PredictiveBack.closing`, as a screen's slide is.
+
 ### Seven smaller patches, and what the device said
 
 **`r/random` and `r/randnsfw` are retired, and Sync never says so.** The random sheet (`Lt9/m1;`)

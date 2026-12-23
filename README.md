@@ -1246,21 +1246,39 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   or heat as it would for any app.
 - <a name="predictive-back-gesture"></a>**Predictive back gesture** — Adds *Swiping back from a
   post* under Settings > General, set to **Slide** until you choose otherwise. On Android 14 and
-  later, swiping back from a post, a settings screen, a subreddit held open in a window of its
-  own, a conversation, or a moderator screen shows the screen beneath as you go:
+  later, everything that back closes shows what is beneath as you swipe, whether or not Sync's own
+  *Swipe to dismiss* is on:
 
-  - **Shrink** draws the screen at four fifths of its size, moving with your finger sideways and
-    a little up or down, with the feed beside it.
-  - **Slide** keeps the screen at full size and slides it away to the right with your finger,
-    the way it came in, over the screen beneath, which moves into place, as Samsung's own apps
-    do.
+  - **Screens**: a post, a subreddit or profile, the inbox, settings, and every other screen of
+    Sync's. **Slide** keeps the screen at full size and slides it away to the right with your
+    finger, over the screen beneath, which moves into place, as Samsung's own apps do; **Shrink**
+    draws it at four fifths of its size, moving with your finger. The screen beneath is dimmed as
+    Sync dims it when you swipe a post away. Letting go carries the screen off; changing your mind
+    puts it back.
+  - **The picture and video viewer** shrinks the picture in place as you swipe. Letting go draws
+    it straight back into its place in the feed where it came from a picture there, and
+    otherwise carries it on shrinking and fading out from where you let go.
+  - **Sheets** slide down with your finger and carry on off the bottom of the screen as they
+    close; a sheet dropped from the top slides up instead.
+  - **Dropdown menus and popup menus** shrink toward the button they opened from and fade.
+  - **Dialogs** shrink toward their middle and fade, and what is behind them lightens.
+  - **Inside the main screen**, going back to the Posts tab or to your home feed after opening a
+    subreddit in its place, the content shrinks a little and fades as you swipe, and what was
+    there before grows in once it has loaded.
 
-  Either way the screen beneath is dimmed as Sync dims it when you swipe a post away, lightening
-  as the screen moves off. Letting go carries it off and closes it; changing your mind puts it
-  back. Android draws that itself only for an opaque window, and Sync's are see-through for its
-  own swipe back, so it is drawn here. Screens that do something of their own on back, such as
-  the feed closing its drawer or a web page stepping back through its history, keep doing it. A
-  subreddit in a window of its own closes its side panel or drawer first, as it always did.
+  Each of these is a row of its own under *Settings → General → Predictive back*: a post, other
+  screens, going back inside the main screen, sheets, menus and popups, dialogs, and the picture
+  viewer, each with *Off* to have that kind close as it always did, with nothing drawn as you
+  swipe.
+
+  Anything that does something of its own on back keeps doing it, exactly as before: the main
+  feed goes back to the Posts tab, to your home feed, or opens the drawer as Sync's settings say,
+  and asks to be pressed again where *Exit confirmation* is on; a subreddit in a window of its own
+  closes its side panel or drawer first; a web page steps back through its history; the comment
+  editor asks about a draft before it closes; and the Explore sheet clears its search first. Once
+  back would leave the app, Android's own animation back to the home screen plays. A dialog that
+  cannot be dismissed, and anything covering the whole screen such as the PIN lock, is never drawn
+  moving. On Android 13, back does all the same things with nothing drawn.
 
 - <a name="let-android-say-what-was-copied"></a>**Let Android say what was copied** — From
   Android 13, Android shows its own preview whenever an app puts something on the clipboard, so

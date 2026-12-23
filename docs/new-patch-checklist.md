@@ -131,6 +131,11 @@ address of anything the reader runs or typed in themselves.
 - [ ] **If it changes what the Glass style draws, or how, [styles.md](styles.md) says so**: a new
   surface under *What a style has to cover*, a new trap under *Traps*. That guide is what the
   next style is built from.
+- [ ] **If it adds a screen, a dialog, a sheet, or a menu, back has been tried on it as a
+  gesture**, held and let go and completed, with *Swipe to dismiss* on and off. A dialog that
+  listens for the back key is handed one as the gesture completes; a screen that handles back
+  in `onKeyUp` is found by the predictive back patch. Neither has to be registered, but both have
+  to be seen working.
 - [ ] **Every list of three or more in text it shows has the Oxford comma.**
 - [ ] **Everything it shows uses US spelling**: *color*, *behavior*, *gray*, *-ize*.
 - [ ] **Commits are semantic.** A diagnostic goes on `chore:` or `build(Needs bump):` and is
