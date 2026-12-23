@@ -728,6 +728,7 @@ public final class ExtraFabActions {
     }
 
     private static void carryOut(View view, int action) {
+        app.morphe.extension.syncforreddit.ui.haptics.Haptics.button(view);
         Context context = view.getContext();
         try {
             BaseActivity activity = t7.j.a(context);

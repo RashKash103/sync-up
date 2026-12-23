@@ -3566,6 +3566,19 @@ a step, and nothing going backwards. `screenrecord` cannot settle this: the emul
 once, and a move aimed at the old view stopped a third of the way. What was left is now carried
 on from the list's scroll offset and the header's movement.
 
+**Never ask the vibrator anything on the drawing thread.** Every call to it is a round trip to
+another process, and the tick past each post is asked for from inside a frame, so on a phone a
+slow drag across a row's edge stalled the thread and left it repainting in pieces (issue #87).
+`Shaped` keeps what Android says (Touch feedback re-read twice a second, the motor and each
+primitive once) and plays every effect from a thread of its own, `Shaped.send`.
+
+**Every button on the bars is felt alike, through `Haptics.button`**: the bottom bar and the
+side bar (`navigated`), Sync's floating button (`PostsFab.onClick`), its extras (`carryOut`),
+the Expressive menu, and the comment bar (a touch listener, since its click listeners are Sync's
+and `onNextClicked` is also what the volume keys and the pill call). A sheet a button opens does
+not also swell, or the buttons that open sheets felt stronger than the rest. Measured with
+`dumpsys vibrator_manager`, which lists each effect played with its primitive and scale.
+
 **Sync's only vibration is a 10 ms one-shot buzz, and there is a log that proves a tap.**
 `Lwc/o;->c(Z)V` (found by its `"vibrator"` string) asks `haptic_feedback_enabled`, then calls
 `VibrationEffect.createOneShot(10, -1)`; its swipe actions (`gb/m.u`, `gb/k.u`) call it at each

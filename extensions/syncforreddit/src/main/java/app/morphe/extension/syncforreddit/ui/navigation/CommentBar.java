@@ -362,6 +362,11 @@ public final class CommentBar {
                 () -> refresh(bar));
         arrange(row, middle, pill, new View[] {collapse, top, previous, mode, next, sort,
                 refresh, reply});
+        // Every button felt alike as it is tapped, Sync's and ours (issue #87).
+        for (View button : new View[] {collapse, top, previous, mode, next, sort, refresh,
+                reply}) {
+            app.morphe.extension.syncforreddit.ui.haptics.Haptics.feltAsAButton(button);
+        }
 
         show(collapse, shown("collapse"));
         show(top, shown("top"));
