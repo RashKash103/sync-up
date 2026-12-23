@@ -52,6 +52,10 @@ private val hiddenPreviewsSettingsPatch = resourcePatch(
             "Hidden previews",
             "How a hidden NSFW or spoiler preview is drawn",
             ours = listOf(COVER_KEY, SPOILERS_KEY),
+            // Sync's own switches that hide a preview at all, without which the two rows of
+            // ours do nothing, drawn above them.
+            theirs = listOf("nsfw_previews_preference", "selective_nsfw_previews_preference"),
+            leads = listOf("nsfw_previews_preference", "selective_nsfw_previews_preference"),
             icon = "outline_eye_hide",
         )
 
