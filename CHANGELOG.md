@@ -1,3 +1,9 @@
+## [1.21.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.20.0...v1.21.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* Predictive back across the app: menus, dropdowns, pop-ups, and dialogs shrink away, sheets slide off with the finger, settings, a subreddit's own window, and the viewer peek back to the screen beneath, and back inside the main screen moves the whole page, each with a choice of its own under General (Refs [#85](https://github.com/RashKash103/sync-up/issues/85)) ([9313962](https://github.com/RashKash103/sync-up/commit/9313962d5fcd9533776fb800525c61828d6b3975))
+
 ## [1.20.0](https://github.com/RashKash103/sync-up/compare/v1.19.0...v1.20.0) (2026-12-23)
 
 ### 🐛 Bug Fixes
