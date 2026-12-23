@@ -444,6 +444,9 @@ public final class BackWindows {
             // A dropdown the Expressive style draws over a sheet: the menu itself.
             View pane = decor.findViewWithTag("sync-up-toolbar-menu");
             if (pane != null && pane.isShown()) return pane;
+            // A sheet of this bundle's own, drawn as Material's.
+            View ours = decor.findViewWithTag("sync-up-sheet");
+            if (ours != null && ours.isShown()) return ours;
             View sheet = byName(decor, "design_bottom_sheet");
             if (sheet != null && sheet.isShown()) return sheet;
             // Anything else: what the dialog draws, inside the window's own frame.
@@ -457,6 +460,7 @@ public final class BackWindows {
         @Override
         int kindOf(View target) {
             if ("sync-up-toolbar-menu".equals(target.getTag())) return DROPDOWN;
+            if ("sync-up-sheet".equals(target.getTag())) return SHEET_BOTTOM;
             if (target.getId() != View.NO_ID && "design_bottom_sheet".equals(nameOf(target))) {
                 // Sync opens a menu from the toolbar as a sheet pinned to the top of the screen.
                 // Told by where it is on the screen rather than in its parent: with Glass's

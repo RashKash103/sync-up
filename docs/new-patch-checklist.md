@@ -136,6 +136,10 @@ address of anything the reader runs or typed in themselves.
   listens for the back key is handed one as the gesture completes; a screen that handles back
   in `onKeyUp` is found by the predictive back patch. Neither has to be registered, but both have
   to be seen working.
+- [ ] **A set of buttons a reader chooses is chosen in `ButtonsEditor`**, with a switch and a
+  handle each, never as a numbered row per place. If the set replaces settings an older build
+  reads, those go on being written from the new list, with a note of what was written, so a
+  backup restores either way (see *Sets of buttons* in CLAUDE.md).
 - [ ] **Every list of three or more in text it shows has the Oxford comma.**
 - [ ] **Everything it shows uses US spelling**: *color*, *behavior*, *gray*, *-ize*.
 - [ ] **Commits are semantic.** A diagnostic goes on `chore:` or `build(Needs bump):` and is

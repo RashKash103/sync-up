@@ -447,7 +447,7 @@ layout — which costs no file at all and is what the id is for.
 - **Never take a view out of its parent while that view's own touch is being dispatched.** A
   drag list that moved the dragged row on `ACTION_UP` took the app down: removing it has the
   parent cancel the touch, the cancel arrives back in the same listener, and it moved the row
-  again mid-removal. Commit a reorder once, posted, after the touch has finished (`OrderEditor`).
+  again mid-removal. Move the neighbors the dragged row passes instead, never the row itself (`ButtonsSheet`, `ActionsEditor`).
 - **Another bundle may have wrapped the method first.** Patcheddit's *Fix broken markdown links*
   wraps Sync's HTML parse (`Lnc/c;->a`): the body moves into a `private static`
   `morpheOriginal_a_0`, and `a` becomes a call to the extension and then to it. When that ran
@@ -4337,6 +4337,7 @@ parallel way of doing the same thing.
 | `SyncUpSettings` / `SettingsRows` | Settings of our own, kept out of Sync's own files so they never travel in a backup | `settings/` |
 | `PickAFile` | The system document picker, answered through `ComponentActivity.onActivityResult` | `extensions/.../api/` |
 | `helpPatch` / `Help.show` | A help page from `docs/help/`, drawn natively in a window of its own | `help/`, `extensions/.../help/`, `docs/help/` |
+| `ButtonsEditor` | Choosing a set of buttons and their order, in the Customize actions sheet, with a limit | `extensions/.../settings/ButtonsEditor`, `ui/expressive/ButtonsSheet` |
 
 ### Drawing into a post or a comment: `richContent`
 
@@ -4501,6 +4502,55 @@ when its rows are tapped; an unlocked build preferring what was typed and offeri
 patched one*; per-account filtering hiding a newer backup of another account; a backup encrypted
 with another passphrase refused by name; and an automatic backup written to the folder and the
 bucket from one launch.
+
+### Sets of buttons: one list each, and the settings older builds still read
+
+The bottom bar, the side bar, the floating button's extra actions, the comment navigation bar,
+and the navigation pill are each chosen in one sheet, `ButtonsEditor`: the buttons shown in
+order with a handle and a switch each, the rest beneath them, and a limit where there is one.
+It is drawn as Expressive's *Customize actions* sheet is, in every style, from the same frame,
+switch, and handle (`ActionsEditor.frame`, `Toggle`, `Grip`). **A new set of buttons uses it.** The two ends of the
+list are labeled by where they land (*Left*, *Bottom on the phone, top on the side bar*), worked
+out by `Ends` from the same settings the drawing reads; words like "the button itself" were
+read as meaningless. Reset always asks first (`ActionsEditor.confirmReset`). A set with one row
+goes in the feature's own category rather than a category of its own.
+
+**Each set keeps the settings an older build reads, so a backup goes both ways.** The comment
+bar and the pill kept a switch per button and only gained an order (`sync_up_comment_bar_order`,
+`sync_up_pill_show_order`), so their switches are still the truth. The floating button's list is
+Sync's `main_fab_action` for its first (0 to 2 are Sync's Submit, Hide read, and More actions, and
+3 on are the actions in `ActionChoices.all()` order), `sync_up_fab_slot_1` to `_5` for the rest,
+of which an older build reads three, and Sync's `main_fab_display` for whether the list is empty.
+Their two rows are hidden where they stand, since Sync looks them up by name. Sync's button can
+do two things no action of Sync's numbers, so they are actions of ours, `MORE_ACTIONS` (1002,
+`ActionsBottomSheetFragment.z4(Context)`, the sheet) and `HIDE_READ` (1003, an `n7.a` posted on
+`j9.a.a()`, which hides the read posts **on Reddit**, through `/api/hide`, so a test of it is a
+write to the account). Standing first, all three of Sync's own are written back as Sync's 0 to 2. **A floating button
+Sync has taken away is laid out at nothing in the top corner**, so anything that follows it has to
+ask its visibility before its size, or it is left drawn over the status bar. The
+bars are the one set whose storage changed: `sync_up_nav_buttons` is the bottom bar's list
+(destinations by name, actions by number), and `sync_up_nav_rail_mode` with `_rail_more` or
+`_rail_buttons` is the side bar's. The older per-button settings (`sync_up_nav_posts` to
+`_inbox`, `_extra`, `_settings`) are worked out from the bottom bar's list and written beside it.
+
+**What was last written into the older settings is noted, and a mismatch means a restore.**
+`sync_up_nav_written` and `sync_up_fab_slots_written` hold what this build last wrote into the
+settings an older build knows. Where those no longer say that, something that only knows them
+(Sync restoring an older backup, or an older build) wrote them since: the bars' list is made
+again from them, and the floating button's last two places are emptied. A restore merges, so
+without this an older backup would leave the newer list standing over what it restored. Measured
+on the emulator with a real backup from before the change: *Settings restored*, and the bar and
+the button came back as that build drew them.
+
+**A bar is put in order by taking its menu's items out and putting them back.** A `MenuItem` has
+no way to move, and Material draws a bar's items in the order its menu holds them. So
+`BottomNavigationItems.inOrder` snapshots each item (group, title, icon, checkable, visible,
+enabled), `clear()`s the menu, adds them back in order, and checks again the one that was
+checked. Material rebuilds the buttons and checks whatever sits where the checked one was, so
+that last step is what keeps the mark on the screen the reader is on. It runs only when the order
+differs. Each of Sync's destinations stays on its own item, so Sync's dispatch, its checked mark,
+and the unread badge all go on finding it by id; an action takes whichever item is left. The side
+bar is given a second item of ours, since Material allows it seven.
 
 ### Actions of our own, beside Sync's
 

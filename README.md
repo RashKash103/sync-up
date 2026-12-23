@@ -898,48 +898,48 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   setup wizard — tap **Skip** and nothing is touched.
 - <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** — The bottom navigation bar carries four items — Posts,
   Actions, Explore and Inbox — and Sync offers a choice about one of them, *Show actions*, kept
-  in Experimental and off by default. This replaces that with five rows under
-  *General > Navigation buttons*, named for the place each button sits: **Button 1 (Posts)**,
-  **Button 2 (Actions)**, **Button 3 (Explore)**, **Button 4 (Inbox)** and **Button 5 (Extra)**.
+  in Experimental and off by default. This replaces that with two rows under
+  *General > Navigation buttons*: **Bottom bar buttons** and **Side bar buttons**.
 
-  Each of the first four can be left alone, taken off, or **replaced** with one of the actions
-  from Sync's own actions sheet — Saved, Search, Submit, Profile, Settings and eighteen others —
-  drawn under the name and the icon Sync gives it there. Button 5 is a further button beside
-  them, which is *None* until something is chosen for it. Two actions of this bundle's own are
-  offered as well: **Report a Sync problem**, and **Sort posts**, which opens the sort of the
-  feed in front, exactly as the sort button in its toolbar does. In tablet mode, with a post
-  open beside the feed, it is still the feed's sort.
+  **Bottom bar buttons** opens a list of everything a button can be: Sync's own tabs (Posts,
+  Actions, Explore, and Inbox), then every action from Sync's own actions sheet — Saved,
+  Search, Submit, Profile, Settings, and eighteen others — drawn under the name and the icon
+  Sync gives it there. Four actions of this bundle's own are offered as well: **Report a Sync
+  problem**; **Sort posts**, which opens the sort of the feed in front, exactly as the sort
+  button in its toolbar does; and **More actions** and **Hide read**, which do what Sync's
+  floating button does with them and which Sync only ever offered there. Turn up to five on with their switches and drag them into order
+  by their handles; the bar draws them left to right in that order. *Reset* puts Sync's own
+  bar back.
 
-  Only one further button, because the bottom bar has room for five and the rail for seven,
-  counted over every item the menu holds rather than over the ones being drawn — so taking
-  something off does not make room for anything. Replacing needs no room, which is what makes
-  four custom buttons possible on a bar that only fits five.
+  **Side bar buttons** chooses what the side bar shows in tablet mode: **the same as the bottom
+  bar**, **the bottom bar's and more after them**, or **a list of its own**. The side bar holds
+  seven. Sync's own Settings button is only ever the side bar's, so it is chosen here rather than
+  on the bottom bar, and the side bar starts as the bottom bar's buttons with Settings after
+  them, as Sync draws it. The *Settings* action can go on either bar like any other.
 
-  **Button 2 has taken over Sync's own *Show actions*.** That switch is hidden where it stood
-  rather than taken out, and follows this row: choosing *Show* turns it on, anything else turns
-  it off. A copy of Sync that already had it on arrives with Button 2 set to *Show*, and one that
-  had it off arrives set to *Hide*, so nothing changes under anyone who had already chosen. Both
-  settings still travel in a backup and still mean what they say.
+  **Sync's *Show actions* follows the list.** That switch is hidden where it stood rather than
+  taken out, and is on exactly when the bottom bar shows Actions. Both settings still travel in a
+  backup and still mean what they say.
 
-  Elsewhere the app keeps the last word: *Show* can never put something on the bar that Sync
-  decided to leave off, so the inbox stays away while nobody is signed in. A replacement is
-  different and deliberately so — a button carrying out an action is no longer the thing the app
-  made that decision about, so it is drawn either way. Turning everything off leaves the first
-  button rather than an empty strip; *Use bottom navigation* is what takes the bar away.
+  Elsewhere the app keeps the last word: Sync's own tabs can never be put on a bar the app left
+  them off, so Inbox stays away while nobody is signed in. An action is different and
+  deliberately so: a button carrying out an action is not the thing the app made that decision
+  about, so it is drawn either way. A list with nothing that can be drawn leaves the first of the
+  app's own buttons rather than an empty strip; *Use bottom navigation* is what takes the bar
+  away.
 
-  **The unread count follows the inbox.** Wherever the inbox has been put — left where it was,
-  chosen as the action on another button, or on Button 5 — that is where the badge is drawn, and
-  no other button is left wearing it.
+  **The unread count follows the inbox.** Wherever the inbox is — its own tab, or the Inbox
+  action on another button — that is where the badge is drawn, and no other button is left
+  wearing it.
 
-  One rough edge: the pill under the button for the screen you are on belongs to Material, and
-  nothing here touches it. So replacing **Button 1 (Posts)** leaves that pill on the replacement
-  when the app opens, since the app really is on the Posts screen and that screen no longer has a
-  button. It stays where it is put rather than moving about.
+  **Upgrading keeps what you had, and backups go both ways.** Before the lists, each of Sync's
+  four buttons had a row of its own (*Button 1 (Posts)* to *Button 5 (Extra)*). The lists are
+  first made from what those rows said, so the bar looks the same after updating. The settings
+  those rows kept are still written, worked out from the lists, so a backup restored into an
+  older version shows the same buttons in Sync's own order, and a backup from an older version
+  restored into this one is read as it was meant.
 
-  A row takes effect as it is chosen, without restarting the app. The navigation rail that
-  replaces the bar in tablet mode is covered by the same rows. Its fifth item, Settings, has a row
-  of its own, **Settings (side bar only)**, which is *Show* until changed; the bottom bar has no
-  Settings button for it to reach.
+  A change takes effect as it is made, without restarting the app.
 - <a name="floating-bottom-bar"></a>**Floating bottom bar** — Adds a *Bar style* category under
   *Settings > General*, after the bar's buttons. The bar and its glass are off until turned on.
   - **Floating bar** draws the bottom bar as a rounded bar floating a little above the bottom of
@@ -1040,9 +1040,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   cut out. A bottom bar icon pops as it is chosen. Changing set redraws the screen you are on, and the rest as they
   are next opened.
 - <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** — Sync's floating button carries one of three things,
-  and everything else it can do is behind the *More actions* sheet. This puts up to three more of
+  and everything else it can do is behind the *More actions* sheet. This puts up to five more of
   Sync's own actions beside it, chosen from the two dozen that sheet already offers, or
-  *Sort posts* from above, with the button's own action last — four in all. Each is one of Sync's own, carried out by the call Sync
+  *Sort posts* from above, with the button's own action last — six in all. **Floating button actions**
+  is one list for all of it, in place of Sync's *Show FAB* and *Main action* and the rows for
+  each extra: the first is what the button does when tapped, and the rest stand beside it,
+  nearest first. Turn each on or off with its switch and drag them into order by their handles;
+  the list says where each end lands, on the phone and on the side bar where the button is in
+  it. Sync's own *More actions* (its sheet of every action) and *Hide read* are offered like any
+  other, beside the button or as it, and on the bottom bar too. Turn everything off and there is
+  no floating button. Sync's two settings are still
+  written, and an older version reads the first three extras, so a backup restores either way;
+  one from an older version restores its three and empties the other two. Each is one of Sync's own, carried out by the call Sync
   carries it out with; nothing new is added to the app. What is drawn is laid over Sync's button
   rather than replacing it, so the button goes on deciding what it is for and goes on sliding and
   fading away with the feed, and where any of it fails the button is given back what it draws
@@ -1315,11 +1324,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - **Back** closes a post, a subreddit, or the viewer, as the back gesture does. It is left off
     the main feed, where it would close the app.
 
-  Every button can be turned on and off under *Navigation pill buttons*: Refresh, Top,
-  Previous, the picture count, Open, Next, End, Comments, and Back. Each one's description says
-  where it appears, since some appear only in some places. Refresh, Top, and End start off.
-  Holding an arrow goes to the top, or to the end of a post or an album, so they can stay off.
-  Refresh is at the far end, out of the way, since it gives up your place. A screen where every
+  **Pill buttons**, with the pill's other settings, opens a list of every button: Refresh, Top,
+  Previous, the picture count, Open, Next, End, Comments, and Back. Turn each on or off with its
+  switch and drag them into order by their handles, top to bottom for a stacked pill and left to
+  right side by side. Each one says where it appears, since some appear only in some places.
+  Refresh, Top, and End start off. Holding an arrow goes to the top, or to the end of a post or
+  an album, so they can stay off. Refresh starts at the far end, out of the way, since it gives
+  up your place. A screen where every
   button that would appear is turned off has no pill.
 
   *Colors* chooses whose colors the pill wears. *Follow the style* draws it as the floating
@@ -1357,9 +1368,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 - <a name="customize-the-comment-navigation-bar"></a>**Customize the comment navigation bar** —
   Sync's navigation bar along the foot of a thread (Settings → Comment options → *Display
-  navigation bar*) gets two categories of its own under Sync's *Navigation* on the same screen:
+  navigation bar*) gets a category of its own, *Comment navigation bar*, under Sync's
+  *Navigation* on the same screen:
 
-  - **Navigation bar style**: *Shape* is Sync's separate pieces or one pill holding every button;
+  - **Style**: *Shape* is Sync's separate pieces or one pill holding every button;
     *Direction* is horizontal, as Sync draws it, or vertical, a column; *Size* is smaller,
     regular, or larger, a pill as thick as the floating button's 64dp; and *Colors* follows the
     style (the floating button's in Expressive, a pane of glass in Glass, and Sync's own in
@@ -1368,19 +1380,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     or Sync's theme. Which side it stands at is still Sync's own *Navigation bar position*; a
     pill, and a column of pieces, sit on the middle of where the floating button would, as far
     in from that side as from the foot.
-  - **Navigation bar buttons**: a switch for each of Sync's (Collapse, Previous, Navigation mode,
-    Next, and Reply) and three more: **Top**, which goes to the top of the thread, **Sort**,
-    which opens the comment sort as the sort button in the thread's toolbar does, and
-    **Refresh**, which loads it again. Top, Sort, and Refresh start off. Sort and Refresh wear
-    the icons the floating button's *Sort posts* and *Refresh* do, so they follow the icon set;
-    Top keeps a chevron under a line, since Sync's *Scroll to top* is a bare chevron like
-    Previous beside it.
-  - **Button order**: the buttons dragged into the order they stand in, in a list with a handle
-    on each. The list says which way it reads for the bar as it is set: left to right for a
-    row, top to bottom for a column. In one pill every button follows the order; as Sync's
+  - **Comment bar buttons** opens a list of every button the bar
+    can carry: Sync's own (Collapse, Previous, Navigation mode, Next, and Reply) and three more:
+    **Top**, which goes to the top of the thread, **Sort**, which opens the comment sort as the
+    sort button in the thread's toolbar does, and **Refresh**, which loads it again. Top, Sort,
+    and Refresh start off. Turn each on or off with its switch and drag them into order by their
+    handles; the list says which way it reads for the bar as it is set, left to right for a row
+    and top to bottom for a column. In one pill every button follows the order; as Sync's
     separate pieces, Collapse and Reply keep their own round pieces at the two ends, whichever
-    comes first in the order at the start, and the rest follow it in the middle. A button
-    turned off keeps its place, shown faded, and *Reset order* puts Sync's own order back.
+    comes first in the order at the start, and the rest follow it in the middle. *Reset* puts
+    Sync's own buttons back. Sort and Refresh wear the icons the floating button's *Sort posts*
+    and *Refresh* do, so they follow the icon set; Top keeps a chevron under a line, since Sync's
+    *Scroll to top* is a bare chevron like Previous beside it.
   - **Separate the buttons**: a line between each of the buttons shown in one pill, as the
     floating button's extra actions can have. Off until turned on.
   - **Coming in**: Sync grows each piece in from nothing as a thread opens, which in one pill

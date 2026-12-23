@@ -189,7 +189,12 @@ internal val predictiveBackSettingsPatch = resourcePatch(
     description = "Adds the choice of how a back gesture is drawn.",
 ) {
     execute {
-        GatheredSettings.gather("Predictive back", ours = CHOICES.map { it.key })
+        GatheredSettings.gather(
+            "Predictive back",
+            "What the back gesture shows as it is drawn",
+            ours = CHOICES.map { it.key },
+            icon = "outline_arrow_back_24",
+        )
 
         document("res/xml/cat_general.xml").use { document ->
             val headers = document.getElementsByTagName(CATEGORY_HEADER)
