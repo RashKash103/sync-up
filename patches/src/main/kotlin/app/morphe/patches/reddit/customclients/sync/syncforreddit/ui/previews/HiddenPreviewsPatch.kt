@@ -16,6 +16,7 @@ import app.morphe.patches.util.requireExtensionMethods
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
@@ -38,6 +39,9 @@ private const val CHECK_BOX =
 private const val COVER_KEY = "sync_up_preview_cover"
 private const val SPOILERS_KEY = "sync_up_cover_spoilers"
 private const val TAP_KEY = "sync_up_tap_to_show_preview"
+private const val THREAD_KEY = "sync_up_hide_in_thread"
+private const val IN_THREAD = "showsWholeInThread(Z)Z"
+private const val SHOWN_WHOLE = "shownWhole(Landroid/view/View;Z)Z"
 
 private val COVERS = listOf(
     "solid" to "A solid color, as Sync draws it",
@@ -52,7 +56,7 @@ private val hiddenPreviewsSettingsPatch = resourcePatch(
         GatheredSettings.gather(
             "Hidden previews",
             "How a hidden NSFW or spoiler preview is drawn",
-            ours = listOf(COVER_KEY, SPOILERS_KEY, TAP_KEY),
+            ours = listOf(COVER_KEY, SPOILERS_KEY, TAP_KEY, THREAD_KEY),
             // Sync's own switches that hide a preview at all, without which the two rows of
             // ours do nothing, drawn above them.
             theirs = listOf("nsfw_previews_preference", "selective_nsfw_previews_preference"),
@@ -89,6 +93,14 @@ private val hiddenPreviewsSettingsPatch = resourcePatch(
                 row.setAttribute("android:title", "Hide spoiler previews too")
                 row.setAttribute("android:summary",
                     "A post marked as a spoiler has its preview hidden as NSFW previews are")
+                row.setAttribute("android:defaultValue", "false")
+                category.appendChild(row)
+            }
+            document.createElement(CHECK_BOX).let { row ->
+                row.setAttribute("android:key", THREAD_KEY)
+                row.setAttribute("android:title", "Keep it hidden in the post too")
+                row.setAttribute("android:summary",
+                    "Cover the picture at the top of a hidden post once it is opened as well")
                 row.setAttribute("android:defaultValue", "false")
                 category.appendChild(row)
             }
@@ -138,6 +150,8 @@ val hiddenPreviewsPatch = bytecodePatch(
         requireExtensionMethods(
             "$EXTENSION_CLASS_DESCRIPTOR->$HIDDEN",
             "$EXTENSION_CLASS_DESCRIPTOR->$COVERED",
+            "$EXTENSION_CLASS_DESCRIPTOR->$IN_THREAD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$SHOWN_WHOLE",
         )
         Fingerprint(definingClass = EXTENSION_CLASS_DESCRIPTOR, name = "isPatchIncluded")
             .method.returnEarly(true)
@@ -165,6 +179,28 @@ val hiddenPreviewsPatch = bytecodePatch(
         }
         if (asked < 2) throw PatchException("Sync no longer asks whether a preview is hidden")
 
+        // The media view's "shown whole at the head of a thread", read just after each hidden
+        // question it gates.
+        val media = mutableClassDefBy(MEDIA).methods.first { it.name == "K" &&
+            it.parameterTypes.isEmpty() }
+        val reads = media.instructions.toList().withIndex().filter { (at, instruction) ->
+            instruction.opcode == Opcode.IGET_BOOLEAN && at >= 3 &&
+                media.instructions.elementAt(at - 1).opcode == Opcode.IF_EQZ &&
+                media.instructions.elementAt(at - 2).opcode == Opcode.MOVE_RESULT &&
+                (media.instructions.elementAt(at - 3) as? FiveRegisterInstruction)
+                    ?.getReference<MethodReference>()?.name == "hidden"
+        }.map { it.index }
+        if (reads.size != 2) {
+            throw PatchException("Sync no longer covers a thread's picture as it did")
+        }
+        reads.sortedDescending().forEach { at ->
+            val register = (media.instructions.elementAt(at) as TwoRegisterInstruction).registerA
+            media.addInstructions(at + 1, """
+                invoke-static { v$register }, $EXTENSION_CLASS_DESCRIPTOR->$IN_THREAD
+                move-result v$register
+            """)
+        }
+
         // The color filter Sync covers a hidden picture with: told whether the picture is
         // hidden, which is false where it is blurred instead.
         val filter = mutableClassDefBy(CUSTOM_IMAGE_VIEW).methods.firstOrNull {
@@ -185,6 +221,21 @@ val hiddenPreviewsPatch = bytecodePatch(
         filter.addInstructions(at + 2, """
             invoke-static { v$view, v$answer }, $EXTENSION_CLASS_DESCRIPTOR->$COVERED
             move-result v$answer
+        """)
+
+        // Just before that, whether the picture is shown whole at the head of a thread, which
+        // skips the question altogether: the last such read in front of it.
+        val whole = list.take(at).indices.lastOrNull { index ->
+            val called = (list[index] as? FiveRegisterInstruction)
+                ?.let { list[index].getReference<MethodReference>() }
+            called != null && called.definingClass == CUSTOM_IMAGE_VIEW && called.name == "j" &&
+                called.returnType == "Z" && list[index + 1].opcode == Opcode.MOVE_RESULT
+        } ?: throw PatchException("Sync's image no longer asks whether it is shown whole")
+        val wholeAnswer = (list[whole + 1] as OneRegisterInstruction).registerA
+        val wholeView = (list[whole] as FiveRegisterInstruction).registerC
+        filter.addInstructions(whole + 2, """
+            invoke-static { v$wholeView, v$wholeAnswer }, $EXTENSION_CLASS_DESCRIPTOR->$SHOWN_WHOLE
+            move-result v$wholeAnswer
         """)
     }
 }

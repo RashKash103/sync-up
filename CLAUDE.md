@@ -4063,6 +4063,12 @@ Sync never hides a spoiler's preview; `xa/d.T0()` is the spoiler flag, and answe
 hides one the same way. A thread's own post is never covered, and Reddit already sends a
 spoiler's picture blurred, so test covering in a feed, never in a thread (issue #89).
 
+**The head of a thread is never asked whether it is hidden.** `kc/a.S()` marks the media view
+`y` and calls `CustomImageView.A(true)`, and `getColorFilter` reads that flag back through `j()`
+before `i()`: where it is set, the hide question is skipped and the filter is null. Covering it
+there means answering that `j()` read, and the cover has to be put on again whenever the picture
+changes, since Sync puts its filter on only as `w(Drawable)` sets a picture.
+
 **Sync's media badge is one of a dozen pictures decoded once.** `RedditApplication.i()` decodes
 each `play_*` drawable with `BitmapFactory.decodeResource` into a static, and `IndicatorView.b`
 hands one to the badge view, a `wrap_content` view centered in its frame in all three layouts
