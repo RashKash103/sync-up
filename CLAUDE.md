@@ -6353,8 +6353,18 @@ finish it from `runPendingAnimations` or later. And **claiming a change means cl
 that animator sees**, since Sync's own `animateChange` answers by calling `animateMove`, which
 dispatches a *move* as finished where the recycler is waiting to hear about a *change*.
 
-What is left is to draw the body's disappearance ourselves: snapshot the row into a bitmap from
-`RecyclerView.ItemAnimator.recordPreLayoutInformation`, which is androidx's own and runs before
-the rebind, and shrink that bitmap in the recycler's overlay. It means a screen-high bitmap per
-collapse, a hook on a class every list in the app shares, and a failure mode of a ghost picture
-left on the screen. It has not been built.
+**What closes the gap is a picture of the list taken before the rebind, drawn only in the
+gap.** `CommentsFragment.R()`, which swaps the collapse animator in, runs before Sync rebinds the
+tapped row, so `CollapseSnapshot` draws the comments list into a bitmap there. For the length of
+one fold (three times Sync's 180ms, scaled by the animator scale, plus a little) a pre-draw
+listener works out the vertical gaps between the rows as they are drawn (each row's top,
+translation, and clip bounds) and the list's overlay draws the picture clipped to each gap, moved
+by however far the row below the gap has moved since the picture was taken. So what is drawn just
+above a row is always what used to be just above it: the body rising under its comment as the
+rows come up, and at the end the gutter that is really there, so the overlay can go at its
+timeout without anything changing. **Do not let it stop at a size**: the first version drew the
+picture standing still and only in gaps wider than 12dp, and the gray gutter between two cards
+then appeared in a single frame as the gap shrank past the cut-off, which a reader saw as a snap.
+A row the picture never saw (rebound to another view) gets nothing drawn above it. No class every list shares is touched. Measured
+at `animator_duration_scale` 10 on AutoModerator's tall body with *Collapse parent comment* on:
+the body stayed drawn and was closed over, where it had been blank.
