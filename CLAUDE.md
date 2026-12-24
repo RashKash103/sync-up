@@ -1327,6 +1327,30 @@ So accepting a moderator invite answers **403** — measured — and new modmail
 have the reader sign in again; legacy modmail under `privatemessages`, which is what Sync already
 reads, is the only part that works as shipped.
 
+**Sync's way out of the app leads back into it.** `Ly7/a;->X` ("Opening link externally") is a
+bare `ACTION_VIEW`, and `->W` is a Custom Tab (`Ls/d;->a(Context, Uri)`, androidx's
+`launchUrl`) with no package. `IntentActivity` claims the whole of `reddit.com` (and `www.`,
+`old.`, `np.`, `m.`, `amp.`), `redd.it`, `v.redd.it`, `imgur.com`, `i.imgur.com`, `gfycat.com`,
+and three Reddit media hosts, with no paths and no `autoVerify`. So once a reader turns on "Open
+supported links" for Sync, every one of those addresses comes back to Sync: a text post's and a
+comment's *Open in browser*, the viewer's, the peek's, the web view's, an album that failed, and
+the `reddit.com/poll/` and `/link/…/video/` links `Ly7/b;->c` deliberately lets out.
+`openInBrowserPatch` aims the request just before it is sent, after the mirrors' rewrite at
+index 0 of `X`, and only where Android's answer for it includes this app's package.
+
+**With no default browser, a chooser built from the address offers only Sync.** From Android 12,
+once an app is approved for a domain, `queryIntentActivities` for an address on it answers that
+app alone and filters every browser out, so `EXTRA_EXCLUDE_COMPONENTS` leaves an empty chooser.
+The chooser is built from the browsers instead (`Browsers.all`, which asks about
+`sync-up.invalid`), one request per browser with its package named. Measured with two F-Droid
+browsers and Chrome disabled: the chooser offered both and not Sync. The emulator's browser role
+falls back to Chrome the moment it is cleared, so disabling Chrome is the only way to reach that
+state there. Without a browser that supports Custom Tabs, Sync's `W` opens its own web view
+rather than a tab, which is Sync's design.
+To reproduce it, `pm set-app-links-user-selection --user 0 --package <pkg> true all`, then put
+it back to `false`. A link opened from an `am start` into a thread that is already open lands on
+the running screen, so force-stop first.
+
 **Google Lens cannot be reached with an address, and `lens.google` is the trap.** Sync's image
 search button asks a retired endpoint; `fixImageSearchPatch` sends it to
 `lens.google.com/uploadbyurl?url=`, which answers a 303 on to the real results — in a browser.

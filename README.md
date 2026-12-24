@@ -1476,6 +1476,15 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   three in order, each chosen once.
   It writes Sync's own three settings, so a backup reads exactly as before.
 
+- <a name="fix-open-in-browser"></a>**Fix Open in browser** — *Open in browser* on a text
+  post or a comment, the viewer's open button, and the poll and video links Sync sends out of
+  the app all opened in Sync again for anyone who lets Sync open Reddit links. Sync hands the
+  address to Android without naming a browser, and Android gives a `reddit.com`, `redd.it`, or
+  Imgur address to the app that claims it, which is Sync. Where the address would come back to
+  Sync, the request now names the default browser, and a Custom Tab stays a Custom Tab. With
+  several browsers and none set as the default, Android's chooser offers each of them, without
+  Sync. Any other address is sent exactly as before.
+
 #### Styles
 
 - <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
