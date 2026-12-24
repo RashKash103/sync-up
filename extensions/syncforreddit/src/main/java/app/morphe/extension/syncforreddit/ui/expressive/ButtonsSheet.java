@@ -46,6 +46,12 @@ public final class ButtonsSheet {
         ButtonsEditor.Spec spec;
         List<ButtonsEditor.Choice> all;
         List<String> shown = new ArrayList<>();
+        /**
+         * Rows switched off since the sheet opened. They keep their place, dimmed, so a switch
+         * turned off by mistake is turned back on where it was; they go to Not shown only once
+         * the sheet is saved and opened again.
+         */
+        java.util.Set<String> off = new java.util.HashSet<>();
         @Nullable LinearLayout shownGroup;
     }
 
@@ -71,6 +77,7 @@ public final class ButtonsSheet {
                 "Put the default buttons back? What is chosen here now is lost.", () -> {
                     view.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
                     sheet.shown = known(sheet, defaults);
+                    sheet.off.clear();
                     fill(sheet);
                 }));
         frame.foot.addView(reset);
@@ -78,7 +85,7 @@ public final class ButtonsSheet {
         done.setOnClickListener(view -> {
             readOrder(sheet);
             try {
-                saved.save(new ArrayList<>(sheet.shown));
+                saved.save(onNow(sheet));
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "buttons: could not save: " + ex);
             }
@@ -125,9 +132,18 @@ public final class ButtonsSheet {
         if (order.size() == sheet.shown.size()) sheet.shown = order;
     }
 
+    /** What is shown, in order, leaving out what has been switched off in place. */
+    private static List<String> onNow(Sheet sheet) {
+        List<String> on = new ArrayList<>();
+        for (String key : sheet.shown) {
+            if (repeats(sheet, key) || !sheet.off.contains(key)) on.add(key);
+        }
+        return on;
+    }
+
     private static int counted(Sheet sheet) {
         int counted = 0;
-        for (String key : sheet.shown) {
+        for (String key : onNow(sheet)) {
             ButtonsEditor.Choice choice = choiceOf(sheet, key);
             if (choice != null && choice.counts()) counted++;
         }
@@ -159,8 +175,13 @@ public final class ButtonsSheet {
         for (String key : sheet.shown) {
             ButtonsEditor.Choice choice = choiceOf(sheet, key);
             if (choice == null) continue;
-            shownGroup.addView(repeats(sheet, key) ? thinRow(sheet, choice)
-                    : row(sheet, choice, true, !(bare && choice.counts())));
+            if (repeats(sheet, key)) {
+                shownGroup.addView(thinRow(sheet, choice));
+                continue;
+            }
+            boolean on = !sheet.off.contains(key);
+            shownGroup.addView(row(sheet, choice, true, on,
+                    on ? !(bare && choice.counts()) : !(full && choice.counts())));
         }
         if (sheet.shown.isEmpty()) {
             TextView none = new TextView(context);
@@ -203,7 +224,8 @@ public final class ButtonsSheet {
             body.addView(restGroup, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             for (ButtonsEditor.Choice choice : rest) {
-                restGroup.addView(row(sheet, choice, false, !(full && choice.counts())));
+                restGroup.addView(row(sheet, choice, false, false,
+                        !(full && choice.counts())));
             }
             ActionsEditor.shape(restGroup, dark, density);
         }
@@ -317,8 +339,8 @@ public final class ButtonsSheet {
     }
 
     /** A row: the handle where it can be moved, the icon, the name and note, and the switch. */
-    private static View row(Sheet sheet, ButtonsEditor.Choice choice, boolean on,
-            boolean canTurn) {
+    private static View row(Sheet sheet, ButtonsEditor.Choice choice, boolean placed,
+            boolean on, boolean canTurn) {
         Context context = sheet.context;
         boolean dark = sheet.dark;
         float density = sheet.density;
@@ -327,10 +349,10 @@ public final class ButtonsSheet {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(64, density));
-        row.setPadding(dp(on ? 4 : 16, density), dp(8, density), dp(16, density),
+        row.setPadding(dp(placed ? 4 : 16, density), dp(8, density), dp(16, density),
                 dp(8, density));
 
-        if (on) {
+        if (placed) {
             ImageView grip = new ImageView(context);
             grip.setImageDrawable(new ActionsEditor.Grip(Colors.onSurfaceVariant(dark), density));
             grip.setScaleType(ImageView.ScaleType.CENTER);
@@ -397,12 +419,22 @@ public final class ButtonsSheet {
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 toggle.set(!on, true);
                 readOrder(sheet);
-                if (on) sheet.shown.remove(choice.key());
-                // remove() takes the first; there is only ever one of a key that is not repeated.
-                else sheet.shown.add(choice.key());
-                // Let the switch finish moving before the row goes to the other group.
+                if (placed) {
+                    // Switched where it stands: off stays in its place, dimmed, and on again
+                    // is where it was.
+                    if (on) sheet.off.add(choice.key());
+                    else sheet.off.remove(choice.key());
+                } else {
+                    // Turned on from Not shown: it has no place yet, so it joins the end.
+                    sheet.shown.add(choice.key());
+                }
+                // Let the switch finish moving before the rows are drawn again.
                 view.postDelayed(() -> fill(sheet), 220);
             });
+            if (placed && !on) {
+                disc.setAlpha(0.6f);
+                words.setAlpha(0.6f);
+            }
         } else {
             toggle.setAlpha(0.38f);
             disc.setAlpha(0.38f);

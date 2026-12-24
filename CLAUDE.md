@@ -4550,7 +4550,19 @@ switch, and handle (`ActionsEditor.frame`, `Toggle`, `Grip`). **A new set of but
 list are labeled by where they land (*Left*, *Bottom on the phone, top on the side bar*), worked
 out by `Ends` from the same settings the drawing reads; words like "the button itself" were
 read as meaningless. Reset always asks first (`ActionsEditor.confirmReset`). A set with one row
-goes in the feature's own category rather than a category of its own.
+goes in the feature's own category rather than a category of its own. The post menu and the
+swipe actions use it too.
+
+**A row switched off stays where it is until the sheet is reopened.** It is dimmed in place and
+can still be dragged, so a switch turned off by mistake is turned back on where it was; it does
+not count towards a limit, and *Done* saves only the rows that are on, so on reopening it is
+under *Not shown*. A row turned on from *Not shown* joins the end at once, having no place yet.
+`Sheet.off` holds them. **One entry may repeat** (`Spec.repeatable`), which the post menu's
+dividers are: a thin row added with a button and removed with its own ×, never under *Not
+shown*, and two let go side by side merge into one. Tested on every list with
+`sheettest.py`-style scripts that read each row's content description (`<name>, shown` or
+`<name>, not shown`) from `uiautomator`: note that searching the settings for a row's own words
+leaves those words in the search field, so the first match on the next screen is the field.
 
 **Each set keeps the settings an older build reads, so a backup goes both ways.** The comment
 bar and the pill kept a switch per button and only gained an order (`sync_up_comment_bar_order`,

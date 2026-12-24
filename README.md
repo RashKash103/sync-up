@@ -1458,7 +1458,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Post menu* opens the same sheet the bars use, listing every row of a post's `⋮` menu: drag one
   by its handle, and turn one on or off with its switch. Rows this bundle adds (the archives and
   *Report a Sync problem*) are listed beside Sync's. A row Sync leaves out because it does not
-  apply, such as *Edit* on someone else's post, stays out whatever is chosen. Dividers are thin
+  apply, such as *Edit* on someone else's post, stays out whatever is chosen. In this sheet and
+  every other list of buttons, a row switched off stays where it is, dimmed, until the sheet is
+  saved and opened again, so one switched off by mistake goes back where it was. Dividers are thin
   entries in the same list, starting where Sync draws its two: drag them anywhere, add as many as
   you like with *Add a divider*, and take one out with its ×. Two let go side by side merge into
   one, and a divider with nothing shown after it is not drawn.
