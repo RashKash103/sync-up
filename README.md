@@ -635,14 +635,17 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   of the picture saying which one is showing. Where the finger has no room to the right, as with
   the icon at the right of a row, the slide is down instead (or up, where there is more room
   above), and the label's arrow says so. The gallery is asked of Reddit as the peek opens. On by
-  default, under *Settings → Images → Peeking at a gallery*.
+  default, under *Settings → Images → Peeking at a gallery*. It needs Sync's own *Peek media*,
+  since without it there is no peek to slide through.
 
 - <a name="media-badges"></a>**Media badges** — Sync marks a video, a GIF, an album, or an NSFW
   post with a round badge in the middle of its picture, which covers what the picture shows.
   *Settings > Images > Media badges* can move it into the bottom right corner, **in words**
   (*Reddit ▶*, *GIF*, *Album*, *NSFW*) or **as icons** where an icon says it plainly (a play
   mark for a video, stacked pictures for an album), raised above the link's address where a post
-  shows one. NSFW is red, and NSFW and spoilers are always words. *In the middle, as Sync draws
+  shows one. A video's badge carries how long it runs (*Reddit 0:12 ▶*) where Reddit says, and a
+  gallery's how many pictures it holds (*Album · 5*), counted from the feed as it loads; *Show how long and how many* turns that off. NSFW is
+  red, and NSFW and spoilers are always words. *In the middle, as Sync draws
   them* is the default. A preview hidden for being a spoiler (see *Hidden previews*) is badged as
   a spoiler in every style.
 

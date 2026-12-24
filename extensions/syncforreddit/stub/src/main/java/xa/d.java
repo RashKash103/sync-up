@@ -132,6 +132,11 @@ public abstract class d {
     }
 
     /** Whether it is marked a spoiler. */
+    /** How long a post's video runs, in seconds, where Reddit said; 0 otherwise. */
+    public int E0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     public boolean T0() {
         throw new UnsupportedOperationException("stub");
     }

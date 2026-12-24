@@ -60,7 +60,8 @@ private val albumPeekSettingsPatch = resourcePatch(
                 row.setAttribute("android:key", KEY)
                 row.setAttribute("android:title", "Slide through a gallery")
                 row.setAttribute("android:summary", "While holding a gallery to peek at it, " +
-                        "slide your finger right to see its other pictures, and left to go back")
+                        "slide your finger right to see its other pictures, and left to go " +
+                        "back. Needs Peek media")
                 row.setAttribute("android:defaultValue", "true")
                 category.appendChild(row)
             }
