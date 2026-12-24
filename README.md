@@ -1816,7 +1816,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   *Selectively hide NSFW previews* is on, Sync covers the preview with a solid color.
   *Settings > Filters > Hidden previews* can draw a blur of the picture instead (Android 12 and
   later), so the post still reads as a picture, and **Hide spoiler previews too** hides a post
-  marked as a spoiler the same way, which Sync never did. A solid color is the default, and
+  marked as a spoiler the same way, which Sync never did. **Tap a hidden preview to show it**
+  (off by default) makes the first tap uncover the picture where it is, and the next open it;
+  the picture stays shown until the app is closed. A solid color is the default, and
   below Android 12 it is what is drawn either way.
 
 #### Advanced

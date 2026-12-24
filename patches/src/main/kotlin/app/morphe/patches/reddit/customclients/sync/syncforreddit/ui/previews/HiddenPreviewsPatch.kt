@@ -21,7 +21,7 @@ import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/syncforreddit/ui/previews/HiddenPreviews;"
-private const val HIDDEN = "hidden(Lxa/d;)Z"
+private const val HIDDEN = "hidden(Lxa/d;Landroid/view/View;)Z"
 private const val COVERED = "covered(Landroid/view/View;Z)Z"
 
 private const val CUSTOM_IMAGE_VIEW = "Lcom/laurencedawson/reddit_sync/ui/views/images/CustomImageView;"
@@ -37,6 +37,7 @@ private const val CHECK_BOX =
 
 private const val COVER_KEY = "sync_up_preview_cover"
 private const val SPOILERS_KEY = "sync_up_cover_spoilers"
+private const val TAP_KEY = "sync_up_tap_to_show_preview"
 
 private val COVERS = listOf(
     "solid" to "A solid color, as Sync draws it",
@@ -51,7 +52,7 @@ private val hiddenPreviewsSettingsPatch = resourcePatch(
         GatheredSettings.gather(
             "Hidden previews",
             "How a hidden NSFW or spoiler preview is drawn",
-            ours = listOf(COVER_KEY, SPOILERS_KEY),
+            ours = listOf(COVER_KEY, SPOILERS_KEY, TAP_KEY),
             // Sync's own switches that hide a preview at all, without which the two rows of
             // ours do nothing, drawn above them.
             theirs = listOf("nsfw_previews_preference", "selective_nsfw_previews_preference"),
@@ -88,6 +89,14 @@ private val hiddenPreviewsSettingsPatch = resourcePatch(
                 row.setAttribute("android:title", "Hide spoiler previews too")
                 row.setAttribute("android:summary",
                     "A post marked as a spoiler has its preview hidden as NSFW previews are")
+                row.setAttribute("android:defaultValue", "false")
+                category.appendChild(row)
+            }
+            document.createElement(CHECK_BOX).let { row ->
+                row.setAttribute("android:key", TAP_KEY)
+                row.setAttribute("android:title", "Tap a hidden preview to show it")
+                row.setAttribute("android:summary",
+                    "The first tap uncovers the picture where it is, and the next opens it")
                 row.setAttribute("android:defaultValue", "false")
                 category.appendChild(row)
             }
@@ -140,13 +149,16 @@ val hiddenPreviewsPatch = bytecodePatch(
             val method = mutableClassDefBy(type).methods.firstOrNull { it.name == name &&
                 it.parameterTypes.size <= 1 }
                 ?: throw PatchException("$type has no $name")
+            // The view itself, by number: `this` sits just below the parameters.
+            val self = method.implementation!!.registerCount - method.parameterTypes.size - 1
             method.instructions.toList().forEachIndexed { at, instruction ->
                 val called = (instruction as? FiveRegisterInstruction)
                     ?.let { instruction.getReference<MethodReference>() } ?: return@forEachIndexed
                 if (instruction.opcode == Opcode.INVOKE_VIRTUAL && called.definingClass == "Lxa/d;" &&
                     called.name == "Y" && called.parameterTypes.isEmpty() && called.returnType == "Z") {
                     method.replaceInstruction(at,
-                        "invoke-static { v${instruction.registerC} }, $EXTENSION_CLASS_DESCRIPTOR->$HIDDEN")
+                        "invoke-static { v${instruction.registerC}, v$self }, " +
+                            "$EXTENSION_CLASS_DESCRIPTOR->$HIDDEN")
                     asked++
                 }
             }
