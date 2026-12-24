@@ -1463,6 +1463,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   you like with *Add a divider*, and take one out with its ×. Two let go side by side merge into
   one, and a divider with nothing shown after it is not drawn.
 
+- <a name="choose-swipe-actions-in-one-sheet"></a>**Choose swipe actions in one sheet** — A
+  long swipe on a post or a comment steps through three actions, which Sync asks for as three
+  separate lists. *Settings → Posts* and *Settings → Comments* each have one row in their
+  place, *Swipe actions for posts* or *for comments*, opening the same sheet the bars use: the
+  three in order, each chosen once.
+  It writes Sync's own three settings, so a backup reads exactly as before.
+
 #### Styles
 
 - <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
