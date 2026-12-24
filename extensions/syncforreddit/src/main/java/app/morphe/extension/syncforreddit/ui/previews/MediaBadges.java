@@ -81,21 +81,60 @@ public final class MediaBadges {
         // decides which applies once it knows what kind it is.
         int seconds = 0;
         int pictures = 0;
+        String id = null;
         if (post != null && SyncUpSettings.flag(DETAILS, true)) {
             try {
                 seconds = post.E0();
-                String id = post.U();
-                if (id != null) pictures = GalleryCounts.of(id);
+                id = post.U();
+                if (id != null) {
+                    pictures = GalleryCounts.of(id);
+                    // Sync keeps a length only for a video Reddit hosts; a GIF's or a RedGifs'
+                    // is what the listing said, or what its MP4 says once read.
+                    if (seconds <= 0) seconds = GalleryCounts.seconds(id);
+                    if (seconds <= 0) readLater((ImageView) badge, id, spoiler, pictures);
+                }
             } catch (Throwable ignored) {
                 // Without the detail.
             }
         }
+        if (id != null) SHOWING.put(badge, id);
+        else SHOWING.remove(badge);
         // Settled before the next frame is drawn, from the badge's pre-draw listener: settling a
         // posted moment later let a rebound row, such as one just voted on, draw a frame of
         // Sync's own badge in the middle first. The post is there for a badge not on the screen.
         PENDING.put(badge, new Object[] {spoiler, seconds, pictures});
         badge.post(() -> settlePending((ImageView) badge));
         follow((ImageView) badge);
+    }
+
+    /** Which post each badge view was last set up for. */
+    private static final Map<View, String> SHOWING =
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    /** Reads a GIF's length off the drawing thread, two at a time. */
+    private static final java.util.concurrent.ExecutorService READER =
+            java.util.concurrent.Executors.newFixedThreadPool(2, task -> {
+                Thread thread = new Thread(task, "sync-up-gif-lengths");
+                thread.setDaemon(true);
+                return thread;
+            });
+
+    /**
+     * Asks a GIF's MP4 how long it runs, once per post, and gives the badge its length when the
+     * answer comes, if it is still showing that post.
+     */
+    private static void readLater(ImageView badge, String id, boolean spoiler, int pictures) {
+        String address = GalleryCounts.takeMp4(id);
+        if (address == null) return;
+        READER.execute(() -> {
+            int seconds = GalleryCounts.readSeconds(id, address);
+            if (seconds <= 0) return;
+            badge.post(() -> {
+                if (!id.equals(SHOWING.get(badge))) return;
+                PENDING.put(badge, new Object[] {spoiler, seconds, pictures});
+                settlePending(badge);
+            });
+        });
     }
 
     /** What each badge view was last set up with, until it is settled. */
@@ -254,7 +293,7 @@ public final class MediaBadges {
     /** How long a video runs, or how many pictures a gallery holds; null where neither. */
     @Nullable
     static String detailFor(String kind, int seconds, int pictures) {
-        if (isVideo(kind) && seconds > 0) {
+        if ((isVideo(kind) || kind.equals("gif") || kind.equals("giphy")) && seconds > 0) {
             int hours = seconds / 3600;
             int minutes = seconds / 60 % 60;
             int rest = seconds % 60;
