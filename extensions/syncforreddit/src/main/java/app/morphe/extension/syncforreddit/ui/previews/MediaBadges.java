@@ -90,10 +90,22 @@ public final class MediaBadges {
                 // Without the detail.
             }
         }
-        int length = seconds;
-        int count = pictures;
-        badge.post(() -> settle((ImageView) badge, spoiler, length, count));
+        // Settled before the next frame is drawn, from the badge's pre-draw listener: settling a
+        // posted moment later let a rebound row, such as one just voted on, draw a frame of
+        // Sync's own badge in the middle first. The post is there for a badge not on the screen.
+        PENDING.put(badge, new Object[] {spoiler, seconds, pictures});
+        badge.post(() -> settlePending((ImageView) badge));
         follow((ImageView) badge);
+    }
+
+    /** What each badge view was last set up with, until it is settled. */
+    private static final Map<View, Object[]> PENDING =
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+
+    private static void settlePending(ImageView badge) {
+        Object[] pending = PENDING.remove(badge);
+        if (pending == null) return;
+        settle(badge, (Boolean) pending[0], (Integer) pending[1], (Integer) pending[2]);
     }
 
     static String style() {
@@ -158,6 +170,7 @@ public final class MediaBadges {
         badge.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
+                settlePending(badge);
                 if (CHANGED.containsKey(badge)) place(badge);
                 return true;
             }
