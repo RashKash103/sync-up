@@ -629,6 +629,14 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   The viewer now handles turning the screen and opening a foldable itself, which it has to for the
   window to work, so a zoomed picture is fitted to the screen again afterwards, as before.
 
+- <a name="slide-through-a-gallery-while-peeking"></a>**Slide through a gallery while peeking** — Holding a
+  Reddit gallery to peek at it shows its first picture, as Sync always has; sliding the held
+  finger right then steps through the rest, and left goes back, with a small label over the top
+  of the picture saying which one is showing. Where the finger has no room to the right, as with
+  the icon at the right of a row, the slide is down instead (or up, where there is more room
+  above), and the label's arrow says so. The gallery is asked of Reddit as the peek opens. On by
+  default, under *Settings → Images → Peeking at a gallery*.
+
 - <a name="media-badges"></a>**Media badges** — Sync marks a video, a GIF, an album, or an NSFW
   post with a round badge in the middle of its picture, which covers what the picture shows.
   *Settings > Images > Media badges* can move it into the bottom right corner, **in words**
