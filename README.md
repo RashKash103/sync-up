@@ -1656,8 +1656,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     picture's color, as a single picture's viewer does. In tablet mode both panes run to the
     foot of the screen with the side bar docked as well as floating.
   - **Loading** shows Material's loading indicator, a shape that morphs through seven shapes as
-    it turns, in pull to refresh's circle and in the viewer and the album. *Wavy progress*
-    draws a download's progress in the viewer as a wave around the ring.
+    it turns, in pull to refresh's circle, in the viewer and the album, while a picture is held
+    to peek at it, in Saved, and in a sheet loading its list. *Wavy progress* draws a download's
+    progress in the viewer as a wave around the ring, and a web page's loading bar as a wave
+    along the line.
   - **Emphasized type** draws settings and sheet headings, and a feed's large title, a weight
     heavier.
   - **The pane handle**, in tablet mode, is Material's: a bar 4 by 48dp that grows to 12 by 52dp
