@@ -1454,6 +1454,15 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   not drag, and a double tap does not put Sync's size back, until it is held again and
   *Unlock size* is chosen. Each of the two handles is locked on its own.
 
+- <a name="choose-the-post-menus-rows"></a>**Choose the post menu's rows** — *Settings → Posts →
+  Post menu* opens the same sheet the bars use, listing every row of a post's `⋮` menu: drag one
+  by its handle, and turn one on or off with its switch. Rows this bundle adds (the archives and
+  *Report a Sync problem*) are listed beside Sync's. A row Sync leaves out because it does not
+  apply, such as *Edit* on someone else's post, stays out whatever is chosen. Dividers are thin
+  entries in the same list, starting where Sync draws its two: drag them anywhere, add as many as
+  you like with *Add a divider*, and take one out with its ×. Two let go side by side merge into
+  one, and a divider with nothing shown after it is not drawn.
+
 #### Styles
 
 - <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style

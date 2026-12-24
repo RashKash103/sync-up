@@ -59,6 +59,7 @@ public final class ButtonsSheet {
         sheet.spec = spec;
         sheet.all = all;
         sheet.shown = known(sheet, shown);
+        collapsed(sheet);
 
         ActionsEditor.Frame frame = ActionsEditor.frame(activity, sheet.dark, sheet.density,
                 spec.title(), spec.note());
@@ -92,13 +93,18 @@ public final class ButtonsSheet {
         ActionsEditor.show(frame);
     }
 
-    /** Only keys that name a button on offer, each once. */
+    /** Only keys that name a button on offer, each once but for the repeatable one. */
     private static List<String> known(Sheet sheet, List<String> keys) {
         List<String> found = new ArrayList<>();
         for (String key : keys) {
-            if (choiceOf(sheet, key) != null && !found.contains(key)) found.add(key);
+            if (choiceOf(sheet, key) == null) continue;
+            if (repeats(sheet, key) || !found.contains(key)) found.add(key);
         }
         return found;
+    }
+
+    private static boolean repeats(Sheet sheet, String key) {
+        return key.equals(sheet.spec.repeatable());
     }
 
     @Nullable
@@ -153,7 +159,8 @@ public final class ButtonsSheet {
         for (String key : sheet.shown) {
             ButtonsEditor.Choice choice = choiceOf(sheet, key);
             if (choice == null) continue;
-            shownGroup.addView(row(sheet, choice, true, !(bare && choice.counts())));
+            shownGroup.addView(repeats(sheet, key) ? thinRow(sheet, choice)
+                    : row(sheet, choice, true, !(bare && choice.counts())));
         }
         if (sheet.shown.isEmpty()) {
             TextView none = new TextView(context);
@@ -164,10 +171,29 @@ public final class ButtonsSheet {
         }
         ActionsEditor.shape(shownGroup, dark, density);
         ends(body, spec.last(), dark, density);
+        if (spec.repeatable() != null) {
+            TextView add = ActionsEditor.button(context, "+  " + spec.adding(), false, dark,
+                    density);
+            add.setOnClickListener(view -> {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                readOrder(sheet);
+                sheet.shown.add(spec.repeatable());
+                collapsed(sheet);
+                fill(sheet);
+            });
+            LinearLayout.LayoutParams addAt = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            addAt.gravity = Gravity.CENTER_HORIZONTAL;
+            addAt.topMargin = dp(4, density);
+            addAt.bottomMargin = dp(4, density);
+            body.addView(add, addAt);
+        }
 
         List<ButtonsEditor.Choice> rest = new ArrayList<>();
         for (ButtonsEditor.Choice choice : sheet.all) {
-            if (!sheet.shown.contains(choice.key())) rest.add(choice);
+            if (!sheet.shown.contains(choice.key()) && !repeats(sheet, choice.key())) {
+                rest.add(choice);
+            }
         }
         if (!rest.isEmpty()) {
             ActionsEditor.heading(body, full && !spec.full().isEmpty()
@@ -192,6 +218,102 @@ public final class ButtonsSheet {
         caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         caption.setPadding(dp(16, density), dp(2, density), dp(16, density), dp(6, density));
         body.addView(caption);
+    }
+
+    /**
+     * A thin row for the repeatable entry: the handle, a line standing for what it is, and an
+     * × that takes this one out. Kept low so a list holding several does not read as heavy.
+     */
+    private static View thinRow(Sheet sheet, ButtonsEditor.Choice choice) {
+        Context context = sheet.context;
+        boolean dark = sheet.dark;
+        float density = sheet.density;
+        LinearLayout row = new LinearLayout(context);
+        row.setTag(choice.key());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(36, density));
+        row.setPadding(dp(4, density), 0, dp(4, density), 0);
+
+        ImageView grip = new ImageView(context);
+        grip.setImageDrawable(new ActionsEditor.Grip(Colors.onSurfaceVariant(dark), density));
+        grip.setScaleType(ImageView.ScaleType.CENTER);
+        grip.setContentDescription("Move " + choice.name());
+        row.addView(grip, new LinearLayout.LayoutParams(dp(40, density), dp(36, density)));
+        grip.setOnTouchListener(new Drag(sheet, row));
+
+        View line = new View(context);
+        line.setBackgroundColor(Colors.outlineVariant(dark));
+        LinearLayout.LayoutParams lineAt = new LinearLayout.LayoutParams(0,
+                Math.max(1, Math.round(density)), 1f);
+        lineAt.rightMargin = dp(8, density);
+        row.addView(line, lineAt);
+
+        TextView name = new TextView(context);
+        name.setText(choice.name());
+        name.setTextColor(Colors.onSurfaceVariant(dark));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        row.addView(name);
+
+        TextView remove = new TextView(context);
+        remove.setText("\u2715");
+        remove.setGravity(Gravity.CENTER);
+        remove.setTextColor(Colors.onSurfaceVariant(dark));
+        remove.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        remove.setContentDescription("Remove this " + choice.name().toLowerCase());
+        remove.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            ViewGroup group = (ViewGroup) row.getParent();
+            if (group != null) group.removeView(row);
+            readOrderAll(sheet);
+            fill(sheet);
+        });
+        LinearLayout.LayoutParams removeAt = new LinearLayout.LayoutParams(dp(40, density),
+                dp(36, density));
+        removeAt.leftMargin = dp(4, density);
+        row.addView(remove, removeAt);
+        row.setContentDescription(choice.name());
+        return row;
+    }
+
+    /**
+     * Reads the order off the rows and makes any run of the repeatable entry one.
+     *
+     * @return Whether any were merged.
+     */
+    private static boolean merged(Sheet sheet) {
+        if (sheet.spec.repeatable() == null) return false;
+        readOrderAll(sheet);
+        return collapsed(sheet);
+    }
+
+    /** Makes any run of the repeatable entry in what the sheet holds one. */
+    private static boolean collapsed(Sheet sheet) {
+        String repeated = sheet.spec.repeatable();
+        if (repeated == null) return false;
+        List<String> kept = new ArrayList<>();
+        for (String key : sheet.shown) {
+            if (key.equals(repeated) && !kept.isEmpty()
+                    && kept.get(kept.size() - 1).equals(repeated)) {
+                continue;
+            }
+            kept.add(key);
+        }
+        boolean changed = kept.size() != sheet.shown.size();
+        sheet.shown = kept;
+        return changed;
+    }
+
+    /** The order as the rows now stand, however many fewer there are than before. */
+    private static void readOrderAll(Sheet sheet) {
+        LinearLayout group = sheet.shownGroup;
+        if (group == null) return;
+        List<String> order = new ArrayList<>();
+        for (int at = 0; at < group.getChildCount(); at++) {
+            Object key = group.getChildAt(at).getTag();
+            if (key instanceof String) order.add((String) key);
+        }
+        sheet.shown = order;
     }
 
     /** A row: the handle where it can be moved, the icon, the name and note, and the switch. */
@@ -276,6 +398,7 @@ public final class ButtonsSheet {
                 toggle.set(!on, true);
                 readOrder(sheet);
                 if (on) sheet.shown.remove(choice.key());
+                // remove() takes the first; there is only ever one of a key that is not repeated.
                 else sheet.shown.add(choice.key());
                 // Let the switch finish moving before the row goes to the other group.
                 view.postDelayed(() -> fill(sheet), 220);
@@ -350,6 +473,11 @@ public final class ButtonsSheet {
             } else if (row.getParent() instanceof LinearLayout) {
                 lifted = null;
                 ActionsEditor.shape((LinearLayout) row.getParent(), sheet.dark, density);
+                // Two of the repeatable entry let go side by side become one.
+                if (merged(sheet)) {
+                    row.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                    fill(sheet);
+                }
             }
         }
 
