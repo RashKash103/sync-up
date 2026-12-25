@@ -1377,6 +1377,14 @@ test account. It answers `SUBREDDIT_EXISTS` for a taken name, `BAD_SR_NAME` for 
 than 21 characters, and `NO_TEXT` without a title, all without creating anything, so those can be
 measured freely. `/api/v1/me` says `is_mod`, and `/api/v1/me/prefs` holds `over_18`.
 
+**A comment's GIF has a video, at a signed address only.** Sync hands `i.redd.it/<id>.gif` to its
+GIF decoder, which has no position bar; only an address ending `.mp4` reaches the player
+(`J4`, the first `(String)V` of its own `ImageViewerFragment`'s dispatcher calls). Reddit sends
+the MP4 beside the comment in `media_metadata` (`s.mp4`, a `preview.redd.it` address with
+`&s=`). The unsigned address answers 403 and any extra parameter breaks the signature, so it
+cannot be made to end in `.mp4`: `gifVideosPatch` notes the pairs as threads arrive and calls
+`J4` itself at the top of the dispatcher.
+
 **Google Lens cannot be reached with an address, and `lens.google` is the trap.** Sync's image
 search button asks a retired endpoint; `fixImageSearchPatch` sends it to
 `lens.google.com/uploadbyurl?url=`, which answers a 303 on to the real results — in a browser.

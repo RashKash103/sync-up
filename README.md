@@ -665,6 +665,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   connection itself keeps Sync's words. A deleted Imgur picture still shows Imgur's own
   placeholder, which already says so, and albums are not covered yet.
 
+- <a name="scrub-through-gifs"></a>**Scrub through GIFs** — A GIF Reddit hosts, such as one
+  linked in a comment, opened in Sync's GIF decoder, which has no position bar. Reddit keeps an
+  MP4 of every such GIF and sends its address beside the comment, so the viewer plays that
+  instead, with the position bar, pausing, and the rest of the video controls. A GIF Reddit
+  sent no MP4 for opens as before.
+
 #### Archives
 
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and

@@ -186,6 +186,7 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // Answers a request Reddit no longer serves outright, so it goes before anything that
         // would read Reddit's answer.
         interceptors.add(new app.morphe.extension.syncforreddit.http.random.RandomSubredditPatch());
+        interceptors.add(new app.morphe.extension.syncforreddit.ui.video.GifVideos());
         // Answers the list of a subreddit's flairs outright where Reddit refuses it.
         interceptors.add(new app.morphe.extension.syncforreddit.http.posts.FlairListPatch());
         // Outside everything that reads a comment's answer, so each of them, and Sync, is
