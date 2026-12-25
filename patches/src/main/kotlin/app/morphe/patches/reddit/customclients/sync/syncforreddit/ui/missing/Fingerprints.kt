@@ -22,3 +22,14 @@ internal val peekErrorFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;", "I"),
     custom = { method, classDef -> classDef.type == PEEK_CLASS && !AccessFlags.STATIC.isSet(method.accessFlags) },
 )
+
+internal const val ALBUM_CLASS =
+    "Lcom/laurencedawson/reddit_sync/ui/activities/media/MultiImageActivity;"
+
+/** `MultiImageActivity.y1()`: hands "Error loading album" to the method that says it. */
+internal val albumErrorFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    strings = listOf("Error loading album"),
+    custom = { _, classDef -> classDef.type == ALBUM_CLASS },
+)
