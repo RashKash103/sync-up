@@ -38,6 +38,14 @@ public final class MatureContentDialog {
     /** The row under *Filters* that opens this. */
     private static final String ROW = "sync_up_mature_content";
 
+    /** What the row says once Reddit has said there is nothing left to do. */
+    private static final String ALREADY_ON_ROW =
+            "On. Your account moderates a community, so Reddit shows NSFW posts in Sync.";
+
+    private static final String ALREADY_ON =
+            "Your account moderates a community and has mature content turned on, so "
+                    + "there's nothing else to do.";
+
     @Nullable
     private static volatile WeakReference<Activity> inFront;
 
@@ -88,6 +96,16 @@ public final class MatureContentDialog {
                 row.A0(tapped -> {
                     show(tapped.k(), null);
                     return true;
+                });
+                if (Boolean.TRUE.equals(MatureContent.known())) {
+                    row.D0(ALREADY_ON_ROW);
+                }
+                WeakReference<Preference> held = new WeakReference<>(row);
+                MatureContent.check(on -> {
+                    Preference still = held.get();
+                    if (on && still != null) {
+                        still.D0(ALREADY_ON_ROW);
+                    }
                 });
             }
         } catch (Throwable ex) {
@@ -169,11 +187,35 @@ public final class MatureContentDialog {
             Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
             spinner.setIndeterminateTintList(ColorStateList.valueOf(go.getCurrentTextColor()));
             boolean[] finished = {false};
+            boolean[] started = {false};
+            if (subreddit == null) {
+                // From Settings, where the account may have nothing left to do. A subreddit
+                // that came back hidden is offered the button whatever was last heard.
+                Runnable alreadyOn = () -> {
+                    if (started[0] || !dialog.isShowing()) {
+                        return;
+                    }
+                    finished[0] = true;
+                    dialog.setTitle("Mature content is on");
+                    words.setText(ALREADY_ON);
+                    go.setText("Done");
+                    cancel.setVisibility(View.GONE);
+                };
+                if (Boolean.TRUE.equals(MatureContent.known())) {
+                    alreadyOn.run();
+                }
+                MatureContent.check(on -> {
+                    if (on) {
+                        alreadyOn.run();
+                    }
+                });
+            }
             go.setOnClickListener(tapped -> {
                 if (finished[0]) {
                     dialog.dismiss();
                     return;
                 }
+                started[0] = true;
                 go.setEnabled(false);
                 cancel.setEnabled(false);
                 dialog.setCancelable(false);

@@ -80,6 +80,59 @@ public final class MatureContent {
         }
     }
 
+    /** Hears whether mature content is already on. Called on the drawing thread. */
+    public interface Checked {
+        void known(boolean on);
+    }
+
+    /** The account the last answer was about, and the answer. */
+    @Nullable
+    private static volatile String knownFor;
+    private static volatile boolean knownOn;
+
+    /**
+     * @return Whether mature content is already on for the account signed in, as last asked;
+     * or null where nobody has asked about this account yet in this run.
+     */
+    @Nullable
+    public static Boolean known() {
+        String account = account();
+        return account != null && account.equalsIgnoreCase(knownFor) ? knownOn : null;
+    }
+
+    private static void remember(@Nullable String account, boolean on) {
+        knownOn = on;
+        knownFor = account;
+    }
+
+    /**
+     * Asks Reddit whether there is anything left to do: on means the account moderates a
+     * community and has mature content turned on in its settings. Says nothing where nobody is
+     * signed in or Reddit could not be asked, since the button still works either way.
+     */
+    public static void check(Checked done) {
+        String account = account();
+        if (account == null) {
+            return;
+        }
+        WORKING.execute(() -> {
+            try {
+                if (RedditCredentials.asTheReader() == null) {
+                    return;
+                }
+                boolean moderates = json(call("GET", "/api/v1/me", null, null))
+                        .optBoolean("is_mod", false);
+                boolean shown = moderates && json(call("GET", "/api/v1/me/prefs", null, null))
+                        .optBoolean("over_18", false);
+                remember(account, shown);
+                Logger.printInfo(() -> "mature content: already on: " + shown);
+                MAIN.post(() -> done.known(shown));
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "mature content: could not check: " + ex);
+            }
+        });
+    }
+
     public static void turnOn(Listener listener) {
         WORKING.execute(() -> {
             try {
@@ -118,6 +171,7 @@ public final class MatureContent {
                 "{\"over_18\":true,\"search_include_over_18\":true}", "application/json");
 
         if (moderates) {
+            remember(account(), true);
             MAIN.post(() -> listener.done("Mature content is on. Your account already "
                     + "moderates a community, so nothing else was needed."));
             return;
@@ -133,6 +187,7 @@ public final class MatureContent {
             throw new Refused("Reddit made the community but doesn't list you as its "
                     + "moderator yet. Try again in a minute.");
         }
+        remember(account(), true);
         MAIN.post(() -> listener.done("Mature content is on. Your private community is r/" + JOINED
                 + made + "."));
     }

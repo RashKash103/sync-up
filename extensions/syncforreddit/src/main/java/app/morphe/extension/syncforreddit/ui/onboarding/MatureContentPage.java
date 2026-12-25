@@ -137,6 +137,20 @@ public class MatureContentPage extends AbstractOnboardingViewHolder {
                 + "under Filters.");
         button.setText("Turn on mature content");
         button.setVisibility(View.VISIBLE);
+
+        if (Boolean.TRUE.equals(MatureContent.known())) {
+            alreadyOn();
+        }
+        MatureContent.check(on -> {
+            if (on && !working) {
+                alreadyOn();
+            }
+        });
+    }
+
+    private void alreadyOn() {
+        button.setVisibility(View.GONE);
+        show(R.DONE, "Mature content is already on for your account.");
     }
 
     private void turnOn() {
