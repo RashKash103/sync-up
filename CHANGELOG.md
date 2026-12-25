@@ -1,3 +1,11 @@
+## [1.21.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.4...v1.21.0-dev.5) (2026-12-25)
+
+### ✨ New Features
+
+* Add Sync Up's style, menus, media badges, and credits to Sync's setup, and turn on mature content in one tap from the setup, Filters, or a subreddit Reddit hides ([f621975](https://github.com/RashKash103/sync-up/commit/f621975a17654e00230eb6d1c0f473a617d12253))
+* Play a GIF Reddit hosts, such as one linked in a comment, as the video Reddit keeps of it, so it can be paused and scrubbed ([c5878e2](https://github.com/RashKash103/sync-up/commit/c5878e2b2ab5d6fc5cfddfcfe1e8777f1319cebc))
+* Say why a picture, GIF, or video is missing, such as deleted from RedGifs, Reddit, Imgur, or Streamable, where Sync showed a general error ([4092b4b](https://github.com/RashKash103/sync-up/commit/4092b4bbafa8d3824d2335b53802287b01e96173))
+
 ## [1.21.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.3...v1.21.0-dev.4) (2026-12-25)
 
 ### 🐛 Bug Fixes
