@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.21.0-dev.3",
+  "version": "1.21.0-dev.4",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -739,6 +739,33 @@
       "description": "Resolves Imgur links in the app instead of through Sync's proxy, which no longer exists.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Open in browser",
+      "description": "Opens Reddit and Imgur links in a browser when Open in browser, or any other way out of the app, is used, instead of opening them in Sync again.",
+      "default": true,
+      "category": "5. Interface",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",

@@ -1,3 +1,9 @@
+## [1.21.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.3...v1.21.0-dev.4) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* Open Reddit and Imgur links in a browser from Open in browser and Sync's other ways out of the app, where they opened in Sync again for anyone who lets Sync open Reddit links ([179f9b4](https://github.com/RashKash103/sync-up/commit/179f9b4ebd5d067cbc64fc77c6426c1a91ed0462))
+
 ## [1.21.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.2...v1.21.0-dev.3) (2026-12-24)
 
 ### 🐛 Bug Fixes

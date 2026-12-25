@@ -36,9 +36,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.21.0-dev.3](https://github.com/RashKash103/sync-up/releases/tag/v1.21.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;106 patches total
+> **[v1.21.0-dev.4](https://github.com/RashKash103/sync-up/releases/tag/v1.21.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;107 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;105 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;106 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -71,6 +71,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Filter comments](#filter-comments) | Filters comments by words, by who wrote them, or by score, on Sync's own Filters screen, and lets post keyword filters take a regular expression or apply to one subreddit. |  |
 | [Fix /s/ links](#fix-s-links) | Opens Reddit's shortened /s/ share links in the app. |  |
 | [Fix Imgur links](#fix-imgur-links) | Resolves Imgur links in the app instead of through Sync's proxy, which no longer exists. |  |
+| [Fix Open in browser](#fix-open-in-browser) | Opens Reddit and Imgur links in a browser when Open in browser, or any other way out of the app, is used, instead of opening them in Sync again. |  |
 | [Fix Redgifs API](#fix-redgifs-api) | Fixes loading RedGifs media, which RedGifs otherwise refuses. |  |
 | [Fix a superscript holding brackets](#fix-a-superscript-holding-brackets) | Draws a superscript holding brackets, such as a Wikipedia citation marker, as the marker rather than as broken characters. |  |
 | [Fix deleting a download](#fix-deleting-a-download) | Makes the Delete button on a finished download delete the saved file, and say so only when it did. |  |
