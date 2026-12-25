@@ -36,7 +36,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.21.0-dev.5](https://github.com/RashKash103/sync-up/releases/tag/v1.21.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;111 patches total
+> **[v1.21.0-dev.6](https://github.com/RashKash103/sync-up/releases/tag/v1.21.0-dev.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;111 patches total
 <details open>
 <summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;110 patches</summary>
 <br>
@@ -128,7 +128,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Repair a gallery Reddit says has failed](#repair-a-gallery-reddit-says-has-failed) | Finds the pictures of a gallery that opens empty because Reddit marked them as failed, by asking i.redd.it for them, and leaves a gallery with nothing wrong untouched. |  |
 | [Report a Sync problem](#report-a-sync-problem) | Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in, and a way to record what the app logs, and the screen, while the problem happens. Nothing about your account is included, and a GitHub account is needed to post it. |  |
 | [Resizable panes](#resizable-panes) | Adds handles in tablet mode that drag to resize the two panes and to widen the side bar, which then shows each button's name. |  |
-| [Say why media is missing](#say-why-media-is-missing) | Says when a picture, GIF, or video was deleted from Reddit, RedGifs, Imgur, or Streamable, where Sync showed a general error. |  |
+| [Say why media is missing](#say-why-media-is-missing) | Says when a picture, GIF, video, or album was deleted from Reddit, RedGifs, Imgur, or Streamable, where Sync showed a general error. |  |
 | [Scrub through GIFs](#scrub-through-gifs) | Opens a GIF Reddit hosts, such as one linked in a comment, as the video Reddit keeps of it, so it can be paused and scrubbed like any video. |  |
 | [Send a message without a subject](#send-a-message-without-a-subject) | Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue. |  |
 | [Show a hidden profile from the archive](#show-a-hidden-profile-from-the-archive) | Fills in a profile from Project Arctic Shift when Reddit answers with nothing. |  |

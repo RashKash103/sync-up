@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.21.0-dev.5",
+  "version": "1.21.0-dev.6",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -2302,7 +2302,7 @@
     },
     {
       "name": "Say why media is missing",
-      "description": "Says when a picture, GIF, or video was deleted from Reddit, RedGifs, Imgur, or Streamable, where Sync showed a general error.",
+      "description": "Says when a picture, GIF, video, or album was deleted from Reddit, RedGifs, Imgur, or Streamable, where Sync showed a general error.",
       "default": true,
       "category": "2. Media",
       "compatiblePackages": [

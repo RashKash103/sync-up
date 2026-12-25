@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T06:45:04",
-  "description": "## [1.21.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.4...v1.21.0-dev.5) (2026-12-25)\n\n### ✨ New Features\n\n* Add Sync Up's style, menus, media badges, and credits to Sync's setup, and turn on mature content in one tap from the setup, Filters, or a subreddit Reddit hides ([f621975](https://github.com/RashKash103/sync-up/commit/f621975a17654e00230eb6d1c0f473a617d12253))\n* Play a GIF Reddit hosts, such as one linked in a comment, as the video Reddit keeps of it, so it can be paused and scrubbed ([c5878e2](https://github.com/RashKash103/sync-up/commit/c5878e2b2ab5d6fc5cfddfcfe1e8777f1319cebc))\n* Say why a picture, GIF, or video is missing, such as deleted from RedGifs, Reddit, Imgur, or Streamable, where Sync showed a general error ([4092b4b](https://github.com/RashKash103/sync-up/commit/4092b4bbafa8d3824d2335b53802287b01e96173))",
-  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.21.0-dev.5/patches-1.21.0-dev.5.mpp",
+  "created_at": "2026-12-25T17:23:16",
+  "description": "## [1.21.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.5...v1.21.0-dev.6) (2026-12-25)\n\n### ✨ New Features\n\n* Fill the post menu's Save and vote icons where the post is saved or voted, in every icon set ([6d5d37c](https://github.com/RashKash103/sync-up/commit/6d5d37cae9c58a0da3845705b2a44184f9e0fc8b))\n* Put a removed gallery's pictures back from the archive, and say who removed one that cannot be, where Sync said \"Error loading album\" ([108992d](https://github.com/RashKash103/sync-up/commit/108992df88f8c93ed16aaf27b4a33b458c64872f))\n* Say when mature content is already on, on the Settings row, its dialog, and the setup page ([7ee07db](https://github.com/RashKash103/sync-up/commit/7ee07dbf8f3a10fc5e9b6fa98b53ae03cd180d05))",
+  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.21.0-dev.6/patches-1.21.0-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.21.0-dev.5"
+  "version": "1.21.0-dev.6"
 }

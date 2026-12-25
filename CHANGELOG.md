@@ -1,3 +1,11 @@
+## [1.21.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.5...v1.21.0-dev.6) (2026-12-25)
+
+### ✨ New Features
+
+* Fill the post menu's Save and vote icons where the post is saved or voted, in every icon set ([6d5d37c](https://github.com/RashKash103/sync-up/commit/6d5d37cae9c58a0da3845705b2a44184f9e0fc8b))
+* Put a removed gallery's pictures back from the archive, and say who removed one that cannot be, where Sync said "Error loading album" ([108992d](https://github.com/RashKash103/sync-up/commit/108992df88f8c93ed16aaf27b4a33b458c64872f))
+* Say when mature content is already on, on the Settings row, its dialog, and the setup page ([7ee07db](https://github.com/RashKash103/sync-up/commit/7ee07dbf8f3a10fc5e9b6fa98b53ae03cd180d05))
+
 ## [1.21.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.21.0-dev.4...v1.21.0-dev.5) (2026-12-25)
 
 ### ✨ New Features
