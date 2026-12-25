@@ -1371,6 +1371,28 @@ open a working RedGifs id on the emulator**: old Gfycat ids now point at explici
 Imgur deletions are mostly recovered already by the undelete patch, so the Imgur case worth
 testing is a made-up id, which no archive has.
 
+**A removed gallery arrives with no pictures, and the album says only "Error loading album".**
+Reddit strips `gallery_data` and `media_metadata` from a removed post and keeps its
+`reddit.com/gallery/` address, so a post cached as a gallery before it was removed opens an
+album with nothing in it. The album asks `api/info.json?id=t3_<id>` (`Ly8/q;`), and that answer
+still carries `removed_by_category`. `MissingAlbums` reads it where `GalleryRepair` does and
+says who removed it in place of Sync's words (`MultiImageActivity.y1`, whose screen's address is
+the `url_content` extra). `Automatically undelete Reddit content` puts the pictures back from
+the archive first where it has them, each pointed at `i.redd.it`, which a moderator's removal
+leaves serving. A fresh copy of such a post is drawn as a link, which opens in the browser, so
+reproducing the album means writing `sync_type` 10 and a `?is_gallery=true` url into its cached
+row, and tapping it before the thread refreshes the row.
+
+**Whether mature content is already on is two reads**: `/api/v1/me` `is_mod` and
+`/api/v1/me/prefs` `over_18`. `MatureContent.check` asks both as Settings or the setup page
+opens, so the row says it is on and the dialog says there is nothing to do.
+
+**Sync's post menu marks a set state only in words** (*Unsave*, *Unhide*, *Unwatch*), with the
+same outline icon either way. `IconSets.sheetStarting`, at the start of every sheet (`s9.f.m2`),
+gives a saved post's row `outline_bookmark_24` and a voted post's vote rows their `_on`
+drawing, read from `xa.d.K0()`, `Z()` and `W()` and the ButterKnife fields `mSave`, `mUpvote`
+and `mDownvote`. The dropdown copies the rows' icons, so it follows.
+
 **Creating a subreddit works through the API with the permissions Sync already asks for.**
 `/api/site_admin` takes `modconfig`, which is in Sync's list, and made a private subreddit on the
 test account. It answers `SUBREDDIT_EXISTS` for a taken name, `BAD_SR_NAME` for a hyphen or more
