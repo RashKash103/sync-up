@@ -859,6 +859,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   ignore case, as Sync's keywords do, and the lists travel in a backup. *How comment filters
   work*, at the top of the category, opens a help page with examples of each.
 
+- <a name="show-mature-content"></a>**Show mature content** — Reddit hides NSFW posts from
+  apps like Sync unless the account moderates a community: an NSFW subreddit comes back holding
+  one post, telling the reader to go to Reddit's own app. This makes the account a private
+  community named after it, seen only by it, and turns its mature content setting on, all in one
+  tap, with each step said as it happens and Reddit's refusals (a name taken, too many attempts,
+  an account too new) said plainly. It is offered under *Settings > Filters > Show mature
+  content*, in Sync's setup, and when a subreddit comes back hidden, where Reddit's stand-in post
+  is also reworded to say what is going on. An account that already moderates something is not
+  given a second community.
+
 #### Interface
 
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** — Collapsing or expanding a comment draws the
@@ -1502,6 +1512,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Sync, the request now names the default browser, and a Custom Tab stays a Custom Tab. With
   several browsers and none set as the default, Android's chooser offers each of them, without
   Sync. Any other address is sent exactly as before.
+
+- <a name="sync-up-in-syncs-setup"></a>**Sync Up in Sync's setup** — Sync's own setup, shown on
+  the first start and from *Start setup* after signing in, gains pages drawn as Sync's own, each
+  marked *Sync Up*: **Style** (with a picture of each style), **Menus** (sheets or dropdowns),
+  **Media badges**, **Mature content**, and **Sync Up** (who made it, where it lives, the version,
+  and Ko-fi). *Navigation type* gains **Floating**, with a picture of the floating bar. Sync's
+  *Settings* page keeps its flair and awards switches and gains a few common Sync Up ones, in
+  place of Crashlytics, which reports to a project nobody reads. *Restore purchases* is taken
+  away. A page is only offered where its setting is in the build. The Style settings page shows
+  the same picture of the style chosen, above the choice.
 
 #### Styles
 

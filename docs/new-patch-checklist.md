@@ -140,6 +140,11 @@ address of anything the reader runs or typed in themselves.
   handle each, never as a numbered row per place. If the set replaces settings an older build
   reads, those go on being written from the new list, with a note of what was written, so a
   backup restores either way (see *Sets of buttons* in CLAUDE.md).
+- [ ] **A resource patch reads the files it needs by name, never by listing a folder.** The
+  patcher decodes resources as they are asked for, so `res/xml` holds only what some patch has
+  already touched: listing it found 37 files and missed the screen being looked for.
+- [ ] **If it adds a page to Sync's setup, its fields are made in `setup()`, not where they are
+  declared**: Sync's constructor calls `setup()` before a subclass's initializers run.
 - [ ] **Every list of three or more in text it shows has the Oxford comma.**
 - [ ] **Everything it shows uses US spelling**: *color*, *behavior*, *gray*, *-ize*.
 - [ ] **Commits are semantic.** A diagnostic goes on `chore:` or `build(Needs bump):` and is

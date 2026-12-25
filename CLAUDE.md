@@ -1377,6 +1377,18 @@ test account. It answers `SUBREDDIT_EXISTS` for a taken name, `BAD_SR_NAME` for 
 than 21 characters, and `NO_TEXT` without a title, all without creating anything, so those can be
 measured freely. `/api/v1/me` says `is_mod`, and `/api/v1/me/prefs` holds `over_18`.
 
+**Reddit hides an NSFW subreddit with a post, not a refusal.** To an account that moderates
+nothing (an app-only token shows it), `r/<nsfw>/hot` answers 200 with a listing of one post,
+always `t3_14m5j89` by `u/redditmaturecontent` in `u_redditmaturecontent`, titled *Go to Reddit
+to view mature content*; it turns up inside search results too. `matureContentPatch` looks at the
+first 2KB of a subreddit's listing for that subreddit, rewords the post, and offers to turn
+mature content on (`MatureNotice`, `MatureContentDialog`). The test account moderates a
+subreddit, so the notice cannot be reached with it: a build of this was tested by answering a
+made-up subreddit's `about` with r/pics' (renamed, or Sync goes on to ask r/pics for posts) and
+its listing with `user/redditmaturecontent/submitted`, which is that one post. Note that
+`HttpURLConnection` refuses `PATCH`, which `/api/v1/me/prefs` wants, so those calls go through
+okhttp, which is in the app under its own name.
+
 **A comment's GIF has a video, at a signed address only.** Sync hands `i.redd.it/<id>.gif` to its
 GIF decoder, which has no position bar; only an address ending `.mp4` reaches the player
 (`J4`, the first `(String)V` of its own `ImageViewerFragment`'s dispatcher calls). Reddit sends
@@ -1384,6 +1396,49 @@ the MP4 beside the comment in `media_metadata` (`s.mp4`, a `preview.redd.it` add
 `&s=`). The unsigned address answers 403 and any extra parameter breaks the signature, so it
 cannot be made to end in `.mp4`: `gifVideosPatch` notes the pairs as threads arrive and calls
 `J4` itself at the top of the dispatcher.
+
+### Sync's setup: how it is built and what adding to it taught
+
+**The setup is a list of classes.** `OnboardingActivity.onCreate` fills `c0`, an `ArrayList` of
+page classes (Landing, Terms, Purchases, Header, Navigation, View type, Settings, Tablet on a
+tablet, Finally), and the adapter builds each by reflection from a `(ViewGroup)` constructor and
+calls `bind()` by name. `onboardingPatch` hands the list to `OnboardingPages.arrange` just after
+the last `add`, and pages of ours are extension classes extending `AbstractOnboardingViewHolder`
+(a compile-only stub), which draws Sync's frame: icon (tinted with `gb.i.q()`), title,
+description, a `ChipGroup` (protected, so a subclass reaches it), and `id/content`. Choices are
+`ContentChip`s with `setSelected`, and pictures sit in an `OnboardingFrameLayout`, 32dp in, 160dp
+tall, as Sync's own.
+
+**Sync's constructor calls `setup()` before the subclass's field initializers run**, so a field
+given a value where it is declared is wiped after `setup()` filled it. Every page's fields are
+declared bare and made inside `setup()`.
+
+**A Sync page can be subclassed rather than copied.** *Navigation type* is
+`NavigationModeViewHolder`, public, whose chips hold a listener calling `onChipClicked(View)` on
+the page: `NavigationPage` overrides it, so it hears Sync's chips and adds *Floating*, which
+chooses Bottom underneath and swaps `id/preview_bottom`'s picture. *Settings* holds a whole
+settings screen dropped into the page (`qa.c`), and its flair and awards rows are wired by
+listeners setting `flairModern`/`flairMinimal`/`flairNone` through `SettingsSingleton.y`;
+`SettingsPage` copies both rows and that wiring and leaves Crashlytics out.
+
+**Pictures are drawn like Sync's**: a 66 by 110 phone, `#d8dadd` body, `#f0f2f4` bezel, a
+`#9ba0a5` screen, white blocks, black dots at 42%, copied from Sync's `navigation_bottom`.
+`StylePreviews` writes them, and each shows the defaults: the floating bar is off in every style,
+so the bar runs along the bottom with the floating button above it on the right.
+
+**Resources are decoded as they are asked for, so `res/xml` holds only what something touched.**
+Listing the folder in a `finalize` found 37 files and missed `cat_onboarding_settings` entirely.
+Name the screens a row lives on and read each with `document()`, which decodes it, skipping one
+that is not in the build.
+
+**Most of Sync's icons are stubs here too**: `outline_explicit_24`, `outline_tune_24`, the
+hearts, and the coffee cup all are. The pages' icons are Material outlines written as drawables
+of ours (`writeIcons`), tinted `?attr/colorControlNormal` as Sync's are, and `Pages.icon` loads a
+drawable before handing it over.
+
+**Show the setup again** by writing `show___onboarding` true in the app-wide settings file;
+`HomeActivity.k0` reads it and starts the setup. Next is at about (1076, 1822) on a 1248 wide
+screen. Note that a zsh loop variable named `path` replaces `PATH`.
 
 **Google Lens cannot be reached with an address, and `lens.google` is the trap.** Sync's image
 search button asks a retired endpoint; `fixImageSearchPatch` sends it to

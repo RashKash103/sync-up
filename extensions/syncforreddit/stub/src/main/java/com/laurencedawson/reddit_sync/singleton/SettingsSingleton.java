@@ -25,6 +25,10 @@ public class SettingsSingleton {
     public void C(String key, String value) {
     }
 
+    /** Keeps a switch by its key, as Sync's own onboarding does. */
+    public void y(String key, boolean value) {
+    }
+
     /** Reads every setting in again, after one has been kept. */
     public static void s() {
     }
@@ -52,5 +56,15 @@ public class SettingsSingleton {
 
         /** {@code Use colorful backgrounds}, behind a picture in the viewer. */
         public boolean imageColorfulBackground;
+
+        /** How Reddit's flair is drawn: the new style, the minimal one, or not at all. */
+        public boolean flairModern;
+        public boolean flairMinimal;
+        public boolean flairNone;
+
+        /** How Reddit's awards are drawn, the same three ways. */
+        public boolean awardsModern;
+        public boolean awardsMinimal;
+        public boolean awardsNone;
     }
 }
