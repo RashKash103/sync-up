@@ -654,6 +654,17 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   them* is the default. A preview hidden for being a spoiler (see *Hidden previews*) is badged as
   a spoiler in every style.
 
+- <a name="say-why-media-is-missing"></a>**Say why media is missing** — Where a picture, GIF, or
+  video will not load, Sync says something general, such as *Error connecting to Redgifs*,
+  *Could not load video*, or *Glide failed to grab this image*. This asks the service once why,
+  and says it instead: *Deleted from RedGifs*, *Gfycat shut down, and RedGifs doesn't have this
+  one*, *Deleted from Reddit*, *Removed from Reddit* (a video whose media Reddit pulled),
+  *Deleted from Imgur* (with *and no archive kept a copy* where *Automatically undelete Imgur
+  media* looked), and Streamable's own reason, such as a copyright claim. It covers the viewer
+  and the peek. Nothing is asked unless something has already failed, and a failure of the
+  connection itself keeps Sync's words. A deleted Imgur picture still shows Imgur's own
+  placeholder, which already says so, and albums are not covered yet.
+
 #### Archives
 
 - <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and

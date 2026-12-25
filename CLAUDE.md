@@ -1351,6 +1351,32 @@ To reproduce it, `pm set-app-links-user-selection --user 0 --package <pkg> true 
 it back to `false`. A link opened from an `am start` into a thread that is already open lands on
 the running screen, so force-stop first.
 
+**Every media error Sync shows goes through two methods, and both are handed the address.**
+`ImageViewerFragment.q4(String, int)` and `ImagePeekDialogFragment.X3(String, int)` take the
+address and Sync's error number, and look the words up in `h8/b.a(int)`, a table of about forty
+fixed phrases ("Error connecting to Redgifs" is 40, "Could not load video" 14, "Glide failed to
+grab this image" 37). `missingMediaPatch` calls `MissingMedia.failed` at index 0 of each, and a
+`Cause` per service asks once, after the failure, why, then writes over `mErrorMessage` (a
+ButterKnife name, on both screens). Asking again rather than reading the original answer is
+deliberate: the failure may come from Volley, Glide, or ExoPlayer's own connection, and asking
+needs none of them. A new service is one `Cause` in `MissingMedia.CAUSES`.
+
+What each service answers for missing media, measured over 6,000 top-of-all-time posts:
+RedGifs 410 `GifDeleted` and 404 `GifNotFound`; `i.redd.it` 404 with a small PNG; `v.redd.it`
+403 with the thirteen bytes `Access denied` (not S3's 263-byte XML, which is a missing playlist);
+Imgur a 302 to `removed.png` for a picture and a 301 to `https://imgur.com/` for a video; and
+Streamable's API a 404 whose plain text says why (`violating the TOS`, `claim of copyright
+infringement`). Top-of-all-time lists of media subreddits are where to find such posts. **Do not
+open a working RedGifs id on the emulator**: old Gfycat ids now point at explicit content.
+Imgur deletions are mostly recovered already by the undelete patch, so the Imgur case worth
+testing is a made-up id, which no archive has.
+
+**Creating a subreddit works through the API with the permissions Sync already asks for.**
+`/api/site_admin` takes `modconfig`, which is in Sync's list, and made a private subreddit on the
+test account. It answers `SUBREDDIT_EXISTS` for a taken name, `BAD_SR_NAME` for a hyphen or more
+than 21 characters, and `NO_TEXT` without a title, all without creating anything, so those can be
+measured freely. `/api/v1/me` says `is_mod`, and `/api/v1/me/prefs` holds `over_18`.
+
 **Google Lens cannot be reached with an address, and `lens.google` is the trap.** Sync's image
 search button asks a retired endpoint; `fixImageSearchPatch` sends it to
 `lens.google.com/uploadbyurl?url=`, which answers a 303 on to the real results — in a browser.
