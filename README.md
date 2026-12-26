@@ -487,6 +487,38 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   ink is. A picture with no transparency, which is every photograph, is never looked at; one that
   is merely soft-edged is left alone; and ink bright enough to read against black is left alone
   too. The colored drawing in that same gallery keeps its black backdrop.
+- <a name="label-ai-pictures"></a>**Label AI pictures** — Checks each picture opened in the viewer
+  for the faint, fixed pattern Google's and OpenAI's image tools (Gemini, Nano Banana, Imagen,
+  ChatGPT, and GPT Image) leave in what they make, and shows *Likely AI Generated*, with the
+  sparkle apps use for AI, over a picture that carries it. Tapping the label says what it means. The check runs on the phone, on the file
+  the viewer has already fetched, and nothing is uploaded. It is a Java port of the quick check of
+  [Rinne414's SynthID-detector](https://github.com/Rinne414/SynthID-detector), and gives the same
+  strengths as that program to two decimal places.
+
+  Only a match is shown. A picture without the label is not shown to be real: Midjourney, Stable
+  Diffusion, Flux, and other tools leave no such pattern, and a screenshot or a crop usually loses
+  it. Measured on Reddit's own files: 53 of r/aiArt's 100 top pictures of a month were labeled,
+  and 1 of 100 photos from photography subreddits, a square picture posted as news at exactly the
+  size ChatGPT makes them.
+
+  *Settings > Media > AI pictures* chooses when the phone checks: *Every picture I open* (the
+  default), *Only when I ask*, or *Never*. The picture's ⋮ panel always has a row saying where it
+  stands and offering the next step: *Check if AI generated*, then, where nothing was found,
+  *Look harder*, which searches for the pattern at thousands of sizes, finding it in screenshots
+  and resized or cropped pictures. That takes a minute or more on a phone, so it only runs when
+  asked, with its progress shown. Only the picture on the screen is checked, one at a time: an
+  album's other pages wait until they are swiped to, and a check still running when something
+  else is opened is given up on. The first time a picture would be checked by itself, a
+  built-in test picture is timed once, and a phone that takes longer than five seconds over it
+  is put to *Only when I ask*. With Battery Saver on, nothing is checked until asked.
+
+  It can also ask an online service on your own account: OpenAI's content provenance check
+  (an API key), which finds OpenAI's SynthID watermark and content credentials, or Google
+  Cloud's Verify AI (a service account's JSON key, and a project Google has allowed onto it),
+  which rates how likely a picture is to be AI. *Check online* is *Only when I ask* by
+  default, from a second row in the panel; choosing *Every picture I open* warns that every
+  picture is uploaded, using your quota and possibly costing money. The keys are kept out of
+  backups like every other key here.
 
 - <a name="colorful-viewer-backgrounds-everywhere"></a>**Colorful viewer backgrounds
   everywhere** — Sync's *Use colorful backgrounds* (Settings, Images) draws the viewer behind a
@@ -2252,3 +2284,6 @@ the app beside what it adds:
 - The [Morphe](https://github.com/MorpheApp) project, for the patcher, the patch library, and
   the tooling.
 - [ReVanced](https://github.com/ReVanced), whose prior work both of the above build on.
+- [Rinne414](https://github.com/Rinne414), whose MIT-licensed
+  [SynthID-detector](https://github.com/Rinne414/SynthID-detector) *Label AI pictures* is a port
+  of, patterns included.

@@ -4211,6 +4211,61 @@ that hold one. Which kind was handed over is read back by decoding the same draw
 way and comparing with `Bitmap.sameAs`, so none of Sync's tests is repeated and no minified field
 name is written down (issue #90).
 
+### Labeling AI pictures: a port of an open-source detector, checked against it
+
+**`ui/aipatterns/PatternMatch` is a plain Java port of the quick check of Rinne414's
+SynthID-detector** (MIT, 2.2.0, commit 196307b): the whole picture in eight orientations, then
+unscaled crops of the generators' native sizes. Its slow search for screenshots is left out. The
+patterns are upstream's `docs/patterns.bin`, bundled in `patches/src/main/resources/
+sync_up_ai_patterns/` with its license and the datasets they were averaged from, and written into
+the app's assets. Nothing in it touches Android, so it is checked on a desktop: a harness reading
+each file with ImageIO and calling `check` agreed with the Python program on every one of 318
+Reddit pictures, with no strength apart by more than 0.15. Repeat that whenever the patterns or
+the arithmetic change. Google's official API (Verify AI) is allowlisted, and OpenAI has no
+general detection endpoint, which is why it is done this way.
+
+**Measured on Reddit's own files**: r/aiArt's top 100 of a month, 53 labeled; 100 photography
+posts, 1 labeled (a 1254 x 1254 news picture, GPT Image's native size); every hit came from the
+whole-picture stage, none from the crops. The 640-wide feed previews lose a third of the hits,
+which is why only the viewer's full file is checked.
+
+**Three things about speed, each worth a round.** A debuggable build (*Enable Android
+debugging*) is never compiled ahead of time, so the check ran interpreted at 23s and seemed to
+ignore every optimization; `dumpsys package` saying `status=verify` after `pm compile -m speed`
+is the tell, and timing has to be done on a build without it (3.5s on the loaded emulator). A
+PNG cannot be read from the middle, so `BitmapRegionDecoder` strips decoded it from the top once
+per strip: pictures up to 8MP are decoded whole. And the eight orientations are worked out from
+one transform, since a flip only negates a frequency and adds a phase.
+
+**Only the picture on the screen is checked, and only one at a time.** A gallery's pager loads
+the pages beside the one in view, each calling `setImage`, so a check is parked until its view is
+more than half on screen (a pre-draw listener), and a newer request stops the running check,
+which `PatternMatch.Stop` asks between steps. Measured: swiping three pages of a gallery fast
+gave up on the two passed over and checked the third. **A preference screen writes its list's
+default the first time it is opened**, so whether the reader chose *every* cannot be told from
+the key being there; the one-off speed test (`sync_up_ai_device`, a file of ours that no backup
+reads) therefore moves *every* to *asked* where the phone is slow.
+
+**The deeper look is upstream's wide stage**, about 4,300 original sizes for a picture of a
+megapixel or two, two patterns each, stopping at the first match. On the desktop it agreed with
+the Python program on a hit (a Nano Banana grid, 8.63 against 8.34 needed) and a miss; on the
+emulator it ran 8 minutes, so it is only ever asked for, with progress in the pill and the row.
+
+**The online services, as their references say (December 2026).** OpenAI: `POST
+https://api.openai.com/v1/content_provenance_checks`, `Authorization: Bearer <key>`, multipart
+with one field, `file`; the answer's `results[]` each have `type` (`c2pa` or `synthid`) and
+`outcome` (`detected` or `not_detected`), and know only OpenAI's own pictures. Google: `POST
+https://aiplatform.googleapis.com/v1/projects/<project>/locations/global/publishers/google/models/ai-content-detection:detectContent`
+with `{"content":{"parts":[{"inlineData":{"mimeType","data"}}]}}` (JPEG, PNG, or WebP only),
+answering `aiGeneratedLikelihood` (`VERY_LOW` to `VERY_HIGH`) and `c2pa[]`. **Verify AI takes an
+OAuth token, not an API key**, and is allowlisted per project, so `OnlineCheck` signs a JWT with
+a pasted service account's key and swaps it at `token_uri` for a token. A wrong OpenAI key
+answers 401, measured; the Google path has not been run against an allowed project.
+
+**The viewer's own theme draws a dialog's title and buttons white**, and a style may dress a
+dialog after it is shown, so `AiPatterns.explain` colors both from the message's own color,
+then again a frame later.
+
 ### The glass look: what drawing over Sync's own views taught
 
 `glassLookPatch` restyles Sync without replacing anything: a pre-draw listener on each screen
