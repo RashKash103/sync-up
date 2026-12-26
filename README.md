@@ -36,9 +36,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.21.0](https://github.com/RashKash103/sync-up/releases/tag/v1.21.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;111 patches total
+> **[v1.22.0-dev.1](https://github.com/RashKash103/sync-up/releases/tag/v1.22.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;112 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;110 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;111 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -100,6 +100,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Keep the links in the text of a post](#keep-the-links-in-the-text-of-a-post) | Keeps the formatting and links in the body shown under a post, which Sync otherwise discards. |  |
 | [Keep transparency in a picture](#keep-transparency-in-a-picture) | Draws the transparent parts of a picture opened in the viewer as the background behind it rather than as white. |  |
 | [Keep your place in a feed](#keep-your-place-in-a-feed) | Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading. |  |
+| [Label AI pictures](#label-ai-pictures) | Labels a picture in the viewer that carries the pattern Google's or OpenAI's image models leave, checked on the phone, and optionally asks OpenAI or Google on your own account. |  |
 | [Let Android say what was copied](#let-android-say-what-was-copied) | Drops Sync's own message after copying something on Android 13 and later, which show their own. |  |
 | [Lists of painted and tagged users](#lists-of-painted-and-tagged-users) | Adds pages to the Comments settings listing the users you have painted and tagged, where each can be searched for, changed, or removed. |  |
 | [Load full-size ImgBB pictures](#load-full-size-imgbb-pictures) | Opens pictures hosted on ImgBB at full size, where ImgBB served the app a small, blurry thumbnail. |  |

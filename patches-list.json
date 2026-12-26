@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.21.0",
+  "version": "1.22.0-dev.1",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -1522,6 +1522,33 @@
       "description": "Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading.",
       "default": true,
       "category": "4. Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Label AI pictures",
+      "description": "Labels a picture in the viewer that carries the pattern Google's or OpenAI's image models leave, checked on the phone, and optionally asks OpenAI or Google on your own account.",
+      "default": true,
+      "category": "2. Media",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",

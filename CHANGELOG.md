@@ -1,3 +1,9 @@
+## [1.22.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.21.0...v1.22.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* Label AI pictures in the viewer, checked on the phone, with a deeper look and optional OpenAI or Google checks ([07be447](https://github.com/RashKash103/sync-up/commit/07be44742b7e23fa5154d384edfc8022ecfd7cdf))
+
 ## [1.21.0](https://github.com/RashKash103/sync-up/compare/v1.20.0...v1.21.0) (2026-12-26)
 
 ### 🐛 Bug Fixes
