@@ -41,6 +41,13 @@ notes:
     can go to the bucket as well as, or instead of, the folder.
   sync_up_s3_restore: >-
     Merges the way Sync's own restore does and ends on Sync's *Settings restored*.
+capture:
+  s3-storage:
+    open: "sync-settings://17-sync_up_s3_help"
+    wait: 5
+screens:
+  sync_up_s3_help:
+    - {shot: s3-storage.webp, caption: "S3 storage, on Sync's Backup screen"}
 ---
 
 Sends your settings backup to a bucket in S3-compatible storage, such as Amazon S3, Cloudflare

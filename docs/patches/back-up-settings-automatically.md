@@ -13,6 +13,14 @@ notes:
     separately.
   sync_up_backup_keep: >-
     Only files named exactly as Sync names a backup are counted, and the oldest go first.
+capture:
+  backup-automatically:
+    open: "sync-settings://17-sync_up_backup_auto"
+    wait: 5
+    settings: {sync_up_backup_auto: true}
+screens:
+  sync_up_backup_auto:
+    - {shot: backup-automatically.webp, caption: "Back up automatically, on Sync's Backup screen"}
 ---
 
 Presses Sync's own *Backup now* for you on a schedule, writing the same file into the folder
