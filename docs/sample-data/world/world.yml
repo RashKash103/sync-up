@@ -34,6 +34,14 @@ subreddits:
     icon: {scene: circuit, seed: 1}
     banner: {scene: circuit, seed: 7}
 
+  SampleClips:
+    title: Short clips and photo sets
+    description: Videos and galleries, mostly of weather.
+    subscribers: 30112
+    color: "#7A4FA3"
+    icon: {scene: mountains, seed: 13}
+    banner: {scene: mountains, seed: 14}
+
 users:
   sample_hiker: {karma: 15230, age_days: 1840}
   sample_baker: {karma: 4410, age_days: 920}
@@ -174,3 +182,20 @@ posts:
       closes_in_hours: 50
     score: 95
     hours: 20
+  - id: smp015
+    subreddit: SampleClips
+    author: sample_hiker
+    title: Fog pouring over the pass at dawn
+    video: {scene: mountains, seed: 121, seconds: 75}
+    score: 1320
+    hours: 1
+  - id: smp016
+    subreddit: SampleClips
+    author: sample_gardener
+    title: The same window box, through the year
+    gallery:
+      - {scene: garden, seed: 131}
+      - {scene: garden, seed: 132}
+      - {scene: garden, seed: 133}
+    score: 870
+    hours: 2

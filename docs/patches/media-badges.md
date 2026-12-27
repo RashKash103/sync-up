@@ -5,6 +5,17 @@ settings:
     where: Settings > Media
   - key: sync_up_media_badge_details
     where: Settings > Media
+compare:
+  sync_up_media_badge:
+    # r/SampleClips: a video, which has no stream here and so never plays in the feed, then a
+    # gallery.
+    settings: {ui_mode_new: 4}
+    open: "https://www.reddit.com/r/SampleClips/"
+    crop: [0, 0.5, 1, 0.92]
+  sync_up_media_badge_details:
+    settings: {ui_mode_new: 4, sync_up_media_badge: words}
+    open: "https://www.reddit.com/r/SampleClips/"
+    crop: [0, 0.5, 1, 0.92]
 notes:
   sync_up_media_badge_details: >-
     A gallery's count is taken from the feed as it loads, and a video's length only where Reddit
