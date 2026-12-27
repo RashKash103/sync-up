@@ -214,6 +214,13 @@ def settle(most: float, least: float = 5) -> None:
     print(f"  never settled in {most:.0f}s: {changes[-6:]}")
 
 
+def failed_to_load() -> bool:
+    """Whether Sync is showing that a page failed to load."""
+    shell("rm -f /sdcard/ui.xml")
+    shell("uiautomator dump /sdcard/ui.xml")
+    return "Error loading page" in shell("cat /sdcard/ui.xml")
+
+
 def open_target(target: str) -> None:
     """Opens the shot's screen in a task of its own, cleared first: a force stop leaves the
     task behind, and opening into it brings back whatever the last shot left on top, such as
@@ -393,6 +400,11 @@ def main() -> int:
                     print(f"recorded {name} ({shot['page']})")
                     continue
                 picture = take(shot)
+                if failed_to_load():
+                    # Sync now and then fails its first page after a cold start with its caches
+                    # emptied; a second go loads it.
+                    print(f"  {name}: the page failed to load, taking it again")
+                    picture = take(shot)
                 picture.save(out / f"{name}.webp", "WEBP", quality=78, method=6)
                 print(f"took {name} ({shot['page']}) {picture.size[0]}x{picture.size[1]}")
             except Exception as error:
