@@ -244,6 +244,16 @@ posts:
     crosspost_of: smp009
     score: 120
     hours: 12
+  - id: smp022
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: "Daily puzzle: name the plant from one leaf"
+    text: |
+      Today's leaf is from something that grows on most balconies. Three guesses each!
+
+      This post contains content not supported on old Reddit. [Click here to view the full post](https://sh.reddit.com/r/PixelGardens/comments/smp022)
+    score: 61
+    hours: 6
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener

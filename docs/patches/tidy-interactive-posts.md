@@ -1,5 +1,11 @@
 ---
 patch: Tidy interactive posts
+capture:
+  interactive-post:
+    open: "https://www.reddit.com/r/PixelGardens/comments/smp022/"
+    crop: [0, 0.1, 1, 0.36]
+pictures:
+  - {shot: interactive-post.webp, caption: "An interactive post: the author's words, then one line with a way to open it"}
 ---
 
 Replaces the notice Reddit leaves on a game or another interactive post with one line saying

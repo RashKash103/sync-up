@@ -202,10 +202,10 @@ def settle(most: float, least: float = 5) -> None:
     while time.monotonic() - began < most:
         now = grab().convert("L").resize((156, 246)).crop((0, 8, 156, 246))
         if before is not None:
-            changed = sum(abs(a - b) for a, b in zip(now.getdata(), before.getdata())) / (
-                156 * 238)
-            changes.append(round(changed, 2))
-            still = still + 1 if changed < 0.4 else 0
+            # Pixels that changed at all, so a small loading spinner counts as movement.
+            changed = sum(1 for a, b in zip(now.getdata(), before.getdata()) if abs(a - b) > 8)
+            changes.append(changed)
+            still = still + 1 if changed < 12 else 0
             if still >= 2:
                 print(f"  settled in {time.monotonic() - began:.1f}s")
                 return
