@@ -77,6 +77,12 @@ posts:
     hours: 5
     flair: Bread
     comments:
+      - id: c007
+        author: sample_reader
+        score: 77
+        hours: 3
+        body: "Mine came out like this the first time:"
+        picture: {scene: bread, seed: 55}
       - {id: c004, author: sample_gardener, body: "What hydration did you go with?", score: 64, hours: 4, replies: [
           {id: c005, author: sample_baker, body: "75%, with a long cold proof overnight.", score: 51, hours: 4},
         ]}

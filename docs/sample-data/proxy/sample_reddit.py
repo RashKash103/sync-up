@@ -124,6 +124,9 @@ def draw_gif(scene: str, seed: int, w: int, h: int) -> bytes:
 
 
 _drawn: dict[str, bytes] = {}
+#: Pictures already drawn, kept between runs: drawing a large one takes long enough that an app
+#: measuring it with a short timeout gives up before the first answer arrives.
+DRAWN = Path(__file__).resolve().parents[1] / "build" / "pictures"
 
 
 def serve_picture(flow: http.HTTPFlow) -> bool:
@@ -132,11 +135,16 @@ def serve_picture(flow: http.HTTPFlow) -> bool:
         return False
     key = match.group(0)
     kind = match.group(5)
+    kept = DRAWN / key.lstrip("/")
+    if key not in _drawn and kept.is_file():
+        _drawn[key] = kept.read_bytes()
     if key not in _drawn:
         scene, seed, w, h = match.group(1), int(match.group(2)), int(match.group(3)), int(
             match.group(4))
         draw = draw_gif if kind == "gif" else draw_scene
         _drawn[key] = draw(scene, seed, min(w, 2400), min(h, 2400))
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(_drawn[key])
     flow.response = http.Response.make(200, _drawn[key], {"Content-Type": f"image/{kind}",
                                                           "Cache-Control": "max-age=86400"})
     return True
@@ -300,9 +308,22 @@ def count_comments(comments: list) -> int:
 def comment_data(comment: dict, post: dict, parent: str, depth: int) -> dict:
     replies = [comment_data(r, post, f"t1_{comment['id']}", depth + 1)
                for r in comment.get("replies", [])]
+    body = comment["body"]
+    extra = {}
+    if "picture" in comment:
+        # As Reddit writes a picture put in a comment: its preview address in the words, and
+        # its size beside the comment, keyed by the id in that address.
+        spec = comment["picture"]
+        media = f"sample-{spec['scene']}-{spec['seed']}-1600x1200"
+        address = f"https://preview.redd.it/{media}.png?width=1600&format=png&auto=webp&s=sample"
+        body = f"{body}\n\n{address}"
+        extra["media_metadata"] = {media: {
+            "status": "valid", "e": "Image", "m": "image/png", "id": media,
+            "s": {"x": 1600, "y": 1200, "u": address},
+            "p": [{"x": w, "y": w * 3 // 4, "u": address} for w in (108, 216, 320, 640, 960)]}}
     return {"kind": "t1", "data": {
         "id": comment["id"], "name": f"t1_{comment['id']}", "author": comment["author"],
-        "author_fullname": f"t2_{comment['author']}", "body": comment["body"],
+        "author_fullname": f"t2_{comment['author']}", "body": body,
         "body_html": None, "score": comment["score"], "ups": comment["score"], "downs": 0,
         "created_utc": created(comment["hours"]), "created": created(comment["hours"]),
         "parent_id": parent, "link_id": f"t3_{post['id']}", "subreddit": post["subreddit"],
@@ -313,7 +334,7 @@ def comment_data(comment: dict, post: dict, parent: str, depth: int) -> dict:
         "distinguished": None, "gilded": 0, "all_awardings": [], "total_awards_received": 0,
         "author_flair_text": None, "author_flair_richtext": [], "author_flair_type": "text",
         "send_replies": True, "controversiality": 0,
-        "replies": listing(replies) if replies else "",
+        "replies": listing(replies) if replies else "", **extra,
     }}
 
 

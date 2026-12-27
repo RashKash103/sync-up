@@ -3,6 +3,10 @@ patch: Show a subreddit's banner on its feed
 settings:
   - key: sync_up_subreddit_banner
     where: Settings > Post options
+compare:
+  sync_up_subreddit_banner:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.03, 1, 0.45]
 ---
 Draws a subreddit's banner in a strip above its posts. Sync showed it only on the subreddit's
 *About* page.
