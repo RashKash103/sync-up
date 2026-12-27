@@ -11,6 +11,14 @@ notes:
   sync_up_report_in_menus: >-
     Offers *Report a Sync problem* in a post's, a comment's, and a subreddit's menus. Turned off,
     the row in *Settings* stays, so there is always a way back.
+capture:
+  report-problem-sheet:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input swipe 624 820 624 820 800", "tap: Report a Sync problem"]
+    crop: [0, 0.4, 1, 0.985]
+pictures:
+  - {shot: post-menu.webp, caption: "The row at the foot of a post's menu"}
+  - {shot: report-problem-sheet.webp, caption: "What it offers, opened from a picture post"}
 ---
 Report something wrong with Sync, or with the patches, from the place it went wrong, as a GitHub
 issue with the details already filled in. A recording of what the app was doing can go with it.

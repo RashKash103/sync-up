@@ -1,5 +1,11 @@
 ---
 patch: Make an address in a post tappable
+capture:
+  address-in-a-post:
+    open: "https://www.reddit.com/r/TinkerBench/comments/smp007/"
+    crop: [0, 0.09, 1, 0.37]
+pictures:
+  - {shot: address-in-a-post.webp, caption: "An address to a site Sync does not know, drawn as a link"}
 ---
 
 Draws a bare address in a post's body as a link, whatever site it points at.

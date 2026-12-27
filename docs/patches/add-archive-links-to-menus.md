@@ -1,5 +1,7 @@
 ---
 patch: Add archive links to menus
+pictures:
+  - {shot: post-menu.webp, caption: "Open in Wayback Machine and Open in archive.today, in a post's menu"}
 ---
 Adds Wayback Machine and archive.today to a post's menu and a link's menu, for reading a page
 that has since been taken down or put behind a paywall.

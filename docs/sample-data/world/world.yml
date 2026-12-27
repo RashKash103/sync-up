@@ -106,8 +106,8 @@ posts:
     author: sample_baker
     title: Why does my sourdough spread instead of rising?
     text: |
-      I've been feeding my starter twice a day for two weeks and it doubles reliably, but every
-      loaf comes out flat. I shape it the night before and bake straight from the fridge.
+      Following [this method](https://example.org/sourdough) to the letter, and every loaf
+      comes out *flat*. My starter doubles reliably and I bake straight from the fridge.
 
       Any ideas what to change first?
     score: 188
@@ -125,6 +125,9 @@ posts:
     author: sample_tinkerer
     title: "Guide: soldering surface-mount parts with a hot plate"
     link: https://example.com/hot-plate-guide
+    text: |
+      Wrote this up after a few people asked. The hot plate I used is the one from
+      https://example.org/parts, and the full write-up is at the link above.
     score: 1554
     hours: 26
     flair: Guide

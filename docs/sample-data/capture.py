@@ -31,6 +31,8 @@ from __future__ import annotations
 import argparse
 import io
 import os
+import re
+import socket
 import subprocess
 import sys
 import time
@@ -142,24 +144,54 @@ def screen(dark: bool, tablet: bool) -> None:
         shell("wm density reset")
 
 
-def take(shot: dict) -> Image.Image:
-    settings = dict(shot.get("settings") or {})
-    settings.setdefault("tablet_mode", bool(shot.get("tablet")))
-    write_settings(settings)
-    screen(bool(shot.get("dark")), bool(shot.get("tablet")))
-    target = shot.get("open", "feed")
+def open_target(target: str) -> None:
     if target == "feed":
         # Sync's own front page, opened as its icon opens it. A bare reddit.com address is not
         # one Sync claims, so Android hands it to the browser.
         shell(f"monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1")
     elif target.startswith("sync-settings://"):
-        shell(f"am start -a android.intent.action.VIEW -d '{target}' {PACKAGE}")
+        shell(f"am start -a android.intent.action.VIEW -d '{target}' -p {PACKAGE}")
     else:
         shell(f"am start -a android.intent.action.VIEW -d '{target}' -n {INTENT}")
+
+
+def step(command: str) -> None:
+    """One of a shot's `then:` steps: a shell command, or `tap: <words>`, which taps the middle
+    of whatever on the screen says exactly those words (or, failing that, starts with them),
+    scrolling down to find it."""
+    if not command.startswith("tap: "):
+        shell(command)
+        return
+    words = command[5:]
+    for attempt in range(8):
+        if attempt:
+            shell("input swipe 624 1400 624 800 400")
+            time.sleep(1)
+        shell("rm -f /sdcard/ui.xml")
+        shell("uiautomator dump /sdcard/ui.xml")
+        dump = shell("cat /sdcard/ui.xml")
+        if "<hierarchy" in dump:
+            nodes = list(ET.fromstring(dump[dump.index("<?xml") if "<?xml" in dump else 0:]
+                         .encode()).iter("node"))
+            for match in (lambda t: t == words, lambda t: t.startswith(words)):
+                for node in nodes:
+                    if match(node.get("text") or node.get("content-desc") or ""):
+                        a, b, c, d = map(int, re.findall(r"\d+", node.get("bounds")))
+                        shell(f"input tap {(a + c) // 2} {(b + d) // 2}")
+                        return
+    raise RuntimeError(f"nothing on the screen says {words!r}")
+
+
+def take(shot: dict) -> Image.Image:
+    settings = dict(shot.get("settings") or {})
+    settings.setdefault("tablet_mode", bool(shot.get("tablet")))
+    write_settings(settings)
+    screen(bool(shot.get("dark")), bool(shot.get("tablet")))
+    open_target(shot.get("open", "feed"))
     time.sleep(float(shot.get("wait", 8)))
-    for step in shot.get("then") or []:
-        shell(step)
-        time.sleep(1.5)
+    for command in shot.get("then") or []:
+        step(command)
+        time.sleep(float(shot.get("between", 1.5)))
     front = adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity")
     if PACKAGE + "/" not in front:
         raise RuntimeError(f"something else is in front of Sync Docs: {front.strip()}")
@@ -186,11 +218,7 @@ def record(shot: dict, out: Path) -> None:
     settings.setdefault("tablet_mode", bool(shot.get("tablet")))
     write_settings(settings)
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
-    target = shot.get("open", "feed")
-    if target == "feed":
-        shell(f"monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1")
-    else:
-        shell(f"am start -a android.intent.action.VIEW -d '{target}' -n {INTENT}")
+    open_target(shot.get("open", "feed"))
     time.sleep(float(shot.get("wait", 8)))
     spec = shot["record"]
     slowdown = int(spec.get("slowdown", 5))
@@ -203,8 +231,8 @@ def record(shot: dict, out: Path) -> None:
         adb("emu", "screenrecord", "start", "--fps", "60", "--size", "720x1138",
             "--bit-rate", "16M", str(raw))
         time.sleep(1)
-        for step in spec.get("steps") or []:
-            shell(step)
+        for command in spec.get("steps") or []:
+            step(command)
             time.sleep(float(spec.get("between", 1)) * slowdown)
         time.sleep(float(spec.get("seconds", 2)) * slowdown)
         adb("emu", "screenrecord", "stop")
@@ -247,7 +275,10 @@ def main() -> int:
         print(f"{PACKAGE} is not installed: see docs/sample-data/README.md")
         return 1
 
-    proxy = subprocess.Popen(
+    # A proxy already answering is reused and left running, which is how a shot is worked out
+    # by hand: start the proxy once, then try the shot as often as it takes.
+    running = socket.socket().connect_ex(("127.0.0.1", PROXY_PORT)) == 0
+    proxy = None if running else subprocess.Popen(
         ["uv", "run", "--with", "mitmproxy", "--with", "pillow", "--with", "pyyaml", "mitmdump",
          "-p", str(PROXY_PORT), "-s", str(ROOT / "docs/sample-data/proxy/sample_reddit.py"),
          "--set", "connection_strategy=lazy", "--set", "upstream_cert=false", "-q"],
@@ -273,11 +304,12 @@ def main() -> int:
             picture.save(out / f"{name}.webp", "WEBP", quality=88, method=6)
             print(f"took {name} ({shot['page']}) {picture.size[0]}x{picture.size[1]}")
     finally:
-        # Every other app on the emulator goes back to the internet as it was.
-        shell("settings put global http_proxy :0")
         screen(False, False)
         shell(f"am force-stop {PACKAGE}")
-        proxy.terminate()
+        if proxy:
+            # Every other app on the emulator goes back to the internet as it was.
+            shell("settings put global http_proxy :0")
+            proxy.terminate()
     return 0
 
 

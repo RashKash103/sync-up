@@ -3,6 +3,20 @@ patch: Choose the post menu's rows
 settings:
   - key: sync_up_post_menu_rows
     where: Settings > Post options
+capture:
+  post-menu:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input swipe 624 820 624 820 800"]
+    crop: [0, 0.11, 1, 0.985]
+  post-menu-editor:
+    open: "sync-settings://8-sync_up_post_menu_rows"
+    wait: 5
+    then: ["tap: Choose what the post menu shows"]
+    crop: [0, 0.17, 1, 0.985]
+screens:
+  sync_up_post_menu_rows:
+    - {shot: post-menu-editor.webp, caption: Choosing the rows}
+    - {shot: post-menu.webp, caption: The menu they make}
 ---
 
 Lets the rows of a post's `⋮` menu be put in any order and left out.

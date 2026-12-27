@@ -12,6 +12,15 @@ notes:
     Replaces Sync's *Show FAB* and *Main action*. The first action on the list is what the button
     does when tapped; the rest stand beside it, nearest first. Turn everything off and there is
     no floating button.
+capture:
+  fab-editor:
+    open: "sync-settings://5-sync_up_fab_buttons"
+    wait: 5
+    then: ["tap: Floating button actions"]
+    crop: [0, 0.17, 1, 0.985]
+screens:
+  sync_up_fab_buttons:
+    - {shot: fab-editor.webp, caption: Choosing the actions}
 ---
 Puts up to five more of Sync's own actions beside the feed's floating button, so the things you
 use most are one tap away rather than behind the *More actions* sheet.

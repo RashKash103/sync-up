@@ -54,6 +54,16 @@ shots:
   sync_up_look_feed: {On: glass-feed-on.webp, Off: glass-feed-off.webp}
 ```
 
+A step is a shell command run on the emulator, or `tap: <words>`, which taps whatever on the
+screen says those words, scrolling down until it finds them. That is how a settings row is
+opened: `open: sync-settings://8-sync_up_post_menu_rows`, then `tap: Choose what the post menu
+shows`. A long press on a post (`input swipe 624 820 624 820 800`) opens its menu.
+
+To work a shot out by hand, start the proxy yourself (the `mitmdump` line in `capture.py`) and
+point the emulator at it with `settings put global http_proxy 10.0.2.2:8080`. `capture.py`
+then uses that proxy and leaves it running, so `--spec try.yml --out <scratch folder>` can be
+run as often as it takes. Set `http_proxy :0` again when done.
+
 ## Growing the world
 
 Add subreddits, users, posts, and comments to `world/world.yml`. Every name must be invented.

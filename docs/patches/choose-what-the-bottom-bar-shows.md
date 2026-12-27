@@ -11,6 +11,15 @@ notes:
   sync_up_nav_rail: >-
     The side bar holds seven. It starts as the bottom bar's buttons with Settings after them, as
     Sync draws it.
+capture:
+  nav-editor:
+    open: "sync-settings://5-sync_up_nav_buttons"
+    wait: 5
+    then: ["tap: Bottom bar buttons"]
+    crop: [0, 0.17, 1, 0.985]
+screens:
+  sync_up_nav_buttons:
+    - {shot: nav-editor.webp, caption: "Choosing the bar's buttons"}
 ---
 
 Lets the bottom bar, and the side bar in tablet mode, show any of Sync's own tabs and actions, in

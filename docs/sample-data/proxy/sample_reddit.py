@@ -282,6 +282,9 @@ def post_data(post: dict, worlds: dict) -> dict:
         data.update({"url": f"https://www.reddit.com{permalink}", "domain": f"self.{sub}",
                      "is_self": True, "selftext": post.get("text", ""), "thumbnail": "self",
                      "post_hint": "self"})
+    # A post of any kind can carry words of its own, as a link post with a note under it does.
+    if post.get("text") and not data.get("selftext"):
+        data["selftext"] = post["text"]
     # Reddit sends the words "nsfw" and "spoiler" where the thumbnail would be, and Sync then
     # draws nothing at all; the sample world keeps the picture, so that what a patch does to
     # it can be shown.
