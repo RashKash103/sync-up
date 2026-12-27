@@ -1,5 +1,18 @@
 ---
 patch: Label AI pictures
+capture:
+  ai-label:
+    # A drawn picture of the sample world's own: the stand-in for OpenAI's check answers that
+    # every picture carries its watermark, and a real photographer's photo must never be shown
+    # labeled as AI.
+    settings: {sync_up_ai_check: never, sync_up_ai_online: openai, sync_up_ai_online_when: every}
+    files: {sync_up_ai_keys: {sync_up_ai_openai_key: sample-key}}
+    open: https://www.reddit.com/r/TinkerBench/comments/smp019/_/
+    then: ["sleep 2", "input tap 624 600", "sleep 6"]
+    crop: [0, 0, 1, 0.75]
+    wait: 6
+pictures:
+  - {shot: ai-label.webp, caption: "The label over a picture in the viewer, here from OpenAI's online check"}
 settings:
   - key: sync_up_ai_check
     where: Settings > Media > AI pictures

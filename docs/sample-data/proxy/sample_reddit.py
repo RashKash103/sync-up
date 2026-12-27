@@ -970,6 +970,12 @@ def answer_any(flow: http.HTTPFlow) -> None:
         handled = answer_instagram(flow)
     elif host == X_HOST:
         handled = answer_x(flow)
+    elif host == "api.openai.com" and flow.request.path.startswith("/v1/content_provenance_checks"):
+        # OpenAI's provenance check, with whatever key the shot set: every picture asked about
+        # carries OpenAI's watermark, since a shot only ever asks about the one it shows.
+        answer(flow, {"results": [{"type": "synthid", "outcome": "detected"},
+                                  {"type": "c2pa", "outcome": "not_detected"}]})
+        handled = True
     elif host == "translation.googleapis.com" and flow.request.method == "POST":
         # Google Cloud Translation, with whatever key the shot set: each line from the world's
         # list of translations, and the language it was in told from its letters.
