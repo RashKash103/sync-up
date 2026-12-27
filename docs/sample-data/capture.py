@@ -110,10 +110,38 @@ TOUCHED: set[str] = set()
 RESTING: dict = {"show___onboarding": False}
 
 
-def write_settings(values: dict) -> None:
+#: Settings files of ours any shot fills, by name. Each shot starts with every one of them
+#: gone, and only the ones it names written afresh.
+FILES: set[str] = set()
+
+
+def element_for(root: ET.Element, key: str, value) -> None:
+    if isinstance(value, list):
+        kept = ET.SubElement(root, "set", name=key)
+        for item in value:
+            ET.SubElement(kept, "string").text = str(item)
+    elif isinstance(value, bool):
+        ET.SubElement(root, "boolean", name=key, value=str(value).lower())
+    elif isinstance(value, int):
+        ET.SubElement(root, "int", name=key, value=str(value))
+    else:
+        ET.SubElement(root, "string", name=key).text = str(value)
+
+
+def put_file(path: str, root: ET.Element) -> None:
+    data = b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n" + ET.tostring(root)
+    staged = "/data/local/tmp/sync-docs-prefs.xml"
+    subprocess.run(["adb", "shell", f"cat > {staged} && chmod 644 {staged}"], input=data,
+                   check=True)
+    shell(f"run-as {PACKAGE} cp {staged} {path}")
+    shell(f"rm {staged}")
+
+
+def write_settings(values: dict, files: dict | None = None) -> None:
     """Writes each value into the copy's own settings file, over a slate with every key any
     shot sets taken out. A boolean is written as one, a whole number as an int, a list as a
-    set of strings, and anything else as text, as Sync stores each kind."""
+    set of strings, and anything else as text, as Sync stores each kind. `files` names other
+    settings files to write whole, such as `sync_up_locks` for a PIN."""
     shell(f"am force-stop {PACKAGE}")
     current = adb("exec-out", "run-as", PACKAGE, "cat", PREFS)
     root = ET.fromstring(current) if current.strip() else ET.Element("map")
@@ -123,22 +151,15 @@ def write_settings(values: dict) -> None:
     for key, value in {**{k: v for k, v in RESTING.items() if k in TOUCHED}, **values}.items():
         for element in root.findall(f"*[@name='{key}']"):
             root.remove(element)
-        if isinstance(value, list):
-            kept = ET.SubElement(root, "set", name=key)
-            for item in value:
-                ET.SubElement(kept, "string").text = str(item)
-        elif isinstance(value, bool):
-            ET.SubElement(root, "boolean", name=key, value=str(value).lower())
-        elif isinstance(value, int):
-            ET.SubElement(root, "int", name=key, value=str(value))
-        else:
-            ET.SubElement(root, "string", name=key).text = str(value)
-    data = b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n" + ET.tostring(root)
-    staged = "/data/local/tmp/sync-docs-prefs.xml"
-    subprocess.run(["adb", "shell", f"cat > {staged} && chmod 644 {staged}"], input=data,
-                   check=True)
-    shell(f"run-as {PACKAGE} cp {staged} {PREFS}")
-    shell(f"rm {staged}")
+        element_for(root, key, value)
+    put_file(PREFS, root)
+    for name in FILES:
+        shell(f"run-as {PACKAGE} rm -f shared_prefs/{name}.xml")
+    for name, held in (files or {}).items():
+        root = ET.Element("map")
+        for key, value in held.items():
+            element_for(root, key, value)
+        put_file(f"shared_prefs/{name}.xml", root)
 
 
 # The device ----------------------------------------------------------------------------------
@@ -201,7 +222,7 @@ def step(command: str) -> None:
 def take(shot: dict) -> Image.Image:
     settings = dict(shot.get("settings") or {})
     settings.setdefault("tablet_mode", bool(shot.get("tablet")))
-    write_settings(settings)
+    write_settings(settings, shot.get("files"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
     time.sleep(float(shot.get("wait", 8)))
@@ -237,7 +258,7 @@ def record(shot: dict, out: Path) -> None:
     """
     settings = dict(shot.get("settings") or {})
     settings.setdefault("tablet_mode", bool(shot.get("tablet")))
-    write_settings(settings)
+    write_settings(settings, shot.get("files"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
     time.sleep(float(shot.get("wait", 8)))
@@ -286,6 +307,7 @@ def main() -> int:
     every = wanted(None)
     TOUCHED.update(key for shot in every.values() for key in (shot.get("settings") or {}))
     TOUCHED.add("tablet_mode")
+    FILES.update(name for shot in every.values() for name in (shot.get("files") or {}))
     shots = wanted(args.page)
     if args.spec:
         shots = {name: {**shot, "page": Path(args.spec).stem} for name, shot in
