@@ -20,6 +20,16 @@ notes:
     them together at the end of the body, each numbered to match the superscript beside its link.
 defaults:
   ultra_website_previews: "Off"
+compare:
+  ultra_website_previews:
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/_/c006/"
+    crop: [0, 0.04, 1, 0.56]
+    wait: 12
+  sync_up_website_preview_size:
+    settings: {ultra_website_previews: true}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/_/c006/"
+    crop: [0, 0.04, 1, 0.56]
+    wait: 12
 ---
 
 Turns on the parts of Sync's subscription that need nothing but your phone, and takes away the
