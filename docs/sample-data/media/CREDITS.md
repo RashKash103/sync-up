@@ -1,7 +1,7 @@
 # Sample media
 
 Real photos and video for the sample world, every one in the public domain or under CC0, so they can be
-used for anything without credit. They were found through Openverse and come from Wikimedia
+used for anything without credit, and one generated picture, listed at the end. They were found through Openverse and come from Wikimedia
 Commons, scaled to 1024 pixels on the longer side. The proxy picks one by a picture's `scene`,
 and its `seed` chooses which.
 
@@ -43,3 +43,12 @@ and its `seed` chooses which.
 
 Each clip is scaled to 540 pixels high with its sound taken out. A video post names its clip
 (`clip: hood`), and the clip's own frame is its picture (`scene: hood`).
+
+## Generated
+
+Not a photo: a picture made with an image generator, for the AI label to be shown over, since
+the label must never be shown over somebody's real photo.
+
+| File | Title | By | License | Source |
+| --- | --- | --- | --- | --- |
+| generated/0.jpg | A cabin by a mountain lake at dusk | Made with an image generator | Given for use here | The project's maintainer |

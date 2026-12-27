@@ -78,7 +78,9 @@ manifest and an HLS playlist, with byte ranges. A picture is `{scene: mountains,
 scenes are `mountains`, `bread`, `garden`, and `circuit`, each a folder of real photos in
 `media/`, and the seed picks one. Every photo is public domain or CC0, from Wikimedia Commons,
 and `media/CREDITS.md` names each one's source. A new photo goes in with its row there, scaled
-to 1024 pixels; a scene with no folder is drawn by the proxy instead. Wikimedia refuses an
+to 1024 pixels; a scene with no folder is drawn by the proxy instead. `generated` holds a picture made
+with an image generator, for the AI label to be shown over: the label must never be shown over
+somebody's real photo. Wikimedia refuses an
 automated download that does not name a contact in its User-Agent.
 
 The proxy writes every request it could not answer to `build/unanswered.log`. A screen that

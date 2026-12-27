@@ -301,6 +301,13 @@ posts:
         score: 17
         hours: 37
         body: "Adding this route to the list for next summer."
+  - id: smp024
+    subreddit: SampleClips
+    author: sample_tinkerer
+    title: Asked an image generator for a cabin by the lake at dusk
+    picture: {scene: generated, seed: 0}
+    score: 96
+    hours: 46
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener
