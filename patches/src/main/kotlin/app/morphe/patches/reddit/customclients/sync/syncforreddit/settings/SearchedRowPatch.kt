@@ -60,6 +60,21 @@ internal val searchedRowPatch = bytecodePatch(
                 throw PatchException("The settings screen does more after scrolling to its row")
             }
 
+            // **Sync skips the scroll where its own count found nothing**, which is any row more
+            // than one category deep: its count never looks further. The count goes nowhere now,
+            // so the test on it is taken out and the row is found however deep it is.
+            val skipped = (2 until at).filter { index ->
+                instructions[index].opcode == Opcode.IF_LTZ &&
+                    instructions[index - 2].getReference<MethodReference>()?.let { ref ->
+                        ref.definingClass == definingClass && ref.parameterTypes.isEmpty() &&
+                            ref.returnType == "I"
+                    } == true
+            }
+            if (skipped.size != 1) {
+                throw PatchException("Found ${skipped.size} tests of Sync's count, not one")
+            }
+            replaceInstruction(skipped.single(), "nop")
+
             val call = instructions[at] as FiveRegisterInstruction
             val list = call.registerC
             val position = call.registerD
