@@ -733,6 +733,30 @@ def load(loader) -> None:
     threading.Thread(target=make_every_video, daemon=True).start()
 
 
+def language_of(text: str) -> str:
+    """The language a sample line is in, as near as its letters say; English otherwise."""
+    if re.search(r"[¿¡ñ]", text):
+        return "es"
+    if re.search(r"[äöüß]", text, re.I):
+        return "de"
+    return "en"
+
+
+def answer_translation(flow: http.HTTPFlow) -> bool:
+    try:
+        asked = json.loads(flow.request.get_text() or "{}")
+    except ValueError:
+        return False
+    lines = asked.get("q") or []
+    if isinstance(lines, str):
+        lines = [lines]
+    known = world().get("translations") or {}
+    answer(flow, {"data": {"translations": [
+        {"translatedText": known.get(line, line), "detectedSourceLanguage": language_of(line)}
+        for line in lines]}})
+    return True
+
+
 def request(flow: http.HTTPFlow) -> None:
     host = flow.request.pretty_host
     handled = False
@@ -791,6 +815,10 @@ def request(flow: http.HTTPFlow) -> None:
                       "refreshToken": "sample", "authToken": {"token": "sample",
                                                               "expiresIn": "604800s"}})
         handled = True
+    elif host == "translation.googleapis.com" and flow.request.method == "POST":
+        # Google Cloud Translation, with whatever key the shot set: each line from the world's
+        # list of translations, and the language it was in told from its letters.
+        handled = answer_translation(flow)
     elif host == "reddit.statuspage.io":
         answer(flow, {"incidents": []})
         handled = True

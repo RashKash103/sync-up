@@ -49,6 +49,8 @@ users:
   sample_gardener: {karma: 860, age_days: 310}
   sample_tinkerer: {karma: 30544, age_days: 2650}
   sample_reader: {karma: 120, age_days: 45}
+  sample_wanderer: {karma: 2075, age_days: 760}
+  sample_viajera: {karma: 930, age_days: 410}
 
 posts:
   - id: smp001
@@ -255,6 +257,30 @@ posts:
       This post contains content not supported on old Reddit. [Click here to view the full post](https://sh.reddit.com/r/PixelGardens/comments/smp022)
     score: 61
     hours: 6
+  - id: smp023
+    subreddit: SampleTrails
+    author: sample_wanderer
+    title: Hut to hut in four days, with the weather on our side
+    picture: {scene: mountains, seed: 23}
+    score: 312
+    hours: 40
+    comments:
+      - id: c020
+        author: sample_wanderer
+        score: 58
+        hours: 39
+        body: "Die zweite Hütte war die schönste. Wir haben dort einen Tag länger geblieben, nur wegen der Aussicht."
+        replies:
+          - id: c021
+            author: sample_viajera
+            score: 21
+            hours: 38
+            body: "¡Qué envidia! ¿Hace falta reservar las cabañas con mucha antelación?"
+      - id: c022
+        author: sample_reader
+        score: 17
+        hours: 37
+        body: "Adding this route to the list for next summer."
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener
@@ -278,3 +304,9 @@ posts:
         hours: 1
         body: "Filmed the view from the pass on the way down:"
         video: hood
+
+# What the stand-in for a translation service answers for each line it is asked about. A line not
+# here comes back as it went.
+translations:
+  "Die zweite Hütte war die schönste. Wir haben dort einen Tag länger geblieben, nur wegen der Aussicht.": "The second hut was the most beautiful. We stayed there a day longer, just for the view."
+  "¡Qué envidia! ¿Hace falta reservar las cabañas con mucha antelación?": "So jealous! Do you need to book the huts far in advance?"

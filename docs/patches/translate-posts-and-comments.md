@@ -1,5 +1,17 @@
 ---
 patch: Translate posts and comments
+capture:
+  translate-comments:
+    settings: {sync_up_translate_service: google, sync_up_translate_language: en}
+    files: {sync_up_translate_keys: {sync_up_translate_google_key: sample-key}}
+    open: https://www.reddit.com/r/SampleTrails/comments/smp023/_/
+    then: ["input swipe 624 1500 624 700 400", "tap: Die zweite", "tap: Translate this comment",
+           "sleep 3", "tap: ¡Qué", "tap: Translate this comment", "sleep 3",
+           "tap: Adding this route", "sleep 1", "tap: Adding this route"]
+    crop: [0, 0.41, 1, 0.65]
+    wait: 4
+pictures:
+  - {shot: translate-comments.webp, caption: "Two comments translated through Google Cloud, each saying the language it was in"}
 settings:
   - screen: Translation
     where: Settings > Translation
@@ -40,7 +52,9 @@ the phone, through DeepL, or through Google Cloud. Nothing is translated until y
   addresses, subreddit and user names, code, emotes, spoilers, and bold or italic marks held out
   and put back after.
 - **Each comment's language is judged on its own.** One whose language cannot be told is left
-  alone, and asking about it on its own offers to choose a language.
+  alone, and asking about it on its own offers to choose a language. Through DeepL or Google
+  Cloud, the service works the language out where the phone cannot, which is every comment on a
+  phone without Google Play services.
 
 ### What you see
 

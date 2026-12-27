@@ -170,9 +170,11 @@ def write_settings(values: dict, files: dict | None = None, signed_in: bool = Tr
     put_file(PREFS, root)
     # Sync's caches, so nothing one shot fetched or drew is read back by the next: a comment
     # cached as filtered stays filtered, and the video player plays what it kept rather than
-    # asking again. The account is in the settings, not here, so nothing of it is lost.
+    # asking again. The account is in the settings, not here, so nothing of it is lost. A
+    # translation is kept by us beside them and put back over the comment it was made from.
     shell(f"run-as {PACKAGE} sh -c 'rm -rf databases/db_reddit_sync databases/db_reddit_sync-* "
-          f"databases/exoplayer_internal.db* cache/*'")
+          f"databases/exoplayer_internal.db* cache/* files/sync-up-translated "
+          f"shared_prefs/sync-up-translated.xml'")
     for name in FILES:
         shell(f"run-as {PACKAGE} rm -f shared_prefs/{name}.xml")
     for name, held in (files or {}).items():
