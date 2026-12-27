@@ -9,7 +9,7 @@ Three pieces make that work:
 | Piece | What it does |
 | --- | --- |
 | `patches/` | A tiny patch bundle of its own, never released, with one patch: **Trust the sample data proxy**. It puts the proxy's certificate inside Sync, since Android ignores a certificate a user installs for an app like Sync. |
-| `proxy/sample_reddit.py` | A [mitmproxy](https://mitmproxy.org/) script that answers every request Sync makes as Reddit would, from `world/world.yml`, and refuses the rest. It never opens a connection to a real server. |
+| `proxy/sample_reddit.py` | A [mitmproxy](https://mitmproxy.org/) script that answers every request Sync makes as Reddit would, from `world/world.yml`, and refuses the rest. It never opens a connection to a real server: mitmproxy sends on a request whose script raised an error, so any error is answered with a 500 instead. It also stands in for the outside services a few patches use: Google Cloud Translation, a Shitter instance at `mirror.example`, and a Kittygram instance at `kitty.example`. |
 | `capture.py` | Writes each shot's settings into the copy, opens the screen, and keeps the crop in `docs/site/shots/`. |
 
 ## Setting it up once

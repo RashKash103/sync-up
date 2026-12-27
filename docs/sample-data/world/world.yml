@@ -9,6 +9,23 @@ subreddits:
     title: Trails and the views from them
     description: Photos from walks, hikes, and climbs.
     rules: ["Photos must be your own", "Name the trail or the area", "No drone shots of wildlife"]
+    wiki:
+      index: |
+        # Welcome to SampleTrails
+
+        A place for photos from walks, hikes, and climbs, and for the stories behind them.
+
+        ## Before you post
+
+        * Say where the photo was taken, as near as you are happy to.
+        * Tell us how long the walk was and how hard it felt.
+        * Leave the drone at home near nesting birds.
+
+        ## Popular routes
+
+        * The north ridge loop, about four hours
+        * Hut to hut in four days
+        * The tarn and back, an easy afternoon
     subscribers: 184211
     color: "#3D7A5C"
     icon: {scene: mountains, seed: 4}

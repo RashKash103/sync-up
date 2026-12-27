@@ -1,5 +1,13 @@
 ---
 patch: Open new wiki pages in the browser
+capture:
+  wiki-chip:
+    open: https://www.reddit.com/r/SampleTrails/
+    then: ["sleep 2", "tap: Wiki"]
+    crop: [0, 0.56, 1, 0.97]
+    wait: 5
+pictures:
+  - {shot: wiki-chip.webp, caption: "A subreddit's wiki, with the same page on the new wiki a tap away"}
 ---
 
 Opens a subreddit's wiki page in the browser when Sync cannot load it, instead of saying

@@ -547,6 +547,18 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
     if match and match.group(1).lower() in by_lower:
         answer(flow, posts_listing(worlds, by_lower[match.group(1).lower()]))
         return True
+    match = re.fullmatch(r"/r/([^/]+)/wiki/([^/]+)", path, re.I)
+    if match:
+        sub = subs.get(by_lower.get(match.group(1).lower(), ""), {})
+        page = (sub.get("wiki") or {}).get(match.group(2).lower())
+        if page is None:
+            answer(flow, {"reason": "PAGE_NOT_FOUND", "message": "Not Found", "error": 404}, 404)
+            return True
+        answer(flow, {"kind": "wikipage", "data": {
+            "content_md": page, "may_revise": False, "revision_date": int(created(24)),
+            "revision_by": {"kind": "t2", "data": user_data(
+                "sample_hiker", worlds["users"]["sample_hiker"])}}})
+        return True
     match = re.fullmatch(r"/r/([^/]+)/about/rules", path, re.I)
     if match:
         sub = subs.get(by_lower.get(match.group(1).lower(), ""), {})
@@ -886,6 +898,17 @@ def answer_translation(flow: http.HTTPFlow) -> bool:
 
 
 def request(flow: http.HTTPFlow) -> None:
+    """Answers every request, and never lets one through: where answering it goes wrong, the
+    request is refused here, since mitmproxy otherwise sends a request the script failed on to
+    the real server."""
+    try:
+        answer_any(flow)
+    except Exception:
+        logging.exception("could not answer %s", flow.request.pretty_url)
+        answer(flow, {"message": "The sample proxy failed", "error": 500}, status=500)
+
+
+def answer_any(flow: http.HTTPFlow) -> None:
     host = flow.request.pretty_host
     handled = False
     if host in ("oauth.reddit.com", "www.reddit.com", "reddit.com", "api.reddit.com"):
