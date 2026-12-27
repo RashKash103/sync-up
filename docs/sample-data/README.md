@@ -63,3 +63,18 @@ and `circuit`, and a new one is a function in the proxy script.
 The proxy writes every request it could not answer to `build/unanswered.log`. A screen that
 shows *Error loading page* has asked for something the world does not cover yet: read that log,
 and answer it in `answer_reddit`.
+
+## Things that cost a round
+
+- **Aim a shot with a subreddit of its own, not a scroll.** Where a post lands in a scrolled
+  feed changes from one run to the next, and a crop then catches the wrong post. r/SampleClips
+  exists only to put a video and a gallery at the top of a feed.
+- **A bare `https://www.reddit.com/` is not an address Sync claims**, so Android hands it to the
+  browser. Use `open: feed` for Sync's own front page.
+- **Sync keeps its floating button hidden until the feed scrolls** while *Autohide FAB* is on:
+  set `main_fab_hide: false` in a shot that needs the button.
+- **NSFW posts are filtered out** until `new_filters_content_nsfw: true`, and a hidden preview
+  is only drawn covered where it is drawn large; the List view simply leaves it out.
+- **A spoiler's picture is drawn blurred by Reddit in its thread**, and Sync draws no picture for
+  a spoiler in the Small cards view at all, so the spoiler cover has no shot yet.
+- **A GIF plays in the Cards view**, and a playing GIF has no badge.
