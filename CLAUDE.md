@@ -137,12 +137,15 @@ combinations while the settings *screen* was only ever opened with `tablet_mode`
 `adb shell "run-as <pkg> ..."` to write `tablet_mode` into the per-account file, force-stop, and
 launch: the whole switch costs a few seconds, and it belongs in every run that touches a screen.
 
-**Sync's own settings search mis-lands in tablet mode, and that one is not ours.** Searching a
-row and tapping the result scrolls to the wrong place entirely — measured on Sync's own
-`Autohide FAB`, which landed in the `General` category, with a control build carrying neither
-`Choose what the bottom bar shows` nor `More actions on the floating button`. It behaves in
-portrait. Do not go looking for a patch to blame when a search result lands somewhere odd on a
-tablet; check portrait first, and check a stock row.
+**A searched setting landed on the wrong row wherever rows above it were hidden, and that was
+Sync's counting.** `pa.d.b4` works out where the row is by counting every row and category in
+front of it, hidden ones included, and only one category deep; `o2` then scrolls the list to that
+count, and the list leaves hidden rows out. General in tablet mode hides two whole categories, so
+a search for `Autohide FAB` landed among the gestures, on a control build as on ours, while
+portrait was right. `searchedRowPatch` (`SearchedRow`) stands in for that scroll, counting only
+the rows shown, to any depth, a frame later, and puts the row a quarter of the way down. The
+same path serves `sync-settings://` links. Note that `o2` still skips the scroll where `b4` found
+nothing, which is a row more than one category deep.
 
 ### A patch that touches the settings must be tested against Backup
 
