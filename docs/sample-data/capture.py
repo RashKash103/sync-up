@@ -109,6 +109,10 @@ TOUCHED: set[str] = set()
 #: setup over every shot after the one that set it.
 RESTING: dict = {"show___onboarding": False}
 
+#: Keys a shot may change through Sync's own screens rather than its settings, cleared before
+#: every shot so the change is not carried into the next: the bars' lists, set in their sheet.
+FORGOTTEN = ("sync_up_nav_",)
+
 
 #: Settings files of ours any shot fills, by name. Each shot starts with every one of them
 #: gone, and only the ones it names written afresh.
@@ -146,7 +150,8 @@ def write_settings(values: dict, files: dict | None = None) -> None:
     current = adb("exec-out", "run-as", PACKAGE, "cat", PREFS)
     root = ET.fromstring(current) if current.strip() else ET.Element("map")
     for element in list(root):
-        if element.get("name") in TOUCHED:
+        name = element.get("name") or ""
+        if name in TOUCHED or name.startswith(FORGOTTEN):
             root.remove(element)
     for key, value in {**{k: v for k, v in RESTING.items() if k in TOUCHED}, **values}.items():
         for element in root.findall(f"*[@name='{key}']"):

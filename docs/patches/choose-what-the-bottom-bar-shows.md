@@ -12,6 +12,11 @@ notes:
     The side bar holds seven. It starts as the bottom bar's buttons with Settings after them, as
     Sync draws it.
 capture:
+  nav-bar-with-saved:
+    open: "sync-settings://5-sync_up_nav_buttons"
+    wait: 5
+    then: ["tap: Bottom bar buttons", "tap: Saved", "tap: Done", "am start -f 0x10008000 -a android.intent.action.VIEW -d https://www.reddit.com/r/SampleTrails/ -n com.laurencedawson.reddit_sync.docs/com.laurencedawson.reddit_sync.ui.activities.IntentActivity", "sleep 8"]
+    crop: [0, 0.85, 1, 1]
   nav-editor:
     open: "sync-settings://5-sync_up_nav_buttons"
     wait: 5
@@ -20,6 +25,7 @@ capture:
 screens:
   sync_up_nav_buttons:
     - {shot: nav-editor.webp, caption: "Choosing the bar's buttons"}
+    - {shot: nav-bar-with-saved.webp, caption: "The bar with Saved beside Sync's own tabs"}
 ---
 
 Lets the bottom bar, and the side bar in tablet mode, show any of Sync's own tabs and actions, in
