@@ -42,8 +42,8 @@ def world() -> dict:
 # Pictures ------------------------------------------------------------------------------------
 
 def picture_url(spec: dict, width: int = 1600, height: int = 1200,
-                host: str = "i.redd.it") -> str:
-    return f"https://{host}/sample-{spec['scene']}-{spec['seed']}-{width}x{height}.png"
+                host: str = "i.redd.it", kind: str = "png") -> str:
+    return f"https://{host}/sample-{spec['scene']}-{spec['seed']}-{width}x{height}.{kind}"
 
 
 def _sky(draw: ImageDraw.ImageDraw, w: int, h: int, top: tuple, bottom: tuple) -> None:
@@ -108,19 +108,36 @@ def draw_scene(scene: str, seed: int, w: int, h: int) -> bytes:
     return out.getvalue()
 
 
+def draw_gif(scene: str, seed: int, w: int, h: int) -> bytes:
+    """A short animated picture: the scene with a light sweeping across it."""
+    still = Image.open(io.BytesIO(draw_scene(scene, seed, w, h))).convert("RGB")
+    frames = []
+    for i in range(8):
+        frame = still.copy()
+        d = ImageDraw.Draw(frame)
+        x = int(w * i / 8)
+        d.rectangle([x, 0, x + w // 10, h], fill=(255, 255, 255))
+        frames.append(Image.blend(still, frame, 0.25))
+    out = io.BytesIO()
+    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=120, loop=0)
+    return out.getvalue()
+
+
 _drawn: dict[str, bytes] = {}
 
 
 def serve_picture(flow: http.HTTPFlow) -> bool:
-    match = re.search(r"/sample-([a-z]+)-(\d+)-(\d+)x(\d+)\.png", flow.request.path)
+    match = re.search(r"/sample-([a-z]+)-(\d+)-(\d+)x(\d+)\.(png|gif)", flow.request.path)
     if not match:
         return False
     key = match.group(0)
+    kind = match.group(5)
     if key not in _drawn:
         scene, seed, w, h = match.group(1), int(match.group(2)), int(match.group(3)), int(
             match.group(4))
-        _drawn[key] = draw_scene(scene, seed, min(w, 2400), min(h, 2400))
-    flow.response = http.Response.make(200, _drawn[key], {"Content-Type": "image/png",
+        draw = draw_gif if kind == "gif" else draw_scene
+        _drawn[key] = draw(scene, seed, min(w, 2400), min(h, 2400))
+    flow.response = http.Response.make(200, _drawn[key], {"Content-Type": f"image/{kind}",
                                                           "Cache-Control": "max-age=86400"})
     return True
 
@@ -202,6 +219,53 @@ def post_data(post: dict, worlds: dict) -> dict:
                                  "width": w, "height": w * 3 // 4} for w in (108, 216, 320, 640, 960)],
             }]},
         })
+    elif "gallery" in post:
+        items = post["gallery"]
+        data.update({
+            "url": f"https://www.reddit.com/gallery/{pid}", "domain": "reddit.com",
+            "is_gallery": True, "post_hint": None,
+            "thumbnail": picture_url(items[0], 140, 105), "thumbnail_width": 140,
+            "thumbnail_height": 105,
+            "gallery_data": {"items": [{"media_id": f"{pid}m{i}", "id": i}
+                                       for i in range(len(items))]},
+            "media_metadata": {f"{pid}m{i}": {
+                "status": "valid", "e": "Image", "m": "image/png", "id": f"{pid}m{i}",
+                "s": {"u": picture_url(item), "x": 1600, "y": 1200},
+                "p": [{"u": picture_url(item, w, w * 3 // 4), "x": w, "y": w * 3 // 4}
+                      for w in (108, 216, 320, 640, 960)],
+            } for i, item in enumerate(items)},
+        })
+    elif "gif" in post:
+        url = picture_url(post["gif"], 800, 600, kind="gif")
+        still = picture_url(post["gif"], 800, 600)
+        data.update({
+            "url": url, "url_overridden_by_dest": url, "domain": "i.redd.it",
+            "post_hint": "image", "thumbnail": picture_url(post["gif"], 140, 105),
+            "preview": {"enabled": True, "images": [{
+                "id": pid, "source": {"url": still, "width": 800, "height": 600},
+                "resolutions": [], "variants": {"gif": {"source": {"url": url, "width": 800,
+                                                                   "height": 600},
+                                                        "resolutions": []}}}]},
+        })
+    elif "video" in post:
+        vid = f"sample{pid}"
+        still = picture_url(post["video"])
+        seconds = post["video"].get("seconds", 30)
+        data.update({
+            "url": f"https://v.redd.it/{vid}", "url_overridden_by_dest": f"https://v.redd.it/{vid}",
+            "domain": "v.redd.it", "is_video": True, "post_hint": "hosted:video",
+            "thumbnail": picture_url(post["video"], 140, 105),
+            "media": {"reddit_video": {
+                "fallback_url": f"https://v.redd.it/{vid}/CMAF_720.mp4",
+                "hls_url": f"https://v.redd.it/{vid}/HLSPlaylist.m3u8",
+                "dash_url": f"https://v.redd.it/{vid}/DASHPlaylist.mpd",
+                "duration": seconds, "height": 720, "width": 960, "is_gif": False,
+                "has_audio": True, "transcoding_status": "completed"}},
+            "preview": {"enabled": False, "images": [{
+                "id": pid, "source": {"url": still, "width": 1600, "height": 1200},
+                "resolutions": [], "variants": {}}]},
+        })
+        data["secure_media"] = data["media"]
     elif "link" in post:
         domain = re.sub(r"^https?://([^/]+).*$", r"\1", post["link"])
         data.update({"url": post["link"], "url_overridden_by_dest": post["link"],
@@ -210,6 +274,22 @@ def post_data(post: dict, worlds: dict) -> dict:
         data.update({"url": f"https://www.reddit.com{permalink}", "domain": f"self.{sub}",
                      "is_self": True, "selftext": post.get("text", ""), "thumbnail": "self",
                      "post_hint": "self"})
+    # Reddit sends the words "nsfw" and "spoiler" where the thumbnail would be, and Sync then
+    # draws nothing at all; the sample world keeps the picture, so that what a patch does to
+    # it can be shown.
+    if post.get("nsfw"):
+        data["over_18"] = True
+    if post.get("spoiler"):
+        data["spoiler"] = True
+    if "poll" in post:
+        poll = post["poll"]
+        data["poll_data"] = {
+            "options": [{"id": str(i), "text": text, "vote_count": votes}
+                        for i, (text, votes) in enumerate(zip(poll["options"], poll["votes"]))],
+            "total_vote_count": sum(poll["votes"]), "user_selection": None,
+            "voting_end_timestamp": int((NOW + poll["closes_in_hours"] * 3600) * 1000),
+            "prediction_status": None, "tournament_id": None, "is_prediction": False,
+        }
     return data
 
 
@@ -260,6 +340,7 @@ def listing(children: list, after: str | None = None) -> dict:
 
 def posts_listing(worlds: dict, subreddit: str | None) -> dict:
     posts = [p for p in worlds["posts"] if subreddit in (None, p["subreddit"])]
+    posts.sort(key=lambda p: p["hours"])
     return listing([{"kind": "t3", "data": post_data(p, worlds)} for p in posts])
 
 

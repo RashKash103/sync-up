@@ -122,3 +122,55 @@ posts:
     score: 97
     hours: 30
     flair: Help
+  - id: smp009
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: "A year of the allotment, one photo a season"
+    gallery:
+      - {scene: garden, seed: 71}
+      - {scene: garden, seed: 72}
+      - {scene: garden, seed: 73}
+      - {scene: garden, seed: 74}
+    score: 1840
+    hours: 6
+    flair: Progress
+  - id: smp010
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: The weather display cycling through its screens
+    gif: {scene: circuit, seed: 81}
+    score: 760
+    hours: 9
+  - id: smp011
+    subreddit: SampleTrails
+    author: sample_hiker
+    title: Timelapse of the cloud inversion rolling in
+    video: {scene: mountains, seed: 91, seconds: 42}
+    score: 2210
+    hours: 12
+  - id: smp012
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: The ending of the bake-off final (don't open until you've watched it)
+    picture: {scene: bread, seed: 101}
+    spoiler: true
+    score: 330
+    hours: 15
+  - id: smp013
+    subreddit: SampleTrails
+    author: sample_reader
+    title: Cold-water swim at the tarn (NSFW for the language in the video)
+    picture: {scene: mountains, seed: 111}
+    nsfw: true
+    score: 412
+    hours: 17
+  - id: smp014
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: Which flour do you use for everyday bread?
+    poll:
+      options: ["Strong white", "Wholemeal", "A mix of both", "Spelt"]
+      votes: [182, 64, 211, 23]
+      closes_in_hours: 50
+    score: 95
+    hours: 20

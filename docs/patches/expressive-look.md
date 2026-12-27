@@ -3,6 +3,46 @@ patch: Expressive look
 settings:
   - screen: Expressive
     where: Settings > Style > Expressive
+compare:
+  sync_up_expressive_view_list:
+    settings: {sync_up_style: expressive, ui_mode_new: 0}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.12, 1, 0.66]
+  sync_up_expressive_view_compact:
+    settings: {sync_up_style: expressive, ui_mode_new: 1}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.12, 1, 0.66]
+  sync_up_expressive_view_smaller_cards:
+    settings: {sync_up_style: expressive, ui_mode_new: 2}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.12, 1, 0.66]
+  sync_up_expressive_view_small_cards:
+    settings: {sync_up_style: expressive, ui_mode_new: 3}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.12, 1, 0.66]
+  sync_up_expressive_view_cards:
+    settings: {sync_up_style: expressive, ui_mode_new: 4}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.3, 1, 0.9]
+  sync_up_expressive_view_slides:
+    settings: {sync_up_style: expressive, ui_mode_new: 5}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input swipe 600 1500 600 900 600"]
+    crop: [0, 0.3, 1, 0.86]
+  sync_up_expressive_fab_color:
+    # Sync keeps its button hidden until the feed scrolls while Autohide FAB is on.
+    settings: {sync_up_style: expressive, main_fab_hide: false}
+    open: feed
+    crop: [0.55, 0.72, 1, 0.92]
+  sync_up_expressive_fab_size:
+    # Sync keeps its button hidden until the feed scrolls while Autohide FAB is on.
+    settings: {sync_up_style: expressive, main_fab_hide: false}
+    open: feed
+    crop: [0.55, 0.72, 1, 0.92]
+  sync_up_expressive_bar:
+    settings: {sync_up_style: expressive}
+    open: feed
+    crop: [0, 0.8, 1, 1]
 notes:
   sync_up_expressive_locks: >-
     While it holds, the rows it sets are faded and say the style sets them. Nothing is written

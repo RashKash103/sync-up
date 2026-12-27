@@ -9,6 +9,12 @@ settings:
     where: Settings > Filters
   - key: sync_up_hide_in_thread
     where: Settings > Filters
+compare:
+  sync_up_preview_cover:
+    settings: {new_filters_content_nsfw: true, nsfw_previews_preference: true, sync_up_hide_in_thread: true}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp013/"
+    crop: [0, 0.04, 1, 0.56]
+    wait: 10
 notes:
   sync_up_preview_cover: >-
     Applies where Sync's *Hide all NSFW previews* or *Selectively hide NSFW previews* is on. Below
