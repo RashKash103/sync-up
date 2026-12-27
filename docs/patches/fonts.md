@@ -9,6 +9,33 @@ notes:
   sync_up_font: >-
     Starts on Sync's own. Each family is shown writing a pangram in itself, with the languages it
     covers fully. Sync's *Base font size* sits beside it and applies to every family.
+capture:
+  font-sync:
+    settings: {sync_up_font: sync}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0.56, 1, 0.84]
+  font-inter:
+    settings: {sync_up_font: inter}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0.56, 1, 0.84]
+  font-lora:
+    settings: {sync_up_font: lora}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0.56, 1, 0.84]
+  font-caveat:
+    settings: {sync_up_font: caveat}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0.56, 1, 0.84]
+  font-pixelifysans:
+    settings: {sync_up_font: pixelifysans}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0.56, 1, 0.84]
+pictures:
+  - {shot: font-sync.webp, caption: "Sync's own"}
+  - {shot: font-inter.webp, caption: "Inter"}
+  - {shot: font-lora.webp, caption: "Lora"}
+  - {shot: font-caveat.webp, caption: "Caveat"}
+  - {shot: font-pixelifysans.webp, caption: "Pixelify Sans"}
 ---
 
 Adds an app font, chosen under *Settings > General > Font*, and more families and weights for

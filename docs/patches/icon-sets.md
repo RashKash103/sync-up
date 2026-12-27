@@ -7,6 +7,33 @@ notes:
   sync_up_icon_set: >-
     Shows each set's bar, toolbar, and post icons side by side, so they can be told apart at a
     glance.
+capture:
+  icons-stock:
+    settings: {sync_up_icon_set: stock}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0, 1, 0.53]
+  icons-material:
+    settings: {sync_up_icon_set: material}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0, 1, 0.53]
+  icons-lucide:
+    settings: {sync_up_icon_set: lucide}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0, 1, 0.53]
+  icons-phosphor:
+    settings: {sync_up_icon_set: phosphor}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0, 1, 0.53]
+  icons-fluent:
+    settings: {sync_up_icon_set: fluent}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0, 1, 0.53]
+pictures:
+  - {shot: icons-stock.webp, caption: "Stock Sync"}
+  - {shot: icons-material.webp, caption: "Material Symbols"}
+  - {shot: icons-lucide.webp, caption: "Lucide"}
+  - {shot: icons-phosphor.webp, caption: "Phosphor"}
+  - {shot: icons-fluent.webp, caption: "Fluent"}
 ---
 
 Lets you choose the icons Sync draws from ten sets. It starts on Sync's own, so nothing changes
