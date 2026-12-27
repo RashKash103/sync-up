@@ -1,5 +1,11 @@
 ---
 patch: Back a see-through picture with gray
+capture:
+  see-through-gray:
+    open: "https://www.reddit.com/r/TinkerBench/comments/smp019/"
+    then: ["input tap 624 560", "sleep 3"]
+pictures:
+  - {shot: see-through-gray.webp, caption: "A dark line drawing with a transparent background, on its gray sheet"}
 ---
 
 Gives a dark drawing on a transparent background a gray sheet to sit on in the viewer, so it no

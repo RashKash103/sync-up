@@ -206,6 +206,20 @@ posts:
     video: {scene: hood, seed: 1, seconds: 1.5, clip: hood}
     score: 64
     hours: 40
+  - id: smp018
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: The first bench I ever built, from years ago
+    picture: {scene: gone, seed: 1}
+    score: 40
+    hours: 60
+  - id: smp019
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: Sketched the cabin we're building a weather station for
+    picture: {scene: sketch, seed: 1}
+    score: 52
+    hours: 50
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener

@@ -1,5 +1,12 @@
 ---
 patch: Colorful viewer backgrounds everywhere
+capture:
+  colorful-from-feed:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    settings: {ui_mode_new: 3, image_colorful_background: true}
+    then: ["input tap 1123 828", "sleep 3"]
+pictures:
+  - {shot: colorful-from-feed.webp, caption: "A picture opened from the feed, on a color from the picture"}
 ---
 
 Makes Sync's *Use colorful backgrounds* apply however a picture is opened, so one opened from

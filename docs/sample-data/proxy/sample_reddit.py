@@ -80,7 +80,30 @@ def photo(scene: str, seed: int, w: int, h: int) -> Image.Image | None:
     return image.crop((left, top, left + w, top + h))
 
 
+def draw_sketch(seed: int, w: int, h: int) -> bytes:
+    """A line drawing in dark ink on a transparent background, as a PNG keeping its alpha: a
+    small house on a hill, with a sun and a tree."""
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(image)
+    ink = (28, 28, 32, 255)
+    line = max(3, w // 160)
+    d.arc([-w * .2, h * .62, w * 1.2, h * 1.4], 200, 340, fill=ink, width=line)
+    x, y, s = w * .38, h * .44, min(w, h) * .22
+    d.rectangle([x, y, x + s, y + s * .8], outline=ink, width=line)
+    d.line([(x - s * .1, y), (x + s / 2, y - s * .55), (x + s * 1.1, y)], fill=ink, width=line)
+    d.rectangle([x + s * .4, y + s * .4, x + s * .6, y + s * .8], outline=ink, width=line)
+    d.ellipse([w * .74, h * .12, w * .84, h * .12 + w * .1], outline=ink, width=line)
+    tx = w * .2
+    d.line([(tx, h * .66), (tx, h * .48)], fill=ink, width=line)
+    d.ellipse([tx - w * .06, h * .32, tx + w * .06, h * .5], outline=ink, width=line)
+    out = io.BytesIO()
+    image.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
 def draw_scene(scene: str, seed: int, w: int, h: int) -> bytes:
+    if scene == "sketch":
+        return draw_sketch(seed, w, h)
     real = photo(scene, seed, w, h)
     if real is not None:
         out = io.BytesIO()
@@ -167,6 +190,11 @@ def serve_picture(flow: http.HTTPFlow) -> bool:
         return False
     key = match.group(0)
     kind = match.group(5)
+    if match.group(1) == "gone":
+        # A picture Reddit has deleted: a 404 with a small PNG, as i.redd.it answers.
+        flow.response = http.Response.make(404, draw_sketch(0, 32, 32),
+                                           {"Content-Type": "image/png"})
+        return True
     kept = DRAWN / key.lstrip("/")
     if key not in _drawn and kept.is_file():
         _drawn[key] = kept.read_bytes()

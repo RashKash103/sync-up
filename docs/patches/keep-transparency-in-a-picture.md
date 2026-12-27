@@ -3,6 +3,10 @@ patch: Keep transparency in a picture
 settings:
   - key: sync_up_lightbox_alpha
     where: Settings > Media
+compare:
+  sync_up_lightbox_alpha:
+    open: "https://www.reddit.com/r/TinkerBench/comments/smp019/"
+    then: ["input tap 624 560", "sleep 3"]
 ---
 
 Draws the see-through parts of a picture opened in the viewer as the background behind it,

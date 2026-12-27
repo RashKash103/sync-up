@@ -1,5 +1,12 @@
 ---
 patch: Say why media is missing
+capture:
+  missing-media:
+    open: "https://www.reddit.com/r/TinkerBench/comments/smp018/"
+    then: ["input tap 624 560", "sleep 4"]
+    crop: [0, 0.35, 1, 0.65]
+pictures:
+  - {shot: missing-media.webp, caption: "A picture Reddit has deleted, opened in the viewer"}
 ---
 
 Where a picture, GIF, or video will not load, says why, in place of Sync's general error.
