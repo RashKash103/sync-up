@@ -112,8 +112,8 @@ RESTING: dict = {"show___onboarding": False}
 
 def write_settings(values: dict) -> None:
     """Writes each value into the copy's own settings file, over a slate with every key any
-    shot sets taken out. A boolean is written as one, a whole number as an int, and anything
-    else as text, as Sync stores each kind."""
+    shot sets taken out. A boolean is written as one, a whole number as an int, a list as a
+    set of strings, and anything else as text, as Sync stores each kind."""
     shell(f"am force-stop {PACKAGE}")
     current = adb("exec-out", "run-as", PACKAGE, "cat", PREFS)
     root = ET.fromstring(current) if current.strip() else ET.Element("map")
@@ -123,7 +123,11 @@ def write_settings(values: dict) -> None:
     for key, value in {**{k: v for k, v in RESTING.items() if k in TOUCHED}, **values}.items():
         for element in root.findall(f"*[@name='{key}']"):
             root.remove(element)
-        if isinstance(value, bool):
+        if isinstance(value, list):
+            kept = ET.SubElement(root, "set", name=key)
+            for item in value:
+                ET.SubElement(kept, "string").text = str(item)
+        elif isinstance(value, bool):
             ET.SubElement(root, "boolean", name=key, value=str(value).lower())
         elif isinstance(value, int):
             ET.SubElement(root, "int", name=key, value=str(value))
@@ -205,7 +209,9 @@ def take(shot: dict) -> Image.Image:
         step(command)
         time.sleep(float(shot.get("between", 1.5)))
     front = adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity")
-    if PACKAGE + "/" not in front:
+    # `anywhere: true` is for a shot of Sync over something else, such as a video in a
+    # small window over the home screen.
+    if PACKAGE + "/" not in front and not shot.get("anywhere"):
         raise RuntimeError(f"something else is in front of Sync Docs: {front.strip()}")
     picture = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
     # Steps to put things back, such as letting go of a gesture held for the capture.

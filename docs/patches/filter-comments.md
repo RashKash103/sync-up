@@ -21,6 +21,11 @@ notes:
     Reddit is still hiding is never filtered by score.
   sync_up_filter_comment_highest: >-
     *Another number…* at the end of the list takes a limit of your own.
+compare:
+  sync_up_filter_comment_mode:
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    settings: {sync_up_filter_comment_words: [wallpaper]}
+    crop: [0, 0.53, 1, 0.9]
 ---
 Adds comment filters to Sync's Filters screen: by words, by who wrote them, and by score, with
 a filtered comment shown as *[filtered]* or left out of the thread.
