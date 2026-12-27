@@ -523,6 +523,25 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
         if name:
             answer(flow, {"kind": "t5", "data": subreddit_data(name, subs[name])})
             return True
+    match = re.fullmatch(r"/r/(\w+)/api/link_flair(?:_v2)?(?:\.json)?", path, re.I)
+    if match and match.group(1).lower() in by_lower:
+        # A subreddit's post flairs, as Reddit writes them: emoji as codes in the words, and in
+        # the richtext beside them the picture each code stands for.
+        sub = worlds["subreddits"][by_lower[match.group(1).lower()]]
+        flairs = []
+        for i, flair in enumerate(sub.get("flairs", [])):
+            richtext = []
+            for word in re.split(r"(:\w+:)", flair):
+                if re.fullmatch(r":\w+:", word):
+                    richtext.append({"e": "emoji", "a": word,
+                                     "u": f"https://emoji.redditmedia.com/sample/{word[1:-1]}.png"})
+                elif word:
+                    richtext.append({"e": "text", "t": word})
+            text = flair.replace("&", "&amp;")
+            flairs.append({"id": f"flair{i}", "text": text, "richtext": richtext,
+                           "type": "richtext", "text_editable": False})
+        answer(flow, flairs)
+        return True
     if path in ("/subreddits/default", "/subreddits/popular", "/subreddits/mine/subscriber"):
         answer(flow, listing([{"kind": "t5", "data": subreddit_data(n, s)} for n, s in subs.items()]))
         return True
@@ -684,6 +703,17 @@ def request(flow: http.HTTPFlow) -> None:
         handled = serve_picture(flow)
     elif host == "v.redd.it":
         handled = serve_video(flow)
+    elif host == "emoji.redditmedia.com":
+        # A flair's emoji: a small round picture in the color its name suggests.
+        name = flow.request.path.rsplit("/", 1)[-1].removesuffix(".png")
+        color = {"seedling": "#4caf50", "sun": "#fbc02d", "drop": "#2196f3",
+                 "tomato": "#e53935"}.get(name, "#9e9e9e")
+        image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        ImageDraw.Draw(image).ellipse([4, 4, 60, 60], fill=color)
+        out = io.BytesIO()
+        image.save(out, "PNG")
+        flow.response = http.Response.make(200, out.getvalue(), {"Content-Type": "image/png"})
+        handled = True
     elif host == "www.redditstatic.com" and flow.request.path.endswith(".png"):
         # Reddit's stock avatar, drawn as a plain circle in the color its name gives.
         color = re.search(r"_([0-9A-Fa-f]{6})\.png$", flow.request.path)

@@ -3,6 +3,8 @@ patch: Show mature content
 settings:
   - key: sync_up_mature_content
     where: Settings > Filters
+pictures:
+  - {shot: setup-mature.webp, caption: "The Mature content page in Sync's setup"}
 ---
 Turns on NSFW posts for an account in one tap, by making it a private community of its own to
 moderate and switching on its mature content setting.

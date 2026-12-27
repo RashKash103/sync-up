@@ -21,6 +21,7 @@ subreddits:
     banner: {scene: bread, seed: 5}
   PixelGardens:
     title: Small gardens, big plans
+    flairs: [":seedling: Progress", "Help", ":tomato: Harvest :tomato:", "Tips & Tricks", ":sun: :drop: Watering"]
     description: Balconies, allotments, and window boxes.
     subscribers: 51340
     color: "#5E8C31"
