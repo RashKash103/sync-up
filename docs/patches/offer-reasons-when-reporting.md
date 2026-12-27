@@ -1,5 +1,13 @@
 ---
 patch: Offer reasons when reporting
+capture:
+  report-reasons:
+    open: https://www.reddit.com/r/SampleTrails/
+    then: ["sleep 3", "input swipe 624 820 624 820 800", "sleep 2", "tap: Report"]
+    crop: [0, 0.46, 1, 1]
+    wait: 4
+pictures:
+  - {shot: report-reasons.webp, caption: "The subreddit's rules, then Reddit's own reasons, then a reason of your own"}
 ---
 
 Lists the subreddit's rules and Reddit's own reasons when you report a post, instead of asking

@@ -8,6 +8,7 @@ subreddits:
   SampleTrails:
     title: Trails and the views from them
     description: Photos from walks, hikes, and climbs.
+    rules: ["Photos must be your own", "Name the trail or the area", "No drone shots of wildlife"]
     subscribers: 184211
     color: "#3D7A5C"
     icon: {scene: mountains, seed: 4}

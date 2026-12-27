@@ -1,5 +1,15 @@
 ---
 patch: Lock an account with a PIN
+capture:
+  pin-lock:
+    # The PIN is 1234, salted with sample-salt.
+    settings: {sync_up_pin_start: true}
+    files: {sync_up_locks: {"sample_reader/sync_up_pin": "a7922554bf1eb66ba5df547d5c172e32b3baf704a8a69fe99361413e014976f5", "sample_reader/sync_up_pin_salt": "sample-salt"}}
+    open: feed
+    crop: [0, 0.15, 1, 0.48]
+    wait: 5
+pictures:
+  - {shot: pin-lock.webp, caption: "The PIN asked for as Sync opens, over the screen it has already built"}
 settings:
   - key: sync_up_pin
     where: Settings > Security

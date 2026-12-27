@@ -547,6 +547,14 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
     if match and match.group(1).lower() in by_lower:
         answer(flow, posts_listing(worlds, by_lower[match.group(1).lower()]))
         return True
+    match = re.fullmatch(r"/r/([^/]+)/about/rules", path, re.I)
+    if match:
+        sub = subs.get(by_lower.get(match.group(1).lower(), ""), {})
+        answer(flow, {"rules": [{"short_name": rule, "kind": "all", "description": "",
+                                 "violation_reason": rule, "priority": at}
+                                for at, rule in enumerate(sub.get("rules") or [])],
+                      "site_rules": []})
+        return True
     match = re.fullmatch(r"/r/([^/]+)/about", path, re.I)
     if match:
         name = by_lower.get(match.group(1).lower())

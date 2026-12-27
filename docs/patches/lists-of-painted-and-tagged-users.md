@@ -1,5 +1,21 @@
 ---
 patch: Lists of painted and tagged users
+capture:
+  users-painted:
+    settings: {"user_paint_ultra": ["sample_hiker###USER_PAINT_ULTRA###-13730510", "sample_baker###USER_PAINT_ULTRA###-3790808", "sample_tinkerer###USER_PAINT_ULTRA###-15374912"], "user_tags": ["sample_gardener###USER_TAG###Grows the best basil", "sample_hiker###USER_TAG###Knows every trail up north"], "user_tags_ultra": ["sample_gardener###USER_TAG_ULTRA###Grows the best basil", "sample_hiker###USER_TAG_ULTRA###Knows every trail up north"]}
+    open: sync-settings://26-sync_up_users_painted
+    then: ["tap: Painted users"]
+    crop: [0, 0, 1, 0.42]
+    wait: 4
+  users-tagged:
+    settings: {"user_paint_ultra": ["sample_hiker###USER_PAINT_ULTRA###-13730510", "sample_baker###USER_PAINT_ULTRA###-3790808", "sample_tinkerer###USER_PAINT_ULTRA###-15374912"], "user_tags": ["sample_gardener###USER_TAG###Grows the best basil", "sample_hiker###USER_TAG###Knows every trail up north"], "user_tags_ultra": ["sample_gardener###USER_TAG_ULTRA###Grows the best basil", "sample_hiker###USER_TAG_ULTRA###Knows every trail up north"]}
+    open: sync-settings://26-sync_up_users_tagged
+    then: ["tap: Tagged users"]
+    crop: [0, 0, 1, 0.42]
+    wait: 4
+pictures:
+  - {shot: users-painted.webp, caption: "Everyone painted, each name in its color"}
+  - {shot: users-tagged.webp, caption: "Everyone tagged, each with the tag under their name"}
 settings:
   - key: sync_up_users_painted
     where: Settings > Comments
