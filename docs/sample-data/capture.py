@@ -119,7 +119,10 @@ SIGNED_IN: dict = {"username": "sample_reader", "refresh_token": "sample-refresh
 
 #: Keys a shot may change through Sync's own screens rather than its settings, cleared before
 #: every shot so the change is not carried into the next: the bars' lists, set in their sheet.
-FORGOTTEN = ("sync_up_nav_",)
+#: Sync's fingerprint locks are cleared as well, whatever any shot says: the emulator has no
+#: fingerprint, so a lock left on by a trial shot closes Sync as it opens, and every shot after
+#: it captures the home screen.
+FORGOTTEN = ("sync_up_nav_", "biometric")
 
 
 #: Settings files of ours any shot fills, by name. Each shot starts with every one of them
@@ -327,6 +330,10 @@ def record(shot: dict, out: Path) -> None:
     for command in shot.get("then") or []:
         step(command)
         time.sleep(float(shot.get("between", 1.5)))
+    # As a still asks: a recording of whatever else is in front is worse than none.
+    front = adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity")
+    if PACKAGE + "/" not in front and not shot.get("anywhere"):
+        raise RuntimeError(f"something else is in front of Sync Docs: {front.strip()}")
     spec = shot["record"]
     slowdown = int(spec.get("slowdown", 5))
     raw = out.with_suffix(".raw.webm")
