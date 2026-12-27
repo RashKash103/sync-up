@@ -1,5 +1,12 @@
 ---
 patch: Fix the flair list
+capture:
+  flair-list:
+    open: "https://www.reddit.com/r/PixelGardens/"
+    then: ["tap: Flairs"]
+    wait: 8
+pictures:
+  - {shot: flair-list.webp, caption: "A subreddit's flairs, emoji drawn as pictures and words as written"}
 ---
 Draws the list the *Flairs* chip above a feed opens as the subreddit wrote it, emoji and all,
 and fills it in where Reddit refuses to give it.

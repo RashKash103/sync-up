@@ -54,6 +54,11 @@ shots:
   sync_up_look_feed: {On: glass-feed-on.webp, Off: glass-feed-off.webp}
 ```
 
+Every shot is taken signed in, as `sample_reader`: the capture writes the account's name and a
+refresh token into the copy's settings, and the proxy answers for it (`/api/v1/me`, an empty
+inbox, every sample subreddit joined). Sync hides *Join* and *Flairs* over a subreddit, and
+more, from anyone signed out. A shot with `signed_out: true` is taken signed out.
+
 A step is a shell command run on the emulator, or `tap: <words>`, which taps whatever on the
 screen says those words, scrolling down until it finds them. That is how a settings row is
 opened: `open: sync-settings://8-sync_up_post_menu_rows`, then `tap: Choose what the post menu

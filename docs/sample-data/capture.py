@@ -109,6 +109,14 @@ TOUCHED: set[str] = set()
 #: setup over every shot after the one that set it.
 RESTING: dict = {"show___onboarding": False}
 
+#: The account the copy is signed in as. Sync counts an account signed in where the app-wide
+#: settings hold a refresh token, and hides what needs one otherwise (Join and Flairs over a
+#: subreddit, voting, the inbox). Its settings stay in the app-wide file, since nothing ever
+#: set up a file of the account's own, so every shot's settings are still read from there. The
+#: proxy answers for the account: `/api/v1/me` names it and every token is accepted.
+#: A shot with `signed_out: true` leaves both out.
+SIGNED_IN: dict = {"username": "sample_reader", "refresh_token": "sample-refresh-token"}
+
 #: Keys a shot may change through Sync's own screens rather than its settings, cleared before
 #: every shot so the change is not carried into the next: the bars' lists, set in their sheet.
 FORGOTTEN = ("sync_up_nav_",)
@@ -141,7 +149,7 @@ def put_file(path: str, root: ET.Element) -> None:
     shell(f"rm {staged}")
 
 
-def write_settings(values: dict, files: dict | None = None) -> None:
+def write_settings(values: dict, files: dict | None = None, signed_in: bool = True) -> None:
     """Writes each value into the copy's own settings file, over a slate with every key any
     shot sets taken out. A boolean is written as one, a whole number as an int, a list as a
     set of strings, and anything else as text, as Sync stores each kind. `files` names other
@@ -151,16 +159,18 @@ def write_settings(values: dict, files: dict | None = None) -> None:
     root = ET.fromstring(current) if current.strip() else ET.Element("map")
     for element in list(root):
         name = element.get("name") or ""
-        if name in TOUCHED or name.startswith(FORGOTTEN):
+        if name in TOUCHED or name in SIGNED_IN or name.startswith(FORGOTTEN):
             root.remove(element)
-    for key, value in {**{k: v for k, v in RESTING.items() if k in TOUCHED}, **values}.items():
+    account = SIGNED_IN if signed_in else {}
+    for key, value in {**account, **{k: v for k, v in RESTING.items() if k in TOUCHED},
+                       **values}.items():
         for element in root.findall(f"*[@name='{key}']"):
             root.remove(element)
         element_for(root, key, value)
     put_file(PREFS, root)
     # Sync's caches, so nothing one shot fetched or drew is read back by the next: a comment
     # cached as filtered stays filtered, and the video player plays what it kept rather than
-    # asking again. The copy is signed out, so its database holds no account.
+    # asking again. The account is in the settings, not here, so nothing of it is lost.
     shell(f"run-as {PACKAGE} sh -c 'rm -rf databases/db_reddit_sync databases/db_reddit_sync-* "
           f"databases/exoplayer_internal.db* cache/*'")
     for name in FILES:
@@ -269,7 +279,7 @@ def step(command: str) -> None:
 def take(shot: dict) -> Image.Image:
     settings = dict(shot.get("settings") or {})
     settings.setdefault("tablet_mode", bool(shot.get("tablet")))
-    write_settings(settings, shot.get("files"))
+    write_settings(settings, shot.get("files"), not shot.get("signed_out"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
     settle(float(shot.get("wait", 8)) + 4)
@@ -307,7 +317,7 @@ def record(shot: dict, out: Path) -> None:
     """
     settings = dict(shot.get("settings") or {})
     settings.setdefault("tablet_mode", bool(shot.get("tablet")))
-    write_settings(settings, shot.get("files"))
+    write_settings(settings, shot.get("files"), not shot.get("signed_out"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
     time.sleep(float(shot.get("wait", 8)))

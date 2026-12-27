@@ -507,8 +507,35 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
         answer(flow, {})
         return True
     if path == "/api/v1/access_token":
-        answer(flow, {"access_token": "sample-token", "token_type": "bearer",
-                      "expires_in": 86400, "scope": "*"})
+        answer(flow, {"access_token": "sample-token", "refresh_token": "sample-refresh-token",
+                      "token_type": "bearer", "expires_in": 86400, "scope": "*"})
+        return True
+    # The account the copy is signed in as, which capture.py names in the settings: an
+    # ordinary reader with an empty inbox, nothing saved, and every subreddit joined.
+    reader = "sample_reader"
+    if path == "/api/v1/me":
+        answer(flow, {**user_data(reader, worlds["users"][reader]), "inbox_count": 0,
+                      "has_mail": False, "has_mod_mail": False, "over_18": False,
+                      "pref_nightmode": False, "coins": 0})
+        return True
+    if path == "/api/v1/me/prefs":
+        answer(flow, {"over_18": False, "search_include_over_18": False, "label_nsfw": True,
+                      "show_flair": True, "show_link_flair": True})
+        return True
+    if path == "/api/v1/me/karma":
+        answer(flow, {"kind": "KarmaList", "data": []})
+        return True
+    if path == "/api/v1/me/trophies" or re.fullmatch(r"/api/v1/user/[^/]+/trophies", path):
+        answer(flow, {"kind": "TrophyList", "data": {"trophies": []}})
+        return True
+    if path in ("/api/multi/mine", "/api/v1/me/friends", "/prefs/friends", "/prefs/blocked"):
+        answer(flow, [])
+        return True
+    if re.fullmatch(r"/message/\w+(?:/unread)?|/subreddits/mine/(?:moderator|contributor)", path):
+        answer(flow, listing([]))
+        return True
+    if re.fullmatch(rf"/(?:user|u)/{reader}/(?:saved|hidden|upvoted|downvoted|gilded)", path, re.I):
+        answer(flow, listing([]))
         return True
     if re.fullmatch(rf"(?:/{SORTS})?|/r/(?:frontpage|all|popular)(?:/{SORTS})?", path, re.I):
         answer(flow, posts_listing(worlds, None))
@@ -541,6 +568,21 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
             flairs.append({"id": f"flair{i}", "text": text, "richtext": richtext,
                            "type": "richtext", "text_editable": False})
         answer(flow, flairs)
+        return True
+    if re.fullmatch(r"/r/\w+/api/user_flair(?:_v2)?", path, re.I):
+        # The flairs a reader may give themselves: none, in every sample subreddit.
+        answer(flow, [])
+        return True
+    if path == "/api/search_subreddits":
+        # The suggestions under the search field, from the sample subreddits whose names hold
+        # what was typed.
+        typed = (flow.request.urlencoded_form.get("query")
+                 or flow.request.query.get("query") or "").lower()
+        answer(flow, {"subreddits": [
+            {"name": name, "subscriber_count": sub.get("subscribers", 0), "active_user_count": None,
+             "icon_img": "", "key_color": sub.get("color", ""), "allow_images": True,
+             "is_chat_post_feature_enabled": False}
+            for name, sub in subs.items() if typed and typed in name.lower()]})
         return True
     if path in ("/subreddits/default", "/subreddits/popular", "/subreddits/mine/subscriber"):
         answer(flow, listing([{"kind": "t5", "data": subreddit_data(n, s)} for n, s in subs.items()]))
@@ -742,6 +784,12 @@ def request(flow: http.HTTPFlow) -> None:
                 f'content="{picture_url({"scene": "mountains", "seed": seed}, 1200, 630)}">'
                 f'</head><body>A sample page.</body></html>')
         flow.response = http.Response.make(200, page.encode(), {"Content-Type": "text/html"})
+        handled = True
+    elif host == "firebaseinstallations.googleapis.com":
+        # Firebase asks for an installation over and over until it is given one.
+        answer(flow, {"name": "projects/sample/installations/sample", "fid": "sample",
+                      "refreshToken": "sample", "authToken": {"token": "sample",
+                                                              "expiresIn": "604800s"}})
         handled = True
     elif host == "reddit.statuspage.io":
         answer(flow, {"incidents": []})
