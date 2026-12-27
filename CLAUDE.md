@@ -1905,6 +1905,14 @@ address Sync claims, so Android hands it to Chrome (use `open: feed`); the first
 proxy just started are slow (a warm-up opening comes first); and a shot inherited the last
 shot's settings until every key any shot sets was cleared before each.
 
+**The screenshot copy is signed in as `sample_reader`, without signing in.** Sync counts an
+account as signed in where the app-wide settings hold a `refresh_token`
+(`AccountSingleton.j(Context)`), and `PlainSubredditChipGroup` hides its *Join* and *Flairs*
+chips otherwise, which is why the flair list could not be shot at first. `capture.py` writes
+`username` and `refresh_token` into the app-wide file for every shot, and the proxy answers
+`/api/v1/me` and the rest. Nothing sets up a settings file of the account's own (`t7.z.i()`
+stays false), so the settings each shot writes into the app-wide file are still the ones read.
+
 **Its pictures and videos are real, public domain or CC0, from Wikimedia Commons**, kept in
 `docs/sample-data/media/` with a row each in `CREDITS.md`; nothing AI-made and nothing under a
 license that asks more. Wikimedia refuses an automated download without a contact in the
@@ -3405,6 +3413,21 @@ override and none did with it — the one grey frame left was the film's own tit
   years ago. Nothing to route them to; the content is gone at the source.
 - `67.205.181.214` — a house ad loaded into a WebView when AdMob fails. Dead, and unreachable
   anyway once `Disable ads` is applied.
+
+**A wiki page can exist on the website and be missing from the API.** Since May 2025 a
+subreddit has a new wiki beside the old one, and the two no longer share pages; the API every
+app reads, `/r/<name>/wiki/<page>`, serves only the old. A page written on the new one answers
+`{"reason":"PAGE_NOT_FOUND"}` there and is not in `/wiki/pages`, while `www.reddit.com` shows
+it — measured on r/ClashOfClans `resourcesandtools`, linked from the subreddit's own pinned post
+(issue #93). Sync's `WikiBottomSheetFragment.onErrorResponse` only said *Error loading wiki*;
+`wikiPagesPatch` opens a 404 or 403 in a browser instead. Its `X3()` (the base sheet's string)
+holds the tapped link, and Volley keeps `networkResponse` and `statusCode` by name. A wiki link on
+`sh.reddit.com` goes to the browser from index 0 of `Ly7/b;->b` before Sync is asked: the
+subreddit's old index links its new one that way, and Sync opened the old index again. Every
+page the sheet draws gets an *Open the new wiki* `ContentChip` above it, added to `mContent`
+(ButterKnife-named, an `HtmlTableView` that is a `LinearLayout`) from the end of `onResponse`.
+Sync fills a chip in its sheets' own color, so the chip is given an outline (`Chip.S`/`T`) or it
+has no edge; checked in all three styles, light and dark, and in tablet mode.
 
 **Searching subreddits empties out under a burst, and that is Reddit's.** `/subreddits/search.json`
 answers 200 with a 122 character listing holding no children once it has been asked a few times

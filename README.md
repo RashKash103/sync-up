@@ -1549,6 +1549,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Sync, the request now names the default browser, and a Custom Tab stays a Custom Tab. With
   several browsers and none set as the default, Android's chooser offers each of them, without
   Sync. Any other address is sent exactly as before.
+- <a name="open-new-wiki-pages-in-the-browser"></a>**Open new wiki pages in the browser** —
+  Since May 2025 a subreddit can have pages on Reddit's new wiki that its old wiki does not have,
+  and apps can only read the old one. Sync said *Error loading wiki* for those pages, even when the
+  subreddit links to them from its own posts. Where Reddit says it does not have a page, or will
+  not show it, the page now opens in the browser and Sync says why. A wiki link on
+  `sh.reddit.com`, Reddit's address for its new site, opens in the browser straight away, since
+  that is how a subreddit's old wiki points to where its pages moved. Every wiki page Sync opens
+  has an *Open the new wiki* chip above it, since nothing in the app can tell whether the old
+  page is still kept up. A dropped connection is
+  left to Sync's own message, and a page Sync can load opens in its own wiki sheet as before.
 
 - <a name="sync-up-in-syncs-setup"></a>**Sync Up in Sync's setup** — Sync's own setup, shown on
   the first start and from *Start setup* after signing in, gains pages drawn as Sync's own, each
