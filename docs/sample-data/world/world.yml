@@ -231,3 +231,16 @@ posts:
       - {scene: garden, seed: 133}
     score: 870
     hours: 2
+    comments:
+      - id: c008
+        author: sample_reader
+        score: 33
+        hours: 1
+        body: "Mine flickers like this when the sun comes through:"
+        gif: {scene: garden, seed: 140}
+      - id: c009
+        author: sample_hiker
+        score: 21
+        hours: 1
+        body: "Filmed the view from the pass on the way down:"
+        video: hood

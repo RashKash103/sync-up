@@ -168,13 +168,16 @@ def draw_gif(scene: str, seed: int, w: int, h: int) -> bytes:
     """A short animated picture: the scene's photo slowly zooming in and out again."""
     still = Image.open(io.BytesIO(draw_scene(scene, seed, w, h))).convert("RGB")
     frames = []
-    for i in list(range(8)) + list(range(7, 0, -1)):
-        zoom = 1 + 0.15 * i / 7
+    # Few frames and one small palette, so a photo's GIF stays near a megabyte.
+    for i in list(range(5)) + list(range(3, 0, -1)):
+        zoom = 1 + 0.12 * i / 4
         cw, ch = round(w / zoom), round(h / zoom)
         left, top = (w - cw) // 2, (h - ch) // 2
         frames.append(still.crop((left, top, left + cw, top + ch)).resize((w, h)))
+    palette = frames[0].quantize(colors=96)
+    frames = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
     out = io.BytesIO()
-    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=120, loop=0)
+    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=160, loop=0)
     return out.getvalue()
 
 
@@ -396,6 +399,21 @@ def comment_data(comment: dict, post: dict, parent: str, depth: int) -> dict:
             "status": "valid", "e": "Image", "m": "image/png", "id": media,
             "s": {"x": 1600, "y": 1200, "u": address},
             "p": [{"x": w, "y": w * 3 // 4, "u": address} for w in (108, 216, 320, 640, 960)]}}
+    if "gif" in comment:
+        # As Reddit writes a GIF put in a comment: the GIF's address in the words, and beside
+        # the comment the MP4 it keeps of it, at a signed preview address.
+        spec = comment["gif"]
+        media = f"sample-{spec['scene']}-{spec['seed']}-800x600"
+        gif = f"https://i.redd.it/{media}.gif"
+        mp4 = f"https://preview.redd.it/{media}.gif?format=mp4&s=sample"
+        body = f"{body}\n\n{gif}"
+        extra["media_metadata"] = {media: {
+            "status": "valid", "e": "AnimatedImage", "m": "image/gif", "id": media,
+            "s": {"x": 800, "y": 600, "gif": gif, "mp4": mp4}}}
+    if "video" in comment:
+        # As Reddit writes a video put in a comment: a link to its player page on the site.
+        body = (f"{body}\n\nhttps://www.reddit.com/link/{post['id']}/video/"
+                f"sampleclip{comment['video']}/player")
     return {"kind": "t1", "data": {
         "id": comment["id"], "name": f"t1_{comment['id']}", "author": comment["author"],
         "author_fullname": f"t2_{comment['author']}", "body": body,
@@ -530,11 +548,16 @@ def make_video(vid: str) -> Path | None:
     folder = VIDEOS / vid
     if (folder / "DASHPlaylist.mpd").is_file():
         return folder
-    worlds = world()
-    post = next((p for p in worlds["posts"] if f"sample{p['id']}" == vid and "video" in p), None)
-    if not post:
-        return None
-    spec = post["video"]
+    if vid.startswith("sampleclip"):
+        # A video put in a comment, named by its clip.
+        spec = {"clip": vid[len("sampleclip"):], "seconds": 600}
+    else:
+        worlds = world()
+        post = next((p for p in worlds["posts"] if f"sample{p['id']}" == vid and "video" in p),
+                    None)
+        if not post:
+            return None
+        spec = post["video"]
     seconds = int(spec.get("seconds", 30))
     folder.mkdir(parents=True, exist_ok=True)
     whole = folder / "whole.mp4"
@@ -569,6 +592,24 @@ def make_video(vid: str) -> Path | None:
     return folder
 
 
+def serve_gif_video(flow: http.HTTPFlow) -> bool:
+    """The MP4 Reddit keeps of a GIF, made once from the GIF this proxy draws."""
+    match = re.search(r"/(sample-([a-z]+)-(\d+)-(\d+)x(\d+))\.gif", flow.request.path)
+    if not match:
+        return False
+    out = VIDEOS / f"{match.group(1)}.mp4"
+    if not out.is_file():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        gif = out.with_suffix(".gif")
+        gif.write_bytes(draw_gif(match.group(2), int(match.group(3)), int(match.group(4)),
+                                 int(match.group(5))))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "3", "-i", str(gif),
+                        "-vf", "format=yuv420p,scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                        "-c:v", "libx264", "-movflags", "+faststart", str(out)], check=True)
+    flow.response = http.Response.make(200, out.read_bytes(), {"Content-Type": "video/mp4"})
+    return True
+
+
 def serve_video(flow: http.HTTPFlow) -> bool:
     match = re.fullmatch(r"/(sample\w+)/([\w.-]+)", flow.request.path.split("?")[0])
     if not match:
@@ -595,11 +636,35 @@ def serve_video(flow: http.HTTPFlow) -> bool:
     return True
 
 
+def make_every_video() -> None:
+    """Every video the world holds, made as the proxy starts: a video is measured as its thread
+    arrives, with a bounded wait, and making one on the first ask can take longer than that."""
+    worlds = world()
+    names = [f"sample{post['id']}" for post in worlds["posts"] if "video" in post]
+    for post in worlds["posts"]:
+        for comment in walk(post.get("comments", [])):
+            if "video" in comment:
+                names.append(f"sampleclip{comment['video']}")
+    for name in names:
+        try:
+            make_video(name)
+        except Exception as error:
+            logging.warning(f"could not make {name}: {error}")
+
+
+def load(loader) -> None:
+    import threading
+    threading.Thread(target=make_every_video, daemon=True).start()
+
+
 def request(flow: http.HTTPFlow) -> None:
     host = flow.request.pretty_host
     handled = False
     if host in ("oauth.reddit.com", "www.reddit.com", "reddit.com", "api.reddit.com"):
         handled = answer_reddit(flow)
+    elif host == "preview.redd.it" and "format=mp4" in flow.request.path:
+        # A GIF's MP4 is at a preview address that otherwise names the GIF, so it goes first.
+        handled = serve_gif_video(flow)
     elif host in ("i.redd.it", "preview.redd.it", "styles.redditmedia.com", "b.thumbs.redditmedia.com"):
         handled = serve_picture(flow)
     elif host == "v.redd.it":

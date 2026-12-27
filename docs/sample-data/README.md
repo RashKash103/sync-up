@@ -89,6 +89,12 @@ and answer it in `answer_reddit`.
   long each shot waited. A full run of about 150 shots takes 30 to 35 minutes.
 - **Each shot starts with Sync's cache emptied** as well as its settings cleared: a comment one
   shot filtered was otherwise drawn as *[filtered]* in every later shot of that thread.
+- **Each shot also empties the app's own caches**, ExoPlayer's included: a video player that
+  kept a wrong answer plays it again rather than asking. So a video in a comment, which is
+  drawn in place only once a still of it has been fetched, needs its thread opened twice in
+  one shot (back, then the same address again).
+- **A comment can carry a `gif:` or a `video:`**, written as Reddit writes them: the GIF's
+  address with its MP4 beside the comment, and a video as a link to its player page.
 - **Tap a button by its words, not its place** (`tap: Next`, `tap: Accept`), wherever a page
   has to load first: a tap by place can land before the page and skip it.
 

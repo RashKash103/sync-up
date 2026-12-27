@@ -1,5 +1,15 @@
 ---
 patch: Scrub through GIFs
+capture:
+  gif-as-video:
+    open: "https://www.reddit.com/r/SampleClips/comments/smp016/"
+    settings: {sync_up_inline_comment_media: true}
+    wait: 14
+    between: 0.5
+    then: ["input tap 436 1470", "sleep 1.5"]
+    crop: [0, 0.2, 1, 1]
+pictures:
+  - {shot: gif-as-video.webp, caption: "A GIF from a comment, playing as its video, with a position bar"}
 ---
 
 Opens a GIF Reddit hosts, such as one linked in a comment, as a video with a position bar, so

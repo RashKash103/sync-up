@@ -158,9 +158,11 @@ def write_settings(values: dict, files: dict | None = None) -> None:
             root.remove(element)
         element_for(root, key, value)
     put_file(PREFS, root)
-    # Sync's cache of posts and comments, so nothing one shot drew is read back by the next: a
-    # comment cached as filtered stays filtered. The copy is signed out, so it holds no account.
-    shell(f"run-as {PACKAGE} sh -c 'rm -f databases/db_reddit_sync databases/db_reddit_sync-*'")
+    # Sync's caches, so nothing one shot fetched or drew is read back by the next: a comment
+    # cached as filtered stays filtered, and the video player plays what it kept rather than
+    # asking again. The copy is signed out, so its database holds no account.
+    shell(f"run-as {PACKAGE} sh -c 'rm -rf databases/db_reddit_sync databases/db_reddit_sync-* "
+          f"databases/exoplayer_internal.db* cache/*'")
     for name in FILES:
         shell(f"run-as {PACKAGE} rm -f shared_prefs/{name}.xml")
     for name, held in (files or {}).items():
