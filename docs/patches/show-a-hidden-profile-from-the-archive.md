@@ -1,5 +1,13 @@
 ---
 patch: Show a hidden profile from the archive
+capture:
+  hidden-profile:
+    settings: {ui_mode_new: 1}
+    open: https://www.reddit.com/user/sample_quiet
+    crop: [0, 0, 1, 0.56]
+    wait: 8
+pictures:
+  - {shot: hidden-profile.webp, caption: "A profile Reddit lists as empty, filled in from the archive"}
 ---
 Fills in a profile whose owner has hidden their posts and comments, from what Project Arctic
 Shift recorded while they were public.

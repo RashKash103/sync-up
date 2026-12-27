@@ -622,6 +622,10 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
     if match and match.group(1) in worlds["users"]:
         name, what = match.group(1), match.group(2).lower()
         children = []
+        if worlds["users"][name].get("hidden"):
+            # An account that has hidden its profile: Reddit lists nothing at all.
+            answer(flow, listing([]))
+            return True
         if what in ("overview", "submitted"):
             children += [{"kind": "t3", "data": post_data(p, worlds)}
                          for p in worlds["posts"] if p["author"] == name]
@@ -946,6 +950,16 @@ def answer_any(flow: http.HTTPFlow) -> None:
                                  "body": comment["body"], "score": comment["score"],
                                  "created_utc": int(created(comment["hours"])),
                                  "link_id": f"t3_{post['id']}", "subreddit": post["subreddit"]})
+        answer(flow, {"data": kept})
+        handled = True
+    elif host == "arctic-shift.photon-reddit.com" and "/posts/search" in flow.request.path:
+        # A hidden profile's posts, newest first, as the archive recorded them.
+        author = flow.request.query.get("author", "").lower()
+        before = float(flow.request.query.get("before") or 0)
+        kept = [post_data(p, world()) for p in world().get("archive") or []
+                if p["author"].lower() == author]
+        kept = [p for p in kept if not before or p["created_utc"] < before]
+        kept.sort(key=lambda p: -p["created_utc"])
         answer(flow, {"data": kept})
         handled = True
     elif host in ("arctic-shift.photon-reddit.com", "web.archive.org", "archive.org"):

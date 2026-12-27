@@ -69,6 +69,8 @@ users:
   sample_reader: {karma: 120, age_days: 45}
   sample_wanderer: {karma: 2075, age_days: 760}
   sample_viajera: {karma: 930, age_days: 410}
+  # Has hidden their posts and comments, so Reddit lists nothing; only the archive has them.
+  sample_quiet: {karma: 5120, age_days: 1300, hidden: true}
 
 posts:
   - id: smp001
@@ -372,3 +374,35 @@ instagram:
       comments:
         - {author: sample_potter, text: "Those look perfect. Which variety?", likes: 18, hours: 6}
         - {author: sample_balcony, text: "Twice the size on a balcony is a win. Mine have not opened yet.", likes: 9, hours: 5}
+
+# What Project Arctic Shift recorded of profiles Reddit no longer lists. Never in a feed.
+archive:
+  - id: smq001
+    subreddit: SampleTrails
+    author: sample_quiet
+    title: The red rock overlook, an hour before the heat
+    picture: {scene: mountains, seed: 52}
+    score: 640
+    hours: 30
+  - id: smq002
+    subreddit: HomeBakingLab
+    author: sample_quiet
+    title: Rye starter, day five. Is this enough rise?
+    picture: {scene: bread, seed: 44}
+    score: 211
+    hours: 60
+  - id: smq003
+    subreddit: TinkerBench
+    author: sample_quiet
+    title: Swapped the clock radio's dial lamp for a warm white LED
+    picture: {scene: circuit, seed: 19}
+    score: 158
+    hours: 90
+  # Kept off sample_hiker's own profile by its author, though it is still at its link.
+  - id: smq004
+    subreddit: SampleTrails
+    author: sample_hiker
+    title: Packing list for a night above the tree line
+    text: "Bag rated to minus five, a spare pair of socks in a dry bag, and twice the water you think."
+    score: 433
+    hours: 1

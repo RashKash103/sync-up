@@ -1,5 +1,14 @@
 ---
 patch: Show posts hidden from a profile
+capture:
+  hidden-posts-shown:
+    settings: {ui_mode_new: 1}
+    open: https://www.reddit.com/user/sample_hiker
+    then: ["sleep 3", "tap: Show hidden posts"]
+    crop: [0, 0, 1, 0.88]
+    wait: 8
+pictures:
+  - {shot: hidden-posts-shown.webp, caption: "A post its author kept off their profile, filled back in and marked hidden"}
 ---
 Adds a *Show hidden posts* chip to a profile, which fills in the posts and comments Reddit
 keeps off it from Project Arctic Shift.
