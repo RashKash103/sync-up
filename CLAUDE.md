@@ -144,8 +144,11 @@ count, and the list leaves hidden rows out. General in tablet mode hides two who
 a search for `Autohide FAB` landed among the gestures, on a control build as on ours, while
 portrait was right. `searchedRowPatch` (`SearchedRow`) stands in for that scroll, counting only
 the rows shown, to any depth, a frame later, and puts the row a quarter of the way down. The
-same path serves `sync-settings://` links. Note that `o2` still skips the scroll where `b4` found
-nothing, which is a row more than one category deep.
+same path serves `sync-settings://` links. `o2` skipped the scroll wherever `b4` found nothing,
+which is any row more than one category deep, so that test is taken out (no row in Sync's XML is
+nested that deep today; anything built at run time is). **The highlight is Sync's too**: a plain
+`ColorDrawable` set as the row's foreground on every bind, so on Glass's and Expressive's rounded
+rows its square corners stood out; `RoundedHighlight` gives it the row's shape.
 
 ### A patch that touches the settings must be tested against Backup
 

@@ -585,6 +585,7 @@ public final class GlassLook {
                     uncard(child);
                 }
                 unpadRow(child);
+                app.morphe.extension.syncforreddit.ui.RoundedHighlight.giveBack(child);
                 continue;
             }
             padRow(child);
@@ -614,6 +615,8 @@ public final class GlassLook {
             float foot = last ? radius : 0f;
             wear(child, () -> palette.piece(top, foot, density));
             GlassMotion.pressable(child);
+            // Sync's highlight of a searched row, in the piece's shape rather than square.
+            app.morphe.extension.syncforreddit.ui.RoundedHighlight.round(child, top, foot, 0);
         }
     }
 
