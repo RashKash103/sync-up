@@ -1,5 +1,13 @@
 ---
 patch: Stop comments ghosting as a thread folds
+capture:
+  comments-fold:
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    settings: {collapse_parent: true}
+    crop: [0, 0.5, 1, 0.9]
+    record: {steps: ["true", "input swipe 400 1160 400 1160 900", "input swipe 400 1160 400 1160 900"], between: 1.5, seconds: 1.5}
+pictures:
+  - {shot: comments-fold.mp4, caption: "A thread folded and opened again, with Collapse parent comment on"}
 ---
 Collapsing or expanding a comment no longer draws the thread twice over for a moment. The
 comments fold into the space they take up, so nothing is drawn over anything.
