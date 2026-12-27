@@ -89,6 +89,28 @@ public final class IconSets {
         return "Stock Sync";
     }
 
+    /** The screen opened last, whose theme carries the chosen set. */
+    private static java.lang.ref.WeakReference<Activity> latest =
+            new java.lang.ref.WeakReference<>(null);
+
+    /**
+     * Stands in for Sync's {@code Resources.getDrawable(id)}, which takes no theme: every icon
+     * a set replaces names a theme attribute, and with no theme there is nothing to draw. The
+     * theme of the screen opened last carries the set and Sync's colors, so it is borrowed.
+     */
+    public static android.graphics.drawable.Drawable unthemed(
+            android.content.res.Resources resources, int id) {
+        Activity screen = latest.get();
+        if (screen != null) {
+            try {
+                return resources.getDrawable(id, screen.getTheme());
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "icons: could not draw " + id + " with a theme: " + ex);
+            }
+        }
+        return resources.getDrawable(id);
+    }
+
     /** Called as the app starts, before any screen exists. */
     public static void watch(Application app) {
         try {
@@ -96,12 +118,15 @@ public final class IconSets {
                 @Override
                 public void onActivityCreated(Activity activity, @Nullable Bundle saved) {
                     open.add(activity);
+                    latest = new java.lang.ref.WeakReference<>(activity);
                     apply(activity);
                     popTheBar(activity);
                 }
 
                 @Override public void onActivityStarted(Activity activity) {}
-                @Override public void onActivityResumed(Activity activity) {}
+                @Override public void onActivityResumed(Activity activity) {
+                    latest = new java.lang.ref.WeakReference<>(activity);
+                }
                 @Override public void onActivityPaused(Activity activity) {}
                 @Override public void onActivityStopped(Activity activity) {}
                 @Override public void onActivitySaveInstanceState(Activity activity, Bundle out) {}
