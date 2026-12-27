@@ -1,5 +1,13 @@
 ---
 patch: Pick colors from the screen or a picture
+capture:
+  color-dialog-pickers:
+    open: "sync-settings://32-sync_up_theme_dark_links"
+    wait: 5
+    then: ["tap: Link color", "sleep 2"]
+    crop: [0, 0.5, 1, 1]
+pictures:
+  - {shot: color-dialog-pickers.webp, caption: "Sync's color dialog, with a picture and an eyedropper beside the code"}
 ---
 Adds ways to take a color in Sync's color picker, which every theme color opens: from a
 picture, with an eyedropper, or from a row of presets.

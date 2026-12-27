@@ -7,6 +7,11 @@ notes:
   sync_up_search_links: >-
     Turned off, the panel behaves exactly as Sync's own: only an address beginning `https://` is
     offered as a row, and the button and the search key search for what was typed.
+compare:
+  sync_up_search_links:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input tap 977 125", "sleep 2", "input text example.com/hot-plate-guide", "sleep 2"]
+    crop: [0, 0.02, 1, 0.33]
 ---
 Paste a link into the search panel and it opens, as if it had been tapped in a comment.
 

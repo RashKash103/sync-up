@@ -1,5 +1,13 @@
 ---
 patch: Sync's actions in the share sheet
+capture:
+  share-sheet-actions:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input swipe 624 820 624 820 800", "tap: Share", "sleep 3"]
+    anywhere: true
+    crop: [0, 0.5, 1, 0.73]
+pictures:
+  - {shot: share-sheet-actions.webp, caption: "Open in browser, Copy title, and Copy as Markdown in Android's share sheet"}
 ---
 On Android 14 and later, sharing from Sync puts three actions of its own at the top of Android's
 share sheet.
