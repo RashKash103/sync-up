@@ -15,6 +15,30 @@ capture:
     open: https://www.reddit.com/r/SampleTrails/
     crop: [0, 0.08, 1, 0.62]
 compare:
+  sync_up_look_corners:
+    settings: {sync_up_style: glass}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.08, 1, 0.62]
+  sync_up_look_spacing:
+    settings: {sync_up_style: glass}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.08, 1, 0.62]
+  sync_up_look_edge:
+    settings: {sync_up_style: glass}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.08, 1, 0.62]
+  sync_up_look_header:
+    settings: {sync_up_style: glass}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0, 1, 0.3]
+  sync_up_look_comments:
+    settings: {sync_up_style: glass}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0.5, 1, 0.95]
+  sync_up_look_comment_panes:
+    settings: {sync_up_style: glass}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0, 0.5, 1, 0.95]
   sync_up_look_waves:
     settings: {sync_up_style: glass}
     open: "https://www.reddit.com/r/SampleTrails/"
