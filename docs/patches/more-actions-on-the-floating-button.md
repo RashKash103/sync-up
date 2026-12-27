@@ -12,6 +12,15 @@ notes:
     Replaces Sync's *Show FAB* and *Main action*. The first action on the list is what the button
     does when tapped; the rest stand beside it, nearest first. Turn everything off and there is
     no floating button.
+compare:
+  sync_up_fab_orientation:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    settings: {main_fab_hide: false, main_fab_display: true, main_fab_action: "2", sync_up_fab_slot_1: "18", sync_up_fab_slot_2: "3", sync_up_fab_slot_3: "5"}
+    crop: [0.3, 0.55, 1, 0.88]
+  sync_up_fab_separators:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    settings: {main_fab_hide: false, main_fab_display: true, main_fab_action: "2", sync_up_fab_slot_1: "18", sync_up_fab_slot_2: "3", sync_up_fab_slot_3: "5"}
+    crop: [0.3, 0.55, 1, 0.88]
 capture:
   fab-editor:
     open: "sync-settings://5-sync_up_fab_buttons"

@@ -83,7 +83,7 @@ and answer it in `answer_reddit`.
 ## Things that cost a round
 
 - **A shot waits for the screen, not the clock.** After opening, it captures until three in a
-  row match (at least 2.5 seconds, at most `wait` plus 4), so a page still loading is not kept.
+  row match (at least 5 seconds, at most `wait` plus 4), so a page still loading is not kept.
   A screen that never stops moving takes the longest wait. It does not make a run much faster
   here: Sync settles 8 to 10 seconds after a cold start on this emulator, and the log says how
   long each shot waited. A full run of about 150 shots takes 30 to 35 minutes.

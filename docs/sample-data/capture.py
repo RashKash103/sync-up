@@ -181,7 +181,7 @@ def grab() -> Image.Image:
     return Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
 
 
-def settle(most: float, least: float = 2.5) -> None:
+def settle(most: float, least: float = 5) -> None:
     """Waits until the screen stops changing: three captures in a row that match, after at
     least `least` seconds and at most `most`. Three, so a blank screen that is still for a
     moment before the content arrives is not taken for a finished one. A screen that never
