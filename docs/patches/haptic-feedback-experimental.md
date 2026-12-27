@@ -9,6 +9,14 @@ notes:
   sync_up_haptics: >-
     With it off, Sync's own swipe buzz and the navigation pill's plain tap are left as they were.
     *Advanced haptics* beside it opens a switch for each thing that can be felt.
+capture:
+  haptics-page:
+    open: "sync-settings://8500-sync_up_haptics_votes"
+    settings: {sync_up_haptics: true}
+    wait: 5
+screens:
+  sync_up_haptics:
+    - {shot: haptics-page.webp, caption: "Advanced haptics: a switch for each thing that can be felt"}
 ---
 
 Light, shaped taps for the things a finger does in Sync, following Google's haptics guidance.

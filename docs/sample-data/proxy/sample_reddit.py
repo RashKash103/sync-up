@@ -340,6 +340,16 @@ def post_data(post: dict, worlds: dict) -> dict:
         domain = re.sub(r"^https?://([^/]+).*$", r"\1", post["link"])
         data.update({"url": post["link"], "url_overridden_by_dest": post["link"],
                      "domain": domain, "post_hint": "link", "thumbnail": "default"})
+        if "thumb" in post:
+            # Reddit's preview of the page the link leads to, as it sends with a link post.
+            source = picture_url(post["thumb"], 1200, 630)
+            data.update({"thumbnail": picture_url(post["thumb"], 140, 74),
+                         "thumbnail_width": 140, "thumbnail_height": 74,
+                         "preview": {"enabled": False, "images": [{
+                             "id": pid, "source": {"url": source, "width": 1200, "height": 630},
+                             "resolutions": [{"url": picture_url(post["thumb"], w, w * 63 // 120),
+                                              "width": w, "height": w * 63 // 120}
+                                             for w in (108, 216, 320, 640, 960)]}]}})
     else:
         data.update({"url": f"https://www.reddit.com{permalink}", "domain": f"self.{sub}",
                      "is_self": True, "selftext": post.get("text", ""), "thumbnail": "self",

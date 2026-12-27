@@ -126,6 +126,7 @@ posts:
     author: sample_tinkerer
     title: "Guide: soldering surface-mount parts with a hot plate"
     link: https://example.com/hot-plate-guide
+    thumb: {scene: circuit, seed: 4}
     text: |
       Wrote this up after a few people asked. The hot plate I used is the one from
       https://example.org/parts, and the full write-up is at the link above.
