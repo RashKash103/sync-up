@@ -119,6 +119,11 @@ posts:
     author: sample_reader
     title: First time above the tree line
     picture: {scene: mountains, seed: 51}
+    comments:
+      - {id: c010, author: sample_reader, score: 140, hours: 17, removed: true,
+         body: "Which trail did you take up? The north ridge was closed last week."}
+      - {id: c011, author: sample_hiker, score: 52, hours: 16,
+         body: "Beautiful light. The valley below looks like it's full of fog."}
     score: 921
     hours: 19
   - id: smp007

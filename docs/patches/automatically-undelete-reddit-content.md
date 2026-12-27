@@ -1,5 +1,11 @@
 ---
 patch: Automatically undelete Reddit content
+capture:
+  undeleted-comment:
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp006/"
+    crop: [0, 0.51, 1, 0.68]
+pictures:
+  - {shot: undeleted-comment.webp, caption: "A comment a moderator removed, put back from the archive and marked as removed"}
 ---
 Restores the text of removed posts and comments from Project Arctic Shift as a thread opens,
 with a note under the author saying why it was taken down. Nothing has to be tapped.

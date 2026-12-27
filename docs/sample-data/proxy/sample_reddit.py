@@ -414,8 +414,12 @@ def comment_data(comment: dict, post: dict, parent: str, depth: int) -> dict:
         # As Reddit writes a video put in a comment: a link to its player page on the site.
         body = (f"{body}\n\nhttps://www.reddit.com/link/{post['id']}/video/"
                 f"sampleclip{comment['video']}/player")
+    author = comment["author"]
+    if comment.get("removed"):
+        # As Reddit answers for a comment a moderator removed: the words and the name gone.
+        body, author = "[removed]", "[deleted]"
     return {"kind": "t1", "data": {
-        "id": comment["id"], "name": f"t1_{comment['id']}", "author": comment["author"],
+        "id": comment["id"], "name": f"t1_{comment['id']}", "author": author,
         "author_fullname": f"t2_{comment['author']}", "body": body,
         "body_html": None, "score": comment["score"], "ups": comment["score"], "downs": 0,
         "created_utc": created(comment["hours"]), "created": created(comment["hours"]),
@@ -673,8 +677,21 @@ def request(flow: http.HTTPFlow) -> None:
         # Reddit's stock avatar, drawn as a plain circle in the color its name gives.
         color = re.search(r"_([0-9A-Fa-f]{6})\.png$", flow.request.path)
         handled = serve_avatar(flow, "#" + (color.group(1) if color else "FF8717"))
+    elif host == "arctic-shift.photon-reddit.com" and "/comments/ids" in flow.request.path:
+        # The archive kept the comments a moderator later removed, as they were written.
+        wanted = set(flow.request.query.get("ids", "").split(","))
+        kept = []
+        for post in world()["posts"]:
+            for comment in walk(post.get("comments", [])):
+                if comment.get("removed") and comment["id"] in wanted:
+                    kept.append({"id": comment["id"], "author": comment["author"],
+                                 "body": comment["body"], "score": comment["score"],
+                                 "created_utc": int(created(comment["hours"])),
+                                 "link_id": f"t3_{post['id']}", "subreddit": post["subreddit"]})
+        answer(flow, {"data": kept})
+        handled = True
     elif host in ("arctic-shift.photon-reddit.com", "web.archive.org", "archive.org"):
-        # The archives the undelete patches ask hold nothing about a world that never was.
+        # Nothing else is archived about a world that never was.
         answer(flow, {"data": []})
         handled = True
     elif host in ("example.com", "example.org", "www.example.com"):
