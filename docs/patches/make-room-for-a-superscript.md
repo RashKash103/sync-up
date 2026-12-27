@@ -1,5 +1,7 @@
 ---
 patch: Make room for a superscript
+pictures:
+  - {shot: citations-in-a-post.webp, caption: "Lines holding a raised citation, with room above them"}
 ---
 
 Stops a comment that starts with superscript text from being drawn with its top cut off.

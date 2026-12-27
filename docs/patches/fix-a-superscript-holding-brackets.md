@@ -1,5 +1,11 @@
 ---
 patch: Fix a superscript holding brackets
+capture:
+  citations-in-a-post:
+    open: "https://www.reddit.com/r/TinkerBench/comments/smp020/"
+    crop: [0, 0.17, 1, 0.29]
+pictures:
+  - {shot: citations-in-a-post.webp, caption: "Citations written as [^(\\[1\\])](address), drawn raised, with their brackets"}
 ---
 
 Draws a superscript holding brackets, such as a Wikipedia citation marker, as a small raised

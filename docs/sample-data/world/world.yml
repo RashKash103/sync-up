@@ -221,6 +221,17 @@ posts:
     picture: {scene: sketch, seed: 1}
     score: 52
     hours: 50
+  - id: smp020
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: How the weather display keeps time
+    text: |
+      ^(Short version: it asks the station once a minute.)
+
+      The clock drifts about two seconds a day without a time source[^(\[1\])](https://example.org/clock-drift),
+      so it checks in every night[^(\[2\])](https://example.org/ntp) and corrects itself.
+    score: 88
+    hours: 70
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener
