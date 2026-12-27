@@ -104,6 +104,11 @@ def compare_name(key: str, value) -> str:
 #: them taken out, so one shot's settings are never left behind for the next.
 TOUCHED: set[str] = set()
 
+#: Keys whose absence means something to Sync, so the slate writes them rather than taking
+#: them out: with no `show___onboarding` at all, Sync takes it for a first start and shows its
+#: setup over every shot after the one that set it.
+RESTING: dict = {"show___onboarding": False}
+
 
 def write_settings(values: dict) -> None:
     """Writes each value into the copy's own settings file, over a slate with every key any
@@ -115,7 +120,7 @@ def write_settings(values: dict) -> None:
     for element in list(root):
         if element.get("name") in TOUCHED:
             root.remove(element)
-    for key, value in values.items():
+    for key, value in {**{k: v for k, v in RESTING.items() if k in TOUCHED}, **values}.items():
         for element in root.findall(f"*[@name='{key}']"):
             root.remove(element)
         if isinstance(value, bool):
@@ -145,14 +150,21 @@ def screen(dark: bool, tablet: bool) -> None:
 
 
 def open_target(target: str) -> None:
+    """Opens the shot's screen in a task of its own, cleared first: a force stop leaves the
+    task behind, and opening into it brings back whatever the last shot left on top, such as
+    the setup."""
+    fresh = "-f 0x10008000"  # FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK
     if target == "feed":
         # Sync's own front page, opened as its icon opens it. A bare reddit.com address is not
         # one Sync claims, so Android hands it to the browser.
-        shell(f"monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1")
+        launcher = shell("cmd package resolve-activity --brief -a android.intent.action.MAIN "
+                         f"-c android.intent.category.LAUNCHER {PACKAGE}").strip().splitlines()[-1]
+        shell(f"am start {fresh} -a android.intent.action.MAIN "
+              f"-c android.intent.category.LAUNCHER -n {launcher}")
     elif target.startswith("sync-settings://"):
-        shell(f"am start -a android.intent.action.VIEW -d '{target}' -p {PACKAGE}")
+        shell(f"am start {fresh} -a android.intent.action.VIEW -d '{target}' -p {PACKAGE}")
     else:
-        shell(f"am start -a android.intent.action.VIEW -d '{target}' -n {INTENT}")
+        shell(f"am start {fresh} -a android.intent.action.VIEW -d '{target}' -n {INTENT}")
 
 
 def step(command: str) -> None:
@@ -196,6 +208,9 @@ def take(shot: dict) -> Image.Image:
     if PACKAGE + "/" not in front:
         raise RuntimeError(f"something else is in front of Sync Docs: {front.strip()}")
     picture = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
+    # Steps to put things back, such as letting go of a gesture held for the capture.
+    for command in shot.get("after") or []:
+        step(command)
     crop = shot.get("crop")
     if crop:
         w, h = picture.size

@@ -3,6 +3,58 @@ patch: Sync Up in Sync's setup
 settings:
   - key: sync_up_kofi
     where: Sync's setup > Sync Up
+capture:
+  setup-navigation:
+    open: feed
+    settings: {show___onboarding: true}
+    wait: 6
+    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    crop: [0, 0.03, 1, 0.9]
+  setup-style:
+    open: feed
+    settings: {show___onboarding: true}
+    wait: 6
+    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    crop: [0, 0.03, 1, 0.9]
+  setup-menus:
+    open: feed
+    settings: {show___onboarding: true}
+    wait: 6
+    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    crop: [0, 0.03, 1, 0.9]
+  setup-media-badges:
+    open: feed
+    settings: {show___onboarding: true}
+    wait: 6
+    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    crop: [0, 0.03, 1, 0.9]
+  setup-settings:
+    open: feed
+    settings: {show___onboarding: true}
+    wait: 6
+    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    crop: [0, 0.03, 1, 0.9]
+  setup-mature:
+    open: feed
+    settings: {show___onboarding: true}
+    wait: 6
+    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    crop: [0, 0.03, 1, 0.9]
+  setup-sync-up:
+    open: feed
+    settings: {show___onboarding: true}
+    wait: 6
+    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input
+        tap 1076 1822]
+    crop: [0, 0.03, 1, 0.9]
+pictures:
+  - {shot: setup-navigation.webp, caption: "Navigation type, with Floating"}
+  - {shot: setup-style.webp, caption: "Style"}
+  - {shot: setup-menus.webp, caption: "Menus"}
+  - {shot: setup-media-badges.webp, caption: "Media badges"}
+  - {shot: setup-settings.webp, caption: "Sync's Settings page, with a few of Sync Up's"}
+  - {shot: setup-mature.webp, caption: "Mature content"}
+  - {shot: setup-sync-up.webp, caption: "Sync Up"}
 ---
 Adds pages to Sync's own setup, drawn as Sync's own and marked *Sync Up*, so the main choices
 these patches offer can be made on the first start.

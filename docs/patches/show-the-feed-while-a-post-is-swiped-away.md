@@ -1,5 +1,13 @@
 ---
 patch: Show the feed while a post is swiped away
+capture:
+  swiped-away:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    between: 0.3
+    then: ["input tap 400 826", "sleep 3", "input motionevent DOWN 200 1300", "input motionevent MOVE 260 1300", "input motionevent MOVE 400 1305", "input motionevent MOVE 560 1310", "input motionevent MOVE 640 1310"]
+    after: ["input motionevent UP 640 1310"]
+pictures:
+  - {shot: swiped-away.webp, caption: "A post half swiped away, with the feed it was opened from beneath it"}
 ---
 Shows the feed behind a post as you drag the post aside, instead of a black screen.
 

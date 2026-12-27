@@ -211,7 +211,7 @@ def post_data(post: dict, worlds: dict) -> dict:
         "link_flair_richtext": [], "link_flair_background_color": "",
         "link_flair_text_color": "dark", "author_flair_text": None, "author_flair_richtext": [],
         "author_flair_type": "text", "author_premium": False, "num_crossposts": 0,
-        "suggested_sort": None, "thumbnail_height": None, "thumbnail_width": None,
+        "suggested_sort": post.get("suggested_sort"), "thumbnail_height": None, "thumbnail_width": None,
         "send_replies": True, "contest_mode": False, "whitelist_status": "all_ads",
     }
     if "picture" in post:

@@ -87,4 +87,9 @@ and answer it in `answer_reddit`.
   is only drawn covered where it is drawn large; the List view simply leaves it out.
 - **A spoiler's picture is drawn blurred by Reddit in its thread**, and Sync draws no picture for
   a spoiler in the Small cards view at all, so the spoiler cover has no shot yet.
+- **Some keys mean something by being absent.** With no `show___onboarding`, Sync shows its
+  setup as on a first start, so the slate writes it false (`RESTING` in `capture.py`) rather than
+  taking it out. Add any other such key there.
+- **A setting Sync reads as text is written as text**: `comment_sort_preference: "6"`, not `6`,
+  or the app will not start (`ui_mode_new` is the opposite, a number).
 - **A GIF plays in the Cards view**, and a playing GIF has no badge.

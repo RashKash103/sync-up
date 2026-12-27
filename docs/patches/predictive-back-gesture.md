@@ -22,6 +22,12 @@ notes:
   sync_up_predictive_back_inside: >-
     Going back to the Posts tab, or to your home feed after opening a subreddit in its place.
     What was there before grows in once it has loaded.
+compare:
+  sync_up_predictive_back_style:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    between: 0.3
+    then: ["input tap 400 826", "sleep 3", "input motionevent DOWN 3 1000", "input motionevent MOVE 100 1000", "input motionevent MOVE 250 1005", "input motionevent MOVE 400 1010", "input motionevent MOVE 480 1010"]
+    after: ["input motionevent UP 480 1010"]
 ---
 On Android 14 and later, everything that back closes shows what is beneath as you swipe:
 screens slide or shrink away, sheets sink, and menus and dialogs shrink.

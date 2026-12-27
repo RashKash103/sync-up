@@ -1,5 +1,11 @@
 ---
 patch: Hide the online count
+capture:
+  subreddit-header-count:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0.13, 1, 0.27]
+pictures:
+  - {shot: subreddit-header-count.webp, caption: "A subreddit's header with the member count alone"}
 ---
 
 Takes the number of people online off a subreddit's header and *About* page.

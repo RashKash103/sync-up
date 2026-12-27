@@ -9,6 +9,19 @@ settings:
     where: Change view > Customize view
   - key: sync_up_view_feeds
     where: Change view > Customize view
+capture:
+  view-for-a-feed:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    settings: {ui_mode_new: 0, per_sub_views_: "sampletrails###3"}
+    then: ["input tap 1194 125", "tap: Change"]
+    crop: [0, 0.45, 1, 0.985]
+  customize-a-feeds-view:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    settings: {ui_mode_new: 0, per_sub_views_: "sampletrails###3"}
+    then: ["input tap 1194 125", "tap: Change", "tap: Customize view", "sleep 2"]
+pictures:
+  - {shot: view-for-a-feed.webp, caption: "Change view on a feed with a view of its own"}
+  - {shot: customize-a-feeds-view.webp, caption: "Customize view, opened on that feed's view"}
 ---
 Makes *Change view* and *Customize view* about the feed they are opened on, so a feed with a
 view of its own can be changed and customized without touching the default.

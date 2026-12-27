@@ -48,6 +48,12 @@ notes:
   sync_up_theme_light_pill: >-
     For the [navigation pill](#navigation-pill). On *Auto*, the colors of Sync's own callout
     cards. The pill's opacity and frosted glass still apply on top.
+capture:
+  theme-management-colors:
+    open: "sync-settings://32-sync_up_theme_dark_links"
+    wait: 5
+pictures:
+  - {shot: theme-management-colors.webp, caption: "The colors this adds, in Theme management"}
 ---
 Adds eleven colors to Sync's *Theme management*, beside its own highlight, primary text, and
 secondary text, each set separately for dark mode and light mode.
