@@ -757,10 +757,10 @@ public final class Threads {
             // move, with the inside corners of its steps filled round and a fine line between
             // each comment.
             java.util.Collections.sort(rows, (a, b) -> Float.compare(a.getY(), b.getY()));
-            // Fainter than a divider anywhere else: it only marks where one comment ends.
-            int variant = Colors.outlineVariant(dark);
-            line.setColor((variant & 0x00FFFFFF) | ((dark ? 0x80 : 0x99) << 24));
-            float hair = Math.max(1f, density * 0.5f);
+            // A divider in the outline variant, a dp thick: at 60% and half a dp it was too
+            // faint to see where one comment ended.
+            line.setColor(Colors.outlineVariant(dark) | 0xFF000000);
+            float hair = Math.max(1f, density);
             View above = null;
             RectF aboveSegment = new RectF();
             path.reset();
