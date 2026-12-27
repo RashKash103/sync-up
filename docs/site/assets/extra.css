@@ -183,3 +183,13 @@
 .md-typeset .su-pic.su-page-pic { display: block; visibility: visible; margin: 1rem 0; max-width: 28rem; }
 .md-typeset .su-page-strip figure { width: 70%; max-width: 20rem; }
 .md-typeset .su-page-strip .su-pic { display: block; visibility: visible; }
+
+/* The Ko-fi button on the home page: filled in a deeper shade of Ko-fi's coral, dark enough for white words, so in either scheme it reads as
+   a button to press rather than an outlined one that looks turned off. */
+.md-typeset .md-button.su-kofi {
+  background: #d6403d; border-color: #d6403d; color: #fff;
+}
+.md-typeset .md-button.su-kofi:hover, .md-typeset .md-button.su-kofi:focus {
+  background: #bb3330; border-color: #bb3330; color: #fff;
+}
+.md-typeset .md-button.su-kofi .twemoji { vertical-align: -0.15em; }

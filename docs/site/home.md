@@ -12,7 +12,7 @@ with your own Reddit client ID, fixes what broke when Reddit changed its API, an
 deal Sync never had.
 
 [Add to Morphe Manager](https://morphe.software/add-source?github=RashKash103/sync-up){ .md-button .md-button--primary }
-[Support on Ko-fi](https://ko-fi.com/rkashem){ .md-button }
+[:material-coffee-outline: Support on Ko-fi](https://ko-fi.com/rkashem){ .md-button .su-kofi }
 
 !!! warning "Built mostly with AI"
 
