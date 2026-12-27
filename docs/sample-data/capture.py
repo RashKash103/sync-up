@@ -235,6 +235,10 @@ def record(shot: dict, out: Path) -> None:
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
     time.sleep(float(shot.get("wait", 8)))
+    # Steps that set the scene, before anything is recorded.
+    for command in shot.get("then") or []:
+        step(command)
+        time.sleep(float(shot.get("between", 1.5)))
     spec = shot["record"]
     slowdown = int(spec.get("slowdown", 5))
     raw = out.with_suffix(".raw.webm")

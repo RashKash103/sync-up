@@ -22,6 +22,7 @@ import json
 import logging
 import random
 import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -449,6 +450,69 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
     return False
 
 
+#: Videos are made once, from a post's own picture panned across its length, and kept here as
+#: Reddit serves them: a DASH manifest and an HLS playlist over the same files.
+VIDEOS = Path(__file__).resolve().parents[1] / "build" / "videos"
+
+
+def make_video(vid: str) -> Path | None:
+    folder = VIDEOS / vid
+    if (folder / "DASHPlaylist.mpd").is_file():
+        return folder
+    worlds = world()
+    post = next((p for p in worlds["posts"] if f"sample{p['id']}" == vid and "video" in p), None)
+    if not post:
+        return None
+    spec = post["video"]
+    seconds = int(spec.get("seconds", 30))
+    folder.mkdir(parents=True, exist_ok=True)
+    still = folder / "still.png"
+    still.write_bytes(draw_scene(spec["scene"], int(spec.get("seed", 1)), 1600, 1200))
+    whole = folder / "whole.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", str(still),
+         "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", str(seconds),
+         "-vf", f"crop=960:720:x='640*t/{seconds}':y='480*t/{seconds}',format=yuv420p",
+         "-c:v", "libx264", "-preset", "veryfast", "-g", "60", "-c:a", "aac", "-shortest",
+         str(whole)], check=True)
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(whole), "-map", "0:v", "-map", "0:a",
+         "-c", "copy", "-f", "dash", "-single_file", "1", "-use_template", "0",
+         "-use_timeline", "0", "-adaptation_sets", "id=0,streams=v id=1,streams=a",
+         str(folder / "DASHPlaylist.mpd")], check=True)
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(whole), "-c", "copy", "-f", "hls",
+         "-hls_time", "4", "-hls_playlist_type", "vod", "-hls_flags", "single_file",
+         str(folder / "HLSPlaylist.m3u8")], check=True)
+    return folder
+
+
+def serve_video(flow: http.HTTPFlow) -> bool:
+    match = re.fullmatch(r"/(sample\w+)/([\w.-]+)", flow.request.path.split("?")[0])
+    if not match:
+        return False
+    folder = make_video(match.group(1))
+    name = match.group(2)
+    if name.startswith("CMAF_") or name.startswith("DASH_"):
+        name = "whole.mp4"
+    if not folder or not (folder / name).is_file():
+        return False
+    data = (folder / name).read_bytes()
+    kind = {"mpd": "application/dash+xml", "m3u8": "application/vnd.apple.mpegurl",
+            "ts": "video/mp2t"}.get(name.rsplit(".", 1)[-1], "video/mp4")
+    wanted = re.fullmatch(r"bytes=(\d+)-(\d*)", flow.request.headers.get("Range", ""))
+    if wanted:
+        start = int(wanted.group(1))
+        end = int(wanted.group(2)) if wanted.group(2) else len(data) - 1
+        flow.response = http.Response.make(206, data[start:end + 1], {
+            "Content-Type": kind, "Accept-Ranges": "bytes",
+            "Content-Range": f"bytes {start}-{end}/{len(data)}"})
+    else:
+        flow.response = http.Response.make(200, data, {"Content-Type": kind,
+                                                       "Accept-Ranges": "bytes"})
+    return True
+
+
 def request(flow: http.HTTPFlow) -> None:
     host = flow.request.pretty_host
     handled = False
@@ -456,6 +520,8 @@ def request(flow: http.HTTPFlow) -> None:
         handled = answer_reddit(flow)
     elif host in ("i.redd.it", "preview.redd.it", "styles.redditmedia.com", "b.thumbs.redditmedia.com"):
         handled = serve_picture(flow)
+    elif host == "v.redd.it":
+        handled = serve_video(flow)
     elif host == "www.redditstatic.com" and flow.request.path.endswith(".png"):
         # Reddit's stock avatar, drawn as a plain circle in the color its name gives.
         color = re.search(r"_([0-9A-Fa-f]{6})\.png$", flow.request.path)

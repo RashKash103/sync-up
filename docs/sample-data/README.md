@@ -67,7 +67,9 @@ run as often as it takes. Set `http_proxy :0` again when done.
 ## Growing the world
 
 Add subreddits, users, posts, and comments to `world/world.yml`. Every name must be invented.
-A picture is `{scene: mountains, seed: 11}`; the scenes are `mountains`, `bread`, `garden`,
+A video post's `video: {scene, seed, seconds}` is made with `ffmpeg` the first time it is
+asked for, as the picture panned across its length, and served as Reddit serves one: a DASH
+manifest and an HLS playlist, with byte ranges. A picture is `{scene: mountains, seed: 11}`; the scenes are `mountains`, `bread`, `garden`,
 and `circuit`, and a new one is a function in the proxy script.
 
 The proxy writes every request it could not answer to `build/unanswered.log`. A screen that

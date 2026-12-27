@@ -21,6 +21,18 @@ notes:
     Capped at the video's length, so a short clip is always reachable end to end.
   sync_up_video_seek_precision: >-
     Changes in steps, with the overlay naming the step it is in.
+capture:
+  video-gestures:
+    open: "https://www.reddit.com/r/SampleClips/"
+    settings: {ui_mode_new: 3}
+    then: ["input tap 1123 828", "sleep 4"]
+    record:
+      slowdown: 1
+      between: 0.6
+      seconds: 1.5
+      steps: ["input motionevent DOWN 300 1000", "input motionevent MOVE 400 1000", "input motionevent MOVE 520 1000", "input motionevent MOVE 640 1000", "input motionevent MOVE 760 1000", "input motionevent MOVE 880 1000", "input motionevent UP 880 1000", "sleep 1", "input tap 624 1000; input tap 624 1000", "sleep 1", "input tap 624 1000; input tap 624 1000"]
+pictures:
+  - {shot: video-gestures.mp4, caption: "Dragging sideways to seek, then a double tap to pause and another to play"}
 ---
 
 Gives a video or GIF the gestures a video player usually has: double tap to play or pause rather
