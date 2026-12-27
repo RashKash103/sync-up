@@ -1,5 +1,13 @@
 ---
 patch: Show crossposted galleries
+capture:
+  crossposted-gallery:
+    open: "https://www.reddit.com/r/HomeBakingLab/"
+    settings: {ui_mode_new: 4}
+    then: ["input swipe 624 1700 624 900 800", "sleep 3"]
+    crop: [0, 0.36, 1, 0.69]
+pictures:
+  - {shot: crossposted-gallery.webp, caption: "A crosspost of a gallery, drawn with the gallery's pictures"}
 ---
 
 Draws a crossposted gallery with its pictures. Reddit puts the pictures only on the original

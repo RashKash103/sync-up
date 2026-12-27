@@ -357,6 +357,17 @@ def post_data(post: dict, worlds: dict) -> dict:
         data.update({"url": f"https://www.reddit.com{permalink}", "domain": f"self.{sub}",
                      "is_self": True, "selftext": post.get("text", ""), "thumbnail": "self",
                      "post_hint": "self"})
+    if "crosspost_of" in post:
+        # As Reddit sends a crosspost of a gallery: the gallery's address and no pictures of
+        # its own, with the original whole inside crosspost_parent_list.
+        original = next(p for p in worlds["posts"] if p["id"] == post["crosspost_of"])
+        parent = post_data(original, worlds)
+        data.update({"url": parent["url"], "domain": parent.get("domain", "reddit.com"),
+                     "thumbnail": "default", "is_gallery": False, "post_hint": None,
+                     "crosspost_parent": parent["name"], "crosspost_parent_list": [parent],
+                     "num_crossposts": 0, "is_self": False, "selftext": ""})
+        for key in ("gallery_data", "media_metadata", "preview"):
+            data.pop(key, None)
     # A post of any kind can carry words of its own, as a link post with a note under it does.
     if post.get("text") and not data.get("selftext"):
         data["selftext"] = post["text"]

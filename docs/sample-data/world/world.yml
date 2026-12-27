@@ -237,6 +237,13 @@ posts:
       so it checks in every night[^(\[2\])](https://example.org/ntp) and corrects itself.
     score: 88
     hours: 70
+  - id: smp021
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: Not bread, but this window box year is worth a look
+    crosspost_of: smp009
+    score: 120
+    hours: 12
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener
