@@ -323,22 +323,77 @@ final class Viewer {
             this.density = density;
         }
 
+        /*
+         * Sync moves the slider from a timer about every 30ms, and a GIF's slider counts frames,
+         * so a short clip's position arrives in steps a screen drawing 120 times a second shows
+         * as jumps. Between two positions the track goes on at the pace the last ones were
+         * arriving at, redrawing every frame, and the handle is drawn here at the same place.
+         * A step back, a step larger than a tenth of the slider, or no new position for longer
+         * than the steps have been taking is taken as a seek, a loop, or a pause, and the
+         * track stands at the position as given. While playing on, it never steps back: a guess
+         * that ran ahead waits for the video to catch up, rather than twitching back to it.
+         */
+        private int lastLevel = -1;
+        private long lastAt;
+        private float perMs;
+        private long interval;
+        private float drawnLast = -1;
+
         @Override
         protected boolean onLevelChange(int level) {
+            long now = android.os.SystemClock.uptimeMillis();
+            int step = level - lastLevel;
+            long took = now - lastAt;
+            if (lastLevel >= 0 && step > 0 && step <= 1000 && took > 0 && took < 500) {
+                float rate = step / (float) took;
+                perMs = perMs > 0 ? perMs * 0.5f + rate * 0.5f : rate;
+                interval = interval > 0 ? (interval + took) / 2 : took;
+            } else {
+                perMs = 0;
+                interval = 0;
+                drawnLast = -1;
+            }
+            lastLevel = level;
+            lastAt = now;
             invalidateSelf();
             return true;
         }
 
+        /** Where the track is drawn to, as a level out of 10000, and whether it is still moving. */
+        private float shown() {
+            if (lastLevel < 0 || perMs <= 0) return getLevel();
+            long since = android.os.SystemClock.uptimeMillis() - lastAt;
+            long reach = Math.min(since, interval);
+            if (since <= interval * 2) invalidateSelf();
+            float guess = Math.min(10000f, lastLevel + perMs * reach);
+            if (guess < drawnLast) guess = drawnLast;
+            drawnLast = guess;
+            return guess;
+        }
+
+        /** The handle, drawn at the track's own position rather than at the step Sync gave. */
+        private void drawHandle(Canvas canvas, float at) {
+            if (handle == null) return;
+            float wide = handle.getIntrinsicWidth();
+            float tall = handle.getIntrinsicHeight();
+            float middle = getBounds().exactCenterY();
+            rect.set(at - wide / 2f, middle - tall / 2f, at + wide / 2f, middle + tall / 2f);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFFFFFFFF);
+            canvas.drawRoundRect(rect, wide / 2f, wide / 2f, paint);
+        }
+
         @Override
         public void draw(@NonNull Canvas canvas) {
+            float level = shown();
             if (ExpressiveConfig.wavySeek) {
-                drawWave(canvas);
+                drawWave(canvas, level);
                 return;
             }
             Rect bounds = getBounds();
             float tall = Math.min(16 * density, bounds.height());
             float top = bounds.exactCenterY() - tall / 2f;
-            float at = bounds.left + bounds.width() * getLevel() / 10000f;
+            float at = bounds.left + bounds.width() * level / 10000f;
             float clear = 2 * density + 6 * density;
             float round = tall / 2f;
             float inner = 2 * density;
@@ -353,6 +408,7 @@ final class Viewer {
                 rect.set(at + clear, top, bounds.right, top + tall);
                 drawRounded(canvas, rect, inner, round);
             }
+            drawHandle(canvas, at);
         }
 
         private final android.graphics.Path wave = new android.graphics.Path();
@@ -363,13 +419,13 @@ final class Viewer {
          * handle as the flat track is. Sync moves the slider every 30ms while a video plays, so
          * the wave moves on its own and stands still while the video is paused (issue #88).
          */
-        private void drawWave(Canvas canvas) {
+        private void drawWave(Canvas canvas, float level) {
             Rect bounds = getBounds();
             float stroke = 4 * density;
             float amplitude = 3 * density;
             float length = 24 * density;
             float middle = bounds.exactCenterY();
-            float at = bounds.left + bounds.width() * getLevel() / 10000f;
+            float at = bounds.left + bounds.width() * level / 10000f;
             float clear = 2 * density + 6 * density;
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
@@ -395,6 +451,7 @@ final class Viewer {
                 canvas.drawLine(at + clear, middle, bounds.right - stroke / 2f, middle, paint);
             }
             paint.setStyle(Paint.Style.FILL);
+            drawHandle(canvas, at);
         }
 
         private void drawRounded(Canvas canvas, RectF rect, float left, float right) {
@@ -425,21 +482,18 @@ final class Viewer {
 
     /** The slider's handle: a bar 4dp wide, taller than the track. */
     private static final class Handle extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF rect = new RectF();
         private final float density;
 
         Handle(float density) {
             this.density = density;
-            paint.setColor(0xFFFFFFFF);
         }
 
+        /**
+         * Nothing: the track draws the handle where it draws the position, which moves more
+         * smoothly than the slider places its thumb. The thumb is still there to be held.
+         */
         @Override
-        public void draw(@NonNull Canvas canvas) {
-            Rect bounds = getBounds();
-            rect.set(bounds);
-            canvas.drawRoundRect(rect, rect.width() / 2f, rect.width() / 2f, paint);
-        }
+        public void draw(@NonNull Canvas canvas) {}
 
         @Override
         public int getIntrinsicWidth() {
