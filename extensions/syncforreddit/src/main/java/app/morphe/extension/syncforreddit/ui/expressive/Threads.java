@@ -214,7 +214,21 @@ public final class Threads {
     public static int previewPanel(int sync) {
         if (!ExpressiveConfig.styled()) return sync;
         boolean dark = ExpressiveLook.dark();
-        return dark ? Colors.containerHighest(true) : Colors.containerHigh(false);
+        // A see-through step of the words' color, laid over whatever the row stands on. An
+        // opaque tone stood apart from an ordinary segment and vanished on a highlighted one,
+        // which is what a comment opened from its own link is drawn as (seen on a Fold, dark
+        // mode), and on a segment drawn in a color chosen in Theme management.
+        return Colors.withAlpha(Colors.onSurface(dark), dark ? 0x24 : 0x14);
+    }
+
+    /**
+     * The number badge on a preview's picture: the same step as the panel, but solid, since a
+     * see-through badge laid over a picture all but disappears into it.
+     */
+    public static int previewBadge(int sync) {
+        if (!ExpressiveConfig.styled()) return sync;
+        boolean dark = ExpressiveLook.dark();
+        return Colors.blend(Colors.segment(dark), Colors.onSurface(dark), dark ? 0.16f : 0.08f);
     }
 
     /** Whether replies step in rather than carry Sync's lines: comments as groups, and the switch. */
