@@ -134,7 +134,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Send a message without a subject](#send-a-message-without-a-subject) | Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue. |  |
 | [Show a hidden profile from the archive](#show-a-hidden-profile-from-the-archive) | Fills in a profile from Project Arctic Shift when Reddit answers with nothing. |  |
 | [Show a posted comment straight away](#show-a-posted-comment-straight-away) | Shows a comment or an edit as soon as it is sent, where some of Reddit's answers made the app take it for a failure and leave it out until the thread was refreshed. |  |
-| [Show a subreddit's banner on its feed](#show-a-subreddit-s-banner-on-its-feed) | Draws the banner a subreddit sets at the top of its posts, rather than only on its About page. |  |
+| [Show a subreddit's banner on its feed](#show-a-subreddits-banner-on-its-feed) | Draws the banner a subreddit sets at the top of its posts, rather than only on its About page. |  |
 | [Show crossposted galleries](#show-crossposted-galleries) | Draws a crosspost of a gallery with its pictures, as the original is drawn, rather than as a link with none. |  |
 | [Show downloads as a Live Update](#show-downloads-as-a-live-update) | Shows a download's progress at the top of the notifications, on the lock screen, and in the status bar, on Android 16 and later. |  |
 | [Show mature content](#show-mature-content) | Turns on NSFW posts in one tap, from Filters or when a subreddit comes back hidden, by making the account a private community of its own and turning its mature content setting on. |  |
@@ -522,7 +522,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   backups like every other key here.
 
 - <a name="colorful-viewer-backgrounds-everywhere"></a>**Colorful viewer backgrounds
-  everywhere** — Sync's *Use colorful backgrounds* (Settings, Images) draws the viewer behind a
+  everywhere** — Sync's *Use colorful backgrounds* (Settings, Media) draws the viewer behind a
   picture in a color from it, but Sync only knew the color when the picture was opened from its
   post: opened from the feed, the same picture was drawn on black. Where Sync has no color, the
   picture on the screen is sampled instead, so both ways agree. With the setting off, the viewer
@@ -677,12 +677,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   of the picture saying which one is showing. Where the finger has no room to the right, as with
   the icon at the right of a row, the slide is down instead (or up, where there is more room
   above), and the label's arrow says so. The gallery is asked of Reddit as the peek opens. On by
-  default, under *Settings → Images → Peeking at a gallery*. It needs Sync's own *Peek media*,
+  default, under *Settings → Media → Peeking at a gallery*. It needs Sync's own *Peek media*,
   since without it there is no peek to slide through.
 
 - <a name="media-badges"></a>**Media badges** — Sync marks a video, a GIF, an album, or an NSFW
   post with a round badge in the middle of its picture, which covers what the picture shows.
-  *Settings > Images > Media badges* can move it into the bottom right corner, **in words**
+  *Settings > Media > Media badges* can move it into the bottom right corner, **in words**
   (*Reddit ▶*, *GIF*, *Album*, *NSFW*) or **as icons** where an icon says it plainly (a play
   mark for a video, stacked pictures for an album), raised above the link's address where a post
   shows one. A video's badge carries how long it runs (*Reddit 0:12 ▶*) where Reddit says, and a
@@ -852,7 +852,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   fetched at is raised to match, so a thumbnail meant for an 80dp square is not blown up across a
   card. The navigation rail's tablet mode is covered by the same rule, and the height follows
   whatever width the column turns out to have, so a rotation or a fold settles it again.
-- <a name="show-a-subreddit-s-banner-on-its-feed"></a>**Show a subreddit's banner on its feed** — Sync shows a subreddit's banner only on its
+- <a name="show-a-subreddits-banner-on-its-feed"></a>**Show a subreddit's banner on its feed** — Sync shows a subreddit's banner only on its
   About page. This draws it in a strip above the posts, which scrolls away with them and opens
   as a picture when tapped. It is drawn only while the posts are what the screen is showing, so
   moving to the inbox or anywhere else takes it with them. What a subreddit's banner is comes from Reddit's own answer about it

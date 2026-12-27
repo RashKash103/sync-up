@@ -1858,6 +1858,53 @@ for ever. Push the tar to `/data/local/tmp` with `chmod 644` and extract it from
 Chrome freed almost nothing, while saving the test copy's data, uninstalling it, installing, and
 putting the data back worked.
 
+### Sync opens its settings at a row from a link, and the documentation site uses it
+
+**`sync-settings://<screen>-<key>` is Sync's own**, and `PreferencesActivity` is exported for it
+as `BROWSABLE`, so a tap in a phone's browser opens Sync on that screen, scrolled to the row and
+highlighted. `onCreate` strips the scheme, splits on `-`, and hands the number and the key to
+`PreferenceWrapperFragment.F3(I, String)`, which keeps the key in its one `String` field. Each of
+Sync's screens is then built by a static factory taking that key (`pa.o0.f4(String)` and the
+rest), which puts it under `pa.d.B0` with `setArguments`, and the base class's loader `t3` reads
+it back and scrolls. The screen numbers are the `@integer/` resources the rows leading to each
+screen name: `GENERAL` 5, `IMAGES` 10, `COMMENTS` 3 (Comment options), `COMMENT_VIEW_OPTIONS` 26
+(Comments), `POST_VIEW_OPTIONS` 14, and ours from 8000 (`SYNC_UP_GLASS` 8600, and so on).
+
+**A screen of ours was built with no key, so it opened at the top.** `answerTheScreenLookupWith`
+now reads the wrapper's key and hands it to `LinkedRow.given`, which puts it under `pa.d.B0` as
+Sync's factories do; `t3` does the rest. The lookup method has one register of its own, so the
+key is read into the screen's number, which nothing needs once the screen is had. Measured on a
+device: Glass, Expressive, and Rimgo (two pages deep) each open scrolled to the row, highlighted.
+
+**The documentation site** (`docs/site/`) is generated: `generate.py` writes a page per patch
+from `docs/patches/<slug>.md`, and each page's settings are drawn from `docs/settings-list.json`,
+which `settings_from_apk.py` reads out of a patched APK beside stock Sync (Sync's own rows are
+kept only where a patch makes them reachable). Each row carries its `sync-settings://` link,
+shown on a phone as an *Open in Sync* button. `test/check_docs.py` keeps the pages, the paths,
+and the list in step.
+
+### The documentation's screenshots are taken in a made-up Reddit, through a proxy
+
+**Android ignores a certificate a user installs for an app targeting API 24 or later, so the
+certificate goes inside the app.** `docs/sample-data/` is a second, tiny bundle that is never
+released, with one patch, *Trust the sample data proxy*: it writes mitmproxy's certificate as a
+raw resource and a network security config naming it beside the system's, with cleartext still
+allowed (Sync declares no config, only `usesCleartextTraffic`, which a config replaces). Sync then
+talks to `docs/sample-data/proxy/sample_reddit.py`, which answers every request from
+`world/world.yml` and refuses everything else, with `connection_strategy=lazy` and
+`upstream_cert=false` so nothing ever reaches a real server. Measured: Sync's own requests,
+Firebase's included, were all answered; other apps' traffic was refused, as it should be.
+
+That beats hooking okhttp because it catches everything: Volley, Glide, ExoPlayer, the WebView,
+and every `HttpURLConnection` of ours. The screenshot copy is a clone,
+`com.laurencedawson.reddit_sync.docs`, so the test copy's account is never touched.
+`docs/sample-data/capture.py` writes each shot's settings (from the page's `capture:` or
+`compare:` front matter) over a slate with every shot's keys taken out, opens the screen, and
+keeps the crop. Three things that cost a round: a bare `https://www.reddit.com/` is not an
+address Sync claims, so Android hands it to Chrome (use `open: feed`); the first answers from a
+proxy just started are slow (a warm-up opening comes first); and a shot inherited the last
+shot's settings until every key any shot sets was cleared before each.
+
 ### The settings search reaches twenty-five screens, and rows on any other cannot be found
 
 **Searching the settings is not a search of the settings.** `Lpa/o1;` is the fragment that holds

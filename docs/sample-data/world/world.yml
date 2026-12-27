@@ -1,0 +1,119 @@
+# The made-up Reddit the documentation's screenshots are taken in. Every name here is invented:
+# no real post, user, or subreddit may be added. Pictures are drawn by the proxy from `picture:`
+# (a scene and a seed), so there is nothing to license or store.
+#
+# Ages are given as hours before now, so a screenshot always reads "2h", whenever it is taken.
+
+subreddits:
+  SampleTrails:
+    title: Trails and the views from them
+    description: Photos from walks, hikes, and climbs.
+    subscribers: 184211
+    color: "#3D7A5C"
+    icon: {scene: mountains, seed: 4}
+    banner: {scene: mountains, seed: 9}
+  HomeBakingLab:
+    title: Bread, cakes, and everything that rises
+    description: Bakes, recipes, and questions about crumb.
+    subscribers: 92877
+    color: "#C77B30"
+    icon: {scene: bread, seed: 2}
+    banner: {scene: bread, seed: 5}
+  PixelGardens:
+    title: Small gardens, big plans
+    description: Balconies, allotments, and window boxes.
+    subscribers: 51340
+    color: "#5E8C31"
+    icon: {scene: garden, seed: 3}
+    banner: {scene: garden, seed: 8}
+  TinkerBench:
+    title: Things built on a desk
+    description: Electronics, small builds, and repairs.
+    subscribers: 263055
+    color: "#4A5BA8"
+    icon: {scene: circuit, seed: 1}
+    banner: {scene: circuit, seed: 7}
+
+users:
+  sample_hiker: {karma: 15230, age_days: 1840}
+  sample_baker: {karma: 4410, age_days: 920}
+  sample_gardener: {karma: 860, age_days: 310}
+  sample_tinkerer: {karma: 30544, age_days: 2650}
+  sample_reader: {karma: 120, age_days: 45}
+
+posts:
+  - id: smp001
+    subreddit: SampleTrails
+    author: sample_hiker
+    title: Sunrise from the ridge after a cold night up top
+    picture: {scene: mountains, seed: 11}
+    score: 2841
+    hours: 3
+    flair: Photo
+    comments:
+      - {id: c001, author: sample_reader, body: "That light on the far peaks is unreal. How long was the climb?", score: 212, hours: 2, replies: [
+          {id: c002, author: sample_hiker, body: "About four hours from the car park, most of it in the dark.", score: 140, hours: 2},
+        ]}
+      - {id: c003, author: sample_tinkerer, body: "Saving this one for my wallpaper.", score: 98, hours: 1}
+  - id: smp002
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: "Third try at a country loaf: finally an open crumb"
+    picture: {scene: bread, seed: 21}
+    score: 1203
+    hours: 5
+    flair: Bread
+    comments:
+      - {id: c004, author: sample_gardener, body: "What hydration did you go with?", score: 64, hours: 4, replies: [
+          {id: c005, author: sample_baker, body: "75%, with a long cold proof overnight.", score: 51, hours: 4},
+        ]}
+  - id: smp003
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: Turned an old radio into a tiny weather display
+    picture: {scene: circuit, seed: 31}
+    score: 3377
+    hours: 8
+    flair: Build
+  - id: smp004
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: Balcony tomatoes, week twelve
+    picture: {scene: garden, seed: 41}
+    score: 642
+    hours: 11
+  - id: smp005
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: Why does my sourdough spread instead of rising?
+    text: |
+      I've been feeding my starter twice a day for two weeks and it doubles reliably, but every
+      loaf comes out flat. I shape it the night before and bake straight from the fridge.
+
+      Any ideas what to change first?
+    score: 188
+    hours: 14
+    flair: Question
+  - id: smp006
+    subreddit: SampleTrails
+    author: sample_reader
+    title: First time above the tree line
+    picture: {scene: mountains, seed: 51}
+    score: 921
+    hours: 19
+  - id: smp007
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: "Guide: soldering surface-mount parts with a hot plate"
+    link: https://example.com/hot-plate-guide
+    score: 1554
+    hours: 26
+    flair: Guide
+  - id: smp008
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: What's eating my basil? Small holes in every leaf
+    picture: {scene: garden, seed: 61}
+    score: 97
+    hours: 30
+    flair: Help

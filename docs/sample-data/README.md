@@ -1,0 +1,65 @@
+# Sample data for the documentation's screenshots
+
+The documentation site shows what every setting does with screenshots taken in a made-up Reddit:
+invented subreddits, users, posts, and comments, and pictures drawn on the fly. Nothing real
+appears in them, and taking them needs no internet at all.
+
+Three pieces make that work:
+
+| Piece | What it does |
+| --- | --- |
+| `patches/` | A tiny patch bundle of its own, never released, with one patch: **Trust the sample data proxy**. It puts the proxy's certificate inside Sync, since Android ignores a certificate a user installs for an app like Sync. |
+| `proxy/sample_reddit.py` | A [mitmproxy](https://mitmproxy.org/) script that answers every request Sync makes as Reddit would, from `world/world.yml`, and refuses the rest. It never opens a connection to a real server. |
+| `capture.py` | Writes each shot's settings into the copy, opens the screen, and keeps the crop in `docs/site/shots/`. |
+
+## Setting it up once
+
+1. **Run mitmproxy once**, so it writes its certificate to `~/.mitmproxy`:
+   `uv run --with mitmproxy mitmdump` (then stop it). Its private key never leaves your machine;
+   the patch only copies the certificate.
+2. **Build both bundles.** `./gradlew buildAndroid` at the top of the repository, and
+   `./gradlew :patches:build` in this folder, with the same environment the main build needs
+   (see the main README's *Building locally*).
+3. **Make an options file with both bundles loaded**, with morphe-desktop's `options-create`,
+   passing both `.mpp` files. In it:
+   - enable *Clone Sync app*, with `packageName` `com.laurencedawson.reddit_sync.docs` and
+     `appName` `Sync Docs`, so it installs beside your own copy and never touches its account;
+   - enable *Enable Android debugging*, so the capture can write the copy's settings;
+   - give *Spoof client* any 22-character client ID: the proxy never checks it;
+   - enable *Trust the sample data proxy*.
+4. **Patch and install** on the emulator (`emulator-5554`, the Android 17 AVD):
+   `java -jar morphe-desktop.jar patch -p <main .mpp> -p <this .mpp> --options-file <file>
+   -o sync-docs.apk <Sync's APK>`, then `adb install sync-docs.apk`.
+
+## Taking shots
+
+    uv run docs/sample-data/capture.py                 # every shot
+    uv run docs/sample-data/capture.py --page glass-look
+    uv run docs/sample-data/capture.py --only glass-feed-on
+
+It starts the proxy, points the emulator at it, takes the shots, and puts the emulator back on
+the internet afterwards. A shot is described in its page's front matter:
+
+```yaml
+capture:
+  glass-feed-on:
+    settings: {sync_up_style: glass, sync_up_look_feed: true}   # written before it opens
+    open: https://www.reddit.com/r/SampleTrails/   # or feed, or sync-settings://<n>-<key>
+    crop: [0, 0.08, 1, 0.62]       # left, top, right, bottom, as fractions of the screen
+    dark: false
+    tablet: false
+    then: ["input swipe 600 1500 600 700"]   # optional steps after it opens
+    wait: 8                        # seconds to wait before the capture
+shots:
+  sync_up_look_feed: {On: glass-feed-on.webp, Off: glass-feed-off.webp}
+```
+
+## Growing the world
+
+Add subreddits, users, posts, and comments to `world/world.yml`. Every name must be invented.
+A picture is `{scene: mountains, seed: 11}`; the scenes are `mountains`, `bread`, `garden`,
+and `circuit`, and a new one is a function in the proxy script.
+
+The proxy writes every request it could not answer to `build/unanswered.log`. A screen that
+shows *Error loading page* has asked for something the world does not cover yet: read that log,
+and answer it in `answer_reddit`.

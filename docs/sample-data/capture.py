@@ -1,0 +1,278 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml", "pillow"]
+# ///
+"""Takes the documentation's screenshots in the sample world, with no internet.
+
+    uv run docs/sample-data/capture.py [--only <shot>] [--page <slug>]
+
+A patch's page names its shots in its front matter, under `capture:`, and uses them under
+`shots:` or `screens:`:
+
+    capture:
+      glass-feed-on:
+        settings: {sync_up_style: glass, sync_up_look_feed: true}
+        open: https://www.reddit.com/r/SampleTrails/
+        crop: [0, 0.1, 1, 0.55]        # left, top, right, bottom, as fractions of the screen
+        dark: false
+        tablet: false
+    shots:
+      sync_up_look_feed: {On: glass-feed-on.webp, Off: glass-feed-off.webp}
+
+For each shot this force-stops the docs copy of Sync, writes the settings into its own settings
+file, opens the address (a Reddit address, or Sync's `sync-settings://<screen>-<key>`), waits,
+and keeps the crop in docs/site/shots/<name>.webp. The copy is com.laurencedawson.reddit_sync.docs,
+patched with both bundles (see docs/sample-data/README.md), and every request it makes is answered
+by docs/sample-data/proxy/sample_reddit.py, which this starts and stops itself.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import os
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import yaml
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+SHOTS = ROOT / "docs" / "site" / "shots"
+PACKAGE = "com.laurencedawson.reddit_sync.docs"
+PREFS = f"shared_prefs/{PACKAGE}_preferences.xml"
+PROXY_PORT = 8080
+INTENT = f"{PACKAGE}/com.laurencedawson.reddit_sync.ui.activities.IntentActivity"
+
+
+def adb(*args: str, binary: bool = False, check: bool = False):
+    result = subprocess.run(["adb", *args], capture_output=True, text=not binary, check=check)
+    return result.stdout
+
+
+def shell(command: str) -> str:
+    return adb("shell", command)
+
+
+# The shots each page asks for ----------------------------------------------------------------
+
+def wanted(page: str | None) -> dict[str, dict]:
+    shots: dict[str, dict] = {}
+    files = sorted((ROOT / "docs" / "patches").glob("*.md"))
+    files += sorted((ROOT / "docs" / "categories").glob("*.md"))
+    for file in files:
+        if page and file.stem != page:
+            continue
+        text = file.read_text(encoding="utf-8")
+        if not text.startswith("---"):
+            continue
+        front = yaml.safe_load(text.split("---", 2)[1]) or {}
+        for name, shot in (front.get("capture") or {}).items():
+            shots[name] = {**shot, "page": file.stem}
+        # `compare:` names a setting once, and is one shot per option: On and Off for a
+        # switch, every choice for a list. The site pairs each with its option by the name.
+        for key, base in (front.get("compare") or {}).items():
+            row = SETTINGS.get(key)
+            if row is None:
+                raise SystemExit(f"{file.name} compares {key}, which is no setting")
+            values = [True, False] if row["kind"] == "switch" else row.get("values") or []
+            for value in values:
+                settings = {**(base.get("settings") or {}), key: value}
+                shots[compare_name(key, value)] = {**base, "settings": settings,
+                                                   "page": file.stem}
+    return shots
+
+
+SETTINGS = {row["key"]: row for row in __import__("json").loads(
+    (ROOT / "docs" / "settings-list.json").read_text(encoding="utf-8"))}
+
+
+def compare_name(key: str, value) -> str:
+    """The file a compared option is kept in, which the site works out the same way."""
+    word = {True: "on", False: "off"}.get(value, str(value)) if isinstance(value, bool) else value
+    return f"{key.removeprefix('sync_up_')}-{word}".replace("_", "-")
+
+
+# Sync's settings, written while it is stopped ------------------------------------------------
+
+#: Every key any shot sets, on any page. Each shot starts from the settings file with all of
+#: them taken out, so one shot's settings are never left behind for the next.
+TOUCHED: set[str] = set()
+
+
+def write_settings(values: dict) -> None:
+    """Writes each value into the copy's own settings file, over a slate with every key any
+    shot sets taken out. A boolean is written as one, a whole number as an int, and anything
+    else as text, as Sync stores each kind."""
+    shell(f"am force-stop {PACKAGE}")
+    current = adb("exec-out", "run-as", PACKAGE, "cat", PREFS)
+    root = ET.fromstring(current) if current.strip() else ET.Element("map")
+    for element in list(root):
+        if element.get("name") in TOUCHED:
+            root.remove(element)
+    for key, value in values.items():
+        for element in root.findall(f"*[@name='{key}']"):
+            root.remove(element)
+        if isinstance(value, bool):
+            ET.SubElement(root, "boolean", name=key, value=str(value).lower())
+        elif isinstance(value, int):
+            ET.SubElement(root, "int", name=key, value=str(value))
+        else:
+            ET.SubElement(root, "string", name=key).text = str(value)
+    data = b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n" + ET.tostring(root)
+    staged = "/data/local/tmp/sync-docs-prefs.xml"
+    subprocess.run(["adb", "shell", f"cat > {staged} && chmod 644 {staged}"], input=data,
+                   check=True)
+    shell(f"run-as {PACKAGE} cp {staged} {PREFS}")
+    shell(f"rm {staged}")
+
+
+# The device ----------------------------------------------------------------------------------
+
+def screen(dark: bool, tablet: bool) -> None:
+    shell(f"cmd uimode night {'yes' if dark else 'no'}")
+    if tablet:
+        shell("wm size 2076x2152")
+        shell("wm density 360")
+    else:
+        shell("wm size reset")
+        shell("wm density reset")
+
+
+def take(shot: dict) -> Image.Image:
+    settings = dict(shot.get("settings") or {})
+    settings.setdefault("tablet_mode", bool(shot.get("tablet")))
+    write_settings(settings)
+    screen(bool(shot.get("dark")), bool(shot.get("tablet")))
+    target = shot.get("open", "feed")
+    if target == "feed":
+        # Sync's own front page, opened as its icon opens it. A bare reddit.com address is not
+        # one Sync claims, so Android hands it to the browser.
+        shell(f"monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1")
+    elif target.startswith("sync-settings://"):
+        shell(f"am start -a android.intent.action.VIEW -d '{target}' {PACKAGE}")
+    else:
+        shell(f"am start -a android.intent.action.VIEW -d '{target}' -n {INTENT}")
+    time.sleep(float(shot.get("wait", 8)))
+    for step in shot.get("then") or []:
+        shell(step)
+        time.sleep(1.5)
+    front = adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity")
+    if PACKAGE + "/" not in front:
+        raise RuntimeError(f"something else is in front of Sync Docs: {front.strip()}")
+    picture = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
+    crop = shot.get("crop")
+    if crop:
+        w, h = picture.size
+        picture = picture.crop((int(crop[0] * w), int(crop[1] * h), int(crop[2] * w),
+                                int(crop[3] * h)))
+    return picture
+
+
+SCALES = ("animator_duration_scale", "transition_animation_scale", "window_animation_scale")
+
+
+def record(shot: dict, out: Path) -> None:
+    """A shot with `record:`: its steps recorded as a short silent video, with taps shown.
+
+    The emulator draws only a few frames of a short animation and `screenrecord` keeps a dozen
+    a second, so the animations are slowed `slowdown` times, the emulator's own recorder takes
+    60 frames a second from the host, and the clip is sped back up to real time.
+    """
+    settings = dict(shot.get("settings") or {})
+    settings.setdefault("tablet_mode", bool(shot.get("tablet")))
+    write_settings(settings)
+    screen(bool(shot.get("dark")), bool(shot.get("tablet")))
+    target = shot.get("open", "feed")
+    if target == "feed":
+        shell(f"monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1")
+    else:
+        shell(f"am start -a android.intent.action.VIEW -d '{target}' -n {INTENT}")
+    time.sleep(float(shot.get("wait", 8)))
+    spec = shot["record"]
+    slowdown = int(spec.get("slowdown", 5))
+    raw = out.with_suffix(".raw.webm")
+    raw.unlink(missing_ok=True)
+    shell("settings put system show_touches 1")
+    for scale in SCALES:
+        shell(f"settings put global {scale} {slowdown}")
+    try:
+        adb("emu", "screenrecord", "start", "--fps", "60", "--size", "720x1138",
+            "--bit-rate", "16M", str(raw))
+        time.sleep(1)
+        for step in spec.get("steps") or []:
+            shell(step)
+            time.sleep(float(spec.get("between", 1)) * slowdown)
+        time.sleep(float(spec.get("seconds", 2)) * slowdown)
+        adb("emu", "screenrecord", "stop")
+        time.sleep(2)
+    finally:
+        for scale in SCALES:
+            shell(f"settings put global {scale} 1")
+        shell("settings put system show_touches 0")
+    crop = shot.get("crop") or [0, 0, 1, 1]
+    vf = (f"setpts=PTS/{slowdown},fps=30,crop=iw*{crop[2] - crop[0]}:ih*{crop[3] - crop[1]}:"
+          f"iw*{crop[0]}:ih*{crop[1]},scale=trunc(iw/2)*2:trunc(ih/2)*2")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-vf", vf, "-an",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "28", "-movflags",
+                    "+faststart", str(out)], check=True)
+    raw.unlink(missing_ok=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", help="take one shot, by name")
+    parser.add_argument("--page", help="take one page's shots, by its file name")
+    args = parser.parse_args()
+    every = wanted(None)
+    TOUCHED.update(key for shot in every.values() for key in (shot.get("settings") or {}))
+    TOUCHED.add("tablet_mode")
+    shots = wanted(args.page)
+    if args.only:
+        shots = {k: v for k, v in shots.items() if k == args.only}
+    if not shots:
+        print("no shots to take")
+        return 1
+    if PACKAGE not in adb("shell", "pm list packages"):
+        print(f"{PACKAGE} is not installed: see docs/sample-data/README.md")
+        return 1
+
+    proxy = subprocess.Popen(
+        ["uv", "run", "--with", "mitmproxy", "--with", "pillow", "--with", "pyyaml", "mitmdump",
+         "-p", str(PROXY_PORT), "-s", str(ROOT / "docs/sample-data/proxy/sample_reddit.py"),
+         "--set", "connection_strategy=lazy", "--set", "upstream_cert=false", "-q"],
+        cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    shell(f"settings put global http_proxy 10.0.2.2:{PROXY_PORT}")
+    shell("input keyevent WAKEUP")
+    shell("svc power stayon true")
+    time.sleep(4)
+    # A warm-up: the first answers through a proxy just started are slow, so the feed is opened
+    # once before anything is kept, and every picture it draws is drawn ahead.
+    shell(f"am start -a android.intent.action.VIEW -d 'https://www.reddit.com/r/SampleTrails/' "
+          f"-n {INTENT}")
+    time.sleep(10)
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    try:
+        for name, shot in shots.items():
+            if shot.get("record"):
+                record(shot, SHOTS / f"{name}.mp4")
+                print(f"recorded {name} ({shot['page']})")
+                continue
+            picture = take(shot)
+            picture.save(SHOTS / f"{name}.webp", "WEBP", quality=88, method=6)
+            print(f"took {name} ({shot['page']}) {picture.size[0]}x{picture.size[1]}")
+    finally:
+        # Every other app on the emulator goes back to the internet as it was.
+        shell("settings put global http_proxy :0")
+        screen(False, False)
+        shell(f"am force-stop {PACKAGE}")
+        proxy.terminate()
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("ANDROID_SERIAL", "emulator-5554")
+    sys.exit(main())

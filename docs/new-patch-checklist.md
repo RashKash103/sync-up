@@ -111,6 +111,14 @@ address of anything the reader runs or typed in themselves.
 
 ## Shipping it
 
+- [ ] **It has a page in `docs/patches/<slug>.md`**, in the format of the others: what it does,
+  *What it changes* as short bullets, `<!-- settings -->`, and *Limits*. Every row it adds is
+  named in the front matter, by `key:` or `screen:`, with a `where:` path the reader taps;
+  rows reached from anywhere but Settings are drawn under *Elsewhere in Sync* by themselves.
+- [ ] **`docs/settings-list.json` is read again from a patched build** whenever a row is added,
+  renamed, or moved: `uv run docs/site/settings_from_apk.py <patched APK> <stock Sync>`.
+- [ ] **`uv run test/check_docs.py` passes**, with every setting described. It fails on a page
+  naming a row that no longer exists and on a path naming the wrong screen of Sync's.
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
 - [ ] **A setting a style locks (`StyleLocks.declare`) cannot be changed while locked.** Tap the

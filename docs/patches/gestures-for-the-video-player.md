@@ -1,0 +1,40 @@
+---
+patch: Gestures for the video player
+settings:
+  - key: sync_up_video_double_tap
+    where: Settings > General
+  - key: sync_up_video_seek
+    where: Settings > General
+  - key: sync_up_video_seek_span
+    where: Settings > General
+  - key: sync_up_video_seek_precision
+    where: Settings > General
+  - key: sync_up_video_seek_double_tap
+    where: Settings > General
+  - key: sync_up_video_volume
+    where: Settings > General
+notes:
+  sync_up_video_seek: >-
+    Outside galleries unless changed, since an album already uses a sideways drag to move between
+    items.
+  sync_up_video_seek_span: >-
+    Capped at the video's length, so a short clip is always reachable end to end.
+  sync_up_video_seek_precision: >-
+    Changes in steps, with the overlay naming the step it is in.
+---
+
+Gives a video or GIF the gestures a video player usually has: double tap to play or pause rather
+than zoom, drag sideways to seek, and drag up or down after a double tap for volume.
+
+## What it changes
+
+- **Double tap plays and pauses** where it would have zoomed.
+- **Drag sideways to seek**, with an overlay. How much of the video a drag from edge to edge
+  covers is chosen, and wandering up or down from where the drag began covers more or less of it.
+- **Drag up or down after a double tap for volume.** It moves the device's own volume, in the
+  steps the device has.
+- **Read as the gesture is made.** Each can be turned on or off under *Gestures* without
+  repatching, and with all of them off the viewer behaves exactly as it did.
+- **A long press still shows and hides the controls**, as it does without the patch.
+
+<!-- settings -->
