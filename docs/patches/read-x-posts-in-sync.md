@@ -1,5 +1,14 @@
 ---
 patch: Read X posts in Sync
+capture:
+  x-thread:
+    settings: {sync_up_x: true}
+    files: {sync_up_servers: {sync_up_x_instance: "https://mirror.example"}}
+    open: https://x.com/sample_skywatch/status/1800000000000000001
+    crop: [0, 0, 1, 0.79]
+    wait: 8
+pictures:
+  - {shot: x-thread.webp, caption: "A post on X read as a thread, its replies under it"}
 settings:
   - key: sync_up_x
     where: Settings > Link handling

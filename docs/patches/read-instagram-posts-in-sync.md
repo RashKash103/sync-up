@@ -1,5 +1,14 @@
 ---
 patch: Read Instagram posts in Sync
+capture:
+  instagram-thread:
+    settings: {sync_up_instagram: true}
+    files: {sync_up_servers: {sync_up_instagram_instance: "https://kitty.example"}}
+    open: https://www.instagram.com/p/SAMPLEPOST1/
+    crop: [0, 0, 1, 0.75]
+    wait: 8
+pictures:
+  - {shot: instagram-thread.webp, caption: "An Instagram post read as a thread, its comments under it"}
 settings:
   - key: sync_up_instagram
     where: Settings > Link handling

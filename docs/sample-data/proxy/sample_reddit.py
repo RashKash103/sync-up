@@ -17,6 +17,7 @@ same address always draws the same picture.
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import logging
@@ -188,7 +189,9 @@ DRAWN = Path(__file__).resolve().parents[1] / "build" / "pictures"
 
 
 def serve_picture(flow: http.HTTPFlow) -> bool:
-    match = re.search(r"/sample-([a-z]+)-(\d+)-(\d+)x(\d+)\.(png|gif)", flow.request.path)
+    # A mirror's own address for a picture carries it escaped, with %2F for each slash.
+    path = flow.request.path.replace("%2F", "/").replace("%2f", "/")
+    match = re.search(r"/sample-([a-z]+)-(\d+)-(\d+)x(\d+)\.(png|gif)", path)
     if not match:
         return False
     key = match.group(0)
@@ -733,6 +736,123 @@ def load(loader) -> None:
     threading.Thread(target=make_every_video, daemon=True).start()
 
 
+
+# An X mirror (Shitter) ---------------------------------------------------------------------
+
+X_HOST = "mirror.example"
+
+
+def x_date(hours: float) -> tuple[str, str]:
+    """The two ways Shitter writes when a post was made: the full title and the short label."""
+    at = time.gmtime(created(hours))
+    return (time.strftime("%b %-d, %Y · %-I:%M %p UTC", at), time.strftime("%-d %b %Y", at))
+
+
+def x_item(handle: str, entry: dict, status: str, extra_class: str = "") -> str:
+    """One post in Shitter's markup: its header, its words, its picture, and its counts."""
+    account = world()["x"]["accounts"].get(handle, {})
+    name = html.escape(account.get("name", handle))
+    full, short = x_date(entry.get("hours", 1))
+    words = html.escape(entry.get("text", "")).replace("\n", "<br>")
+    media = ""
+    picture = entry.get("picture")
+    if picture:
+        drawn = f"sample-{picture['scene']}-{picture['seed']}-1600x1200.png"
+        media = (f'<div class="attachments"><div class="gallery-row" style=""><div class="attachment">'
+                 f'<a class="still-image" href="/pic/orig/media%2F{drawn}" target="_blank">'
+                 f'<img src="/pic/media%2F{drawn}%3Fname%3Dsmall" alt="" loading="lazy" /></a>'
+                 f'</div></div></div>')
+
+    def stat(icon: str, count) -> str:
+        said = f" {count:,}" if count else ""
+        return (f'<span class="tweet-stat"><div class="icon-container"><span class="icon-{icon}" '
+                f'title=""></span>{said}</div></span>')
+
+    return (f'<div class="timeline-item {extra_class}" data-username="{handle}">'
+            f'<a class="tweet-link" href="/{handle}/status/{status}#m"></a><div class="tweet-body">'
+            f'<div><div class="tweet-header"><a class="tweet-avatar" href="/{handle}">'
+            f'<img class="avatar round" src="/pic/profile_images%2F{handle}.png" alt="" '
+            f'loading="lazy" /></a><div class="tweet-name-row"><div class="fullname-and-username">'
+            f'<a class="fullname" href="/{handle}" title="{name}">{name}</a>'
+            f'<a class="username" href="/{handle}" title="@{handle}">@{handle}</a></div>'
+            f'<span class="tweet-date"><a href="/{handle}/status/{status}#m" title="{full}">{short}'
+            f'</a></span></div></div></div><div class="tweet-content media-body" dir="auto">{words}'
+            f'</div>{media}<p class="tweet-published">{full}</p><div class="tweet-stats">'
+            f'{stat("comment", entry.get("replies"))}{stat("retweet", entry.get("reposts"))}'
+            f'{stat("heart", entry.get("likes"))}{stat("views", entry.get("views"))}'
+            f'</div></div></div>')
+
+
+def answer_x(flow: http.HTTPFlow) -> bool:
+    path = flow.request.path.split("?", 1)[0]
+    worlds = world().get("x") or {}
+    if path.startswith("/pic/profile_images"):
+        handle = re.search(r"profile_images(?:/|%2F)([A-Za-z0-9_]+)", path)
+        color = (worlds.get("accounts") or {}).get(handle.group(1) if handle else "", {})
+        return serve_avatar(flow, color.get("color", "#607D8B"))
+    if path.startswith("/pic/"):
+        return serve_picture(flow)
+    if path == "/about" or path == "/":
+        flow.response = http.Response.make(200, b"<html><title>shitter</title></html>",
+                                           {"Content-Type": "text/html"})
+        return True
+    status = re.fullmatch(r"/([A-Za-z0-9_]+)/status/(\d+)", path)
+    if not status or status.group(2) not in (worlds.get("posts") or {}):
+        return False
+    post = worlds["posts"][status.group(2)]
+    replies = "".join(
+        f'<div class="reply thread thread-line">'
+        f'{x_item(reply["author"], reply, str(int(status.group(2)) + at + 1), "thread-last")}</div>'
+        for at, reply in enumerate(post.get("thread") or []))
+    page = (f'<!DOCTYPE html><html lang="en"><head><title>{post["author"]} | shitter</title>'
+            f'</head><body class="fixed-nav"><div class="container"><div class="conversation">'
+            f'<div class="main-thread"><div id="m" class="main-tweet">'
+            f'{x_item(post["author"], post, status.group(2))}</div></div>'
+            f'<div id="r" class="replies">{replies}</div></div></div></body></html>')
+    flow.response = http.Response.make(200, page.encode(), {"Content-Type": "text/html; charset=utf-8"})
+    return True
+
+
+# An Instagram mirror (Kittygram) ------------------------------------------------------------
+
+INSTAGRAM_HOST = "kitty.example"
+
+
+def answer_instagram(flow: http.HTTPFlow) -> bool:
+    path = flow.request.path.split("?", 1)[0]
+    worlds = world().get("instagram") or {}
+    if path == "/mediaproxy":
+        avatar = re.search(r"avatar-([A-Za-z0-9_]+)", flow.request.query.get("url", ""))
+        if avatar:
+            account = (worlds.get("accounts") or {}).get(avatar.group(1), {})
+            return serve_avatar(flow, account.get("color", "#607D8B"))
+        return serve_picture(flow)
+    if path in ("/", "/api/info", "/api/status"):
+        answer(flow, {"version": "sample"})
+        return True
+    shortcode = re.fullmatch(r"/p/([A-Za-z0-9_-]+)/?", path)
+    if not shortcode or shortcode.group(1) not in (worlds.get("posts") or {}):
+        return False
+    post = worlds["posts"][shortcode.group(1)]
+
+    def user(handle: str) -> dict:
+        return {"username": handle,
+                "profile_picture": f"https://scontent.cdninstagram.com/v/avatar-{handle}.jpg"}
+
+    picture = post["picture"]
+    drawn = (f"https://scontent.cdninstagram.com/v/"
+             f"sample-{picture['scene']}-{picture['seed']}-1600x1200.png")
+    comments = [{"user": user(c["author"]), "text": c["text"], "likes": str(c.get("likes", 0)),
+                 "timestamp": str(int(created(c.get("hours", 1))))}
+                for c in post.get("comments") or []]
+    answer(flow, [{"id": "3300000000000000001", "shortcode": shortcode.group(1),
+                   "caption": post["caption"], "user": user(post["author"]),
+                   "image_url": drawn, "thumbnail": drawn, "likes": str(post.get("likes", 0)),
+                   "comment_count": str(len(comments)),
+                   "timestamp": str(int(created(post.get("hours", 1))))},
+                  {"items": comments, "end_cursor": ""}])
+    return True
+
 def language_of(text: str) -> str:
     """The language a sample line is in, as near as its letters say; English otherwise."""
     if re.search(r"[¿¡ñ]", text):
@@ -815,6 +935,10 @@ def request(flow: http.HTTPFlow) -> None:
                       "refreshToken": "sample", "authToken": {"token": "sample",
                                                               "expiresIn": "604800s"}})
         handled = True
+    elif host == INSTAGRAM_HOST:
+        handled = answer_instagram(flow)
+    elif host == X_HOST:
+        handled = answer_x(flow)
     elif host == "translation.googleapis.com" and flow.request.method == "POST":
         # Google Cloud Translation, with whatever key the shot set: each line from the world's
         # list of translations, and the language it was in told from its letters.

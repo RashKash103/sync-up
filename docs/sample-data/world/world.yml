@@ -310,3 +310,47 @@ posts:
 translations:
   "Die zweite Hütte war die schönste. Wir haben dort einen Tag länger geblieben, nur wegen der Aussicht.": "The second hut was the most beautiful. We stayed there a day longer, just for the view."
   "¡Qué envidia! ¿Hace falta reservar las cabañas con mucha antelación?": "So jealous! Do you need to book the huts far in advance?"
+
+# What the stand-in for a Shitter instance (an X mirror, at mirror.example) answers. Handles are
+# as invented as the rest.
+x:
+  accounts:
+    sample_skywatch: {name: Sample Skywatch, color: "#2E6FB0"}
+    sample_ridgeline: {name: Ridgeline Notes, color: "#3D7A5C"}
+    sample_fieldcook: {name: Field Cook, color: "#C77B30"}
+  posts:
+    "1800000000000000001":
+      author: sample_skywatch
+      hours: 5
+      text: "Cloud inversion over the valley this morning. Worth the 5am start.\n\nShot from the north ridge, looking back toward town."
+      picture: {scene: mountains, seed: 31}
+      replies: 14
+      reposts: 210
+      likes: 1840
+      views: 48210
+      thread:
+        - author: sample_ridgeline
+          hours: 4
+          text: "That layer sat there until nearly ten. Best one this year."
+          likes: 96
+        - author: sample_fieldcook
+          hours: 3
+          text: "Saving this for the next time someone asks why I get up early on weekends."
+          likes: 41
+
+# What the stand-in for a Kittygram instance (an Instagram mirror, at kitty.example) answers.
+instagram:
+  accounts:
+    sample_greenhouse: {color: "#5E8C31"}
+    sample_potter: {color: "#8D6E63"}
+    sample_balcony: {color: "#C77B30"}
+  posts:
+    SAMPLEPOST1:
+      author: sample_greenhouse
+      hours: 7
+      caption: "The first sunflower of the year opened on the balcony this morning. Three weeks later than last year, and twice the size."
+      picture: {scene: garden, seed: 8}
+      likes: 3120
+      comments:
+        - {author: sample_potter, text: "Those look perfect. Which variety?", likes: 18, hours: 6}
+        - {author: sample_balcony, text: "Twice the size on a balcony is a win. Mine have not opened yet.", likes: 9, hours: 5}
