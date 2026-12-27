@@ -1,3 +1,17 @@
+## [1.22.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.1...v1.22.0-dev.2) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* Keep Expressive's video slider at a steady pace between positions ([cbd55b1](https://github.com/RashKash103/sync-up/commit/cbd55b15f00adb0550084f6f9ef6f90132491bcf))
+* Keep website preview cards visible on comments in Expressive, with clean corners ([daf169a](https://github.com/RashKash103/sync-up/commit/daf169a3366a76e4cf6880ffc425a83f45439821))
+* Move Expressive's video slider smoothly on short clips ([450e6a1](https://github.com/RashKash103/sync-up/commit/450e6a114fb06e45c3b12181e0827a9022488cc6))
+* Open Sync Up's own settings screens at the row a link or a search asks for ([9d0bf52](https://github.com/RashKash103/sync-up/commit/9d0bf52c08b62fd66b0b5a5443730ca1a6c9c2ff))
+* Say Media, not Images, in the media badges' description ([6bc9092](https://github.com/RashKash103/sync-up/commit/6bc9092ef630ee46cffd225d81df33bf8d92068c))
+
+### ✨ New Features
+
+* Open pages on Reddit's new wiki in the browser ([1c856c4](https://github.com/RashKash103/sync-up/commit/1c856c4cff4fe779e00ad080ab332a4c301e3370)), closes [#93](https://github.com/RashKash103/sync-up/issues/93)
+
 ## [1.22.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.21.0...v1.22.0-dev.1) (2026-12-26)
 
 ### ✨ New Features
