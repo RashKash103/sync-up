@@ -226,11 +226,18 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", help="take one shot, by name")
     parser.add_argument("--page", help="take one page's shots, by its file name")
+    parser.add_argument("--spec", help="take the shots in this YAML file instead, as a page's "
+                                       "capture: block, such as to reproduce a bug")
+    parser.add_argument("--out", help="where to keep them, instead of docs/site/shots")
     args = parser.parse_args()
     every = wanted(None)
     TOUCHED.update(key for shot in every.values() for key in (shot.get("settings") or {}))
     TOUCHED.add("tablet_mode")
     shots = wanted(args.page)
+    if args.spec:
+        shots = {name: {**shot, "page": Path(args.spec).stem} for name, shot in
+                 (yaml.safe_load(Path(args.spec).read_text(encoding="utf-8")) or {}).items()}
+        TOUCHED.update(key for shot in shots.values() for key in (shot.get("settings") or {}))
     if args.only:
         shots = {k: v for k, v in shots.items() if k == args.only}
     if not shots:
@@ -254,15 +261,16 @@ def main() -> int:
     shell(f"am start -a android.intent.action.VIEW -d 'https://www.reddit.com/r/SampleTrails/' "
           f"-n {INTENT}")
     time.sleep(10)
-    SHOTS.mkdir(parents=True, exist_ok=True)
+    out = Path(args.out) if args.out else SHOTS
+    out.mkdir(parents=True, exist_ok=True)
     try:
         for name, shot in shots.items():
             if shot.get("record"):
-                record(shot, SHOTS / f"{name}.mp4")
+                record(shot, out / f"{name}.mp4")
                 print(f"recorded {name} ({shot['page']})")
                 continue
             picture = take(shot)
-            picture.save(SHOTS / f"{name}.webp", "WEBP", quality=88, method=6)
+            picture.save(out / f"{name}.webp", "WEBP", quality=88, method=6)
             print(f"took {name} ({shot['page']}) {picture.size[0]}x{picture.size[1]}")
     finally:
         # Every other app on the emulator goes back to the internet as it was.

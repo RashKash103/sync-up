@@ -359,6 +359,14 @@ def request(flow: http.HTTPFlow) -> None:
         # The archives the undelete patches ask hold nothing about a world that never was.
         answer(flow, {"data": []})
         handled = True
+    elif host in ("example.com", "example.org", "www.example.com"):
+        # A website a sample comment links to, with the picture a preview shows.
+        seed = sum(map(ord, flow.request.path)) % 97
+        page = (f'<html><head><title>Sample page</title><meta property="og:image" '
+                f'content="{picture_url({"scene": "mountains", "seed": seed}, 1200, 630)}">'
+                f'</head><body>A sample page.</body></html>')
+        flow.response = http.Response.make(200, page.encode(), {"Content-Type": "text/html"})
+        handled = True
     elif host == "reddit.statuspage.io":
         answer(flow, {"incidents": []})
         handled = True

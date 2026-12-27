@@ -55,6 +55,11 @@ posts:
           {id: c002, author: sample_hiker, body: "About four hours from the car park, most of it in the dark.", score: 140, hours: 2},
         ]}
       - {id: c003, author: sample_tinkerer, body: "Saving this one for my wallpaper.", score: 98, hours: 1}
+      - id: c006
+        author: sample_reader
+        score: 41
+        hours: 1
+        body: "Found the route on two sites: [the trail guide](https://example.com/trail-guide) and [the weather notes](https://example.org/ridge-weather)."
   - id: smp002
     subreddit: HomeBakingLab
     author: sample_baker
