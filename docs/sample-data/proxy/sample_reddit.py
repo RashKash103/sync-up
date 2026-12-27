@@ -53,7 +53,39 @@ def _sky(draw: ImageDraw.ImageDraw, w: int, h: int, top: tuple, bottom: tuple) -
         draw.line([(0, y), (w, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)))
 
 
+#: Real photos, in the public domain or under CC0, one folder per scene: see media/CREDITS.md.
+MEDIA = Path(__file__).resolve().parents[1] / "media"
+
+
+def photo(scene: str, seed: int, w: int, h: int) -> Image.Image | None:
+    """The scene's photo the seed picks, cropped to fill w by h, or nothing where the scene has
+    no photos."""
+    photos = sorted((MEDIA / scene).glob("*.jpg"))
+    clip = MEDIA / "video" / f"{scene}.mp4"
+    if not photos and clip.is_file():
+        # A video's own picture is a frame from its clip, a second in.
+        frame = DRAWN / f"frame-{scene}.jpg"
+        if not frame.is_file():
+            frame.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(clip),
+                            "-frames:v", "1", "-q:v", "3", str(frame)], check=True)
+        photos = [frame]
+    if not photos:
+        return None
+    image = Image.open(photos[seed % len(photos)]).convert("RGB")
+    scale = max(w / image.width, h / image.height)
+    image = image.resize((max(w, round(image.width * scale)), max(h, round(image.height * scale))),
+                         Image.LANCZOS)
+    left, top = (image.width - w) // 2, (image.height - h) // 2
+    return image.crop((left, top, left + w, top + h))
+
+
 def draw_scene(scene: str, seed: int, w: int, h: int) -> bytes:
+    real = photo(scene, seed, w, h)
+    if real is not None:
+        out = io.BytesIO()
+        real.save(out, "JPEG", quality=86)
+        return out.getvalue()
     rng = random.Random(seed * 7919 + hash(scene) % 1000)
     image = Image.new("RGB", (w, h))
     d = ImageDraw.Draw(image)
@@ -110,15 +142,14 @@ def draw_scene(scene: str, seed: int, w: int, h: int) -> bytes:
 
 
 def draw_gif(scene: str, seed: int, w: int, h: int) -> bytes:
-    """A short animated picture: the scene with a light sweeping across it."""
+    """A short animated picture: the scene's photo slowly zooming in and out again."""
     still = Image.open(io.BytesIO(draw_scene(scene, seed, w, h))).convert("RGB")
     frames = []
-    for i in range(8):
-        frame = still.copy()
-        d = ImageDraw.Draw(frame)
-        x = int(w * i / 8)
-        d.rectangle([x, 0, x + w // 10, h], fill=(255, 255, 255))
-        frames.append(Image.blend(still, frame, 0.25))
+    for i in list(range(8)) + list(range(7, 0, -1)):
+        zoom = 1 + 0.15 * i / 7
+        cw, ch = round(w / zoom), round(h / zoom)
+        left, top = (w - cw) // 2, (h - ch) // 2
+        frames.append(still.crop((left, top, left + cw, top + ch)).resize((w, h)))
     out = io.BytesIO()
     frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=120, loop=0)
     return out.getvalue()
@@ -146,7 +177,9 @@ def serve_picture(flow: http.HTTPFlow) -> bool:
         _drawn[key] = draw(scene, seed, min(w, 2400), min(h, 2400))
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_bytes(_drawn[key])
-    flow.response = http.Response.make(200, _drawn[key], {"Content-Type": f"image/{kind}",
+    # A photo is served as a JPEG whatever the address ends in, as Reddit's previews are.
+    served = "image/jpeg" if _drawn[key][:2] == b"\xff\xd8" else f"image/{kind}"
+    flow.response = http.Response.make(200, _drawn[key], {"Content-Type": served,
                                                           "Cache-Control": "max-age=86400"})
     return True
 
@@ -466,15 +499,26 @@ def make_video(vid: str) -> Path | None:
     spec = post["video"]
     seconds = int(spec.get("seconds", 30))
     folder.mkdir(parents=True, exist_ok=True)
-    still = folder / "still.png"
-    still.write_bytes(draw_scene(spec["scene"], int(spec.get("seed", 1)), 1600, 1200))
     whole = folder / "whole.mp4"
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", str(still),
-         "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", str(seconds),
-         "-vf", f"crop=960:720:x='640*t/{seconds}':y='480*t/{seconds}',format=yuv420p",
-         "-c:v", "libx264", "-preset", "veryfast", "-g", "60", "-c:a", "aac", "-shortest",
-         str(whole)], check=True)
+    clip = MEDIA / "video" / f"{spec['clip']}.mp4" if spec.get("clip") else None
+    if clip and clip.is_file():
+        # A real clip from media/video, given the silent sound track Reddit's videos carry.
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-t", str(spec.get("seconds", 600)),
+             "-i", str(clip), "-f", "lavfi",
+             "-i", "anullsrc=r=44100:cl=stereo", "-map", "0:v", "-map", "1:a", "-c:v", "libx264",
+             "-preset", "veryfast", "-g", "60", "-c:a", "aac", "-shortest", str(whole)],
+            check=True)
+    else:
+        still = folder / "still.png"
+        still.write_bytes(draw_scene(spec["scene"], int(spec.get("seed", 1)), 1600, 1200))
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30",
+             "-i", str(still), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+             "-t", str(seconds),
+             "-vf", f"crop=960:720:x='640*t/{seconds}':y='480*t/{seconds}',format=yuv420p",
+             "-c:v", "libx264", "-preset", "veryfast", "-g", "60", "-c:a", "aac", "-shortest",
+             str(whole)], check=True)
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(whole), "-map", "0:v", "-map", "0:a",
          "-c", "copy", "-f", "dash", "-single_file", "1", "-use_template", "0",

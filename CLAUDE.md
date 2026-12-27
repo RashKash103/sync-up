@@ -1905,6 +1905,12 @@ address Sync claims, so Android hands it to Chrome (use `open: feed`); the first
 proxy just started are slow (a warm-up opening comes first); and a shot inherited the last
 shot's settings until every key any shot sets was cleared before each.
 
+**Its pictures and videos are real, public domain or CC0, from Wikimedia Commons**, kept in
+`docs/sample-data/media/` with a row each in `CREDITS.md`; nothing AI-made and nothing under a
+license that asks more. Wikimedia refuses an automated download without a contact in the
+User-Agent (`SyncUpDocs/1.0 (<the repository's address>)` is what worked), and Blender's server
+refuses scripted downloads of its films outright, which is why the clips are from Commons.
+
 ### The settings search reaches twenty-five screens, and rows on any other cannot be found
 
 **Searching the settings is not a search of the settings.** `Lpa/o1;` is the fragment that holds

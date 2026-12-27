@@ -69,14 +69,28 @@ run as often as it takes. Set `http_proxy :0` again when done.
 Add subreddits, users, posts, and comments to `world/world.yml`. Every name must be invented.
 A video post's `video: {scene, seed, seconds}` is made with `ffmpeg` the first time it is
 asked for, as the picture panned across its length, and served as Reddit serves one: a DASH
-manifest and an HLS playlist, with byte ranges. A picture is `{scene: mountains, seed: 11}`; the scenes are `mountains`, `bread`, `garden`,
-and `circuit`, and a new one is a function in the proxy script.
+manifest and an HLS playlist, with byte ranges. A picture is `{scene: mountains, seed: 11}`: the
+scenes are `mountains`, `bread`, `garden`, and `circuit`, each a folder of real photos in
+`media/`, and the seed picks one. Every photo is public domain or CC0, from Wikimedia Commons,
+and `media/CREDITS.md` names each one's source. A new photo goes in with its row there, scaled
+to 1024 pixels; a scene with no folder is drawn by the proxy instead. Wikimedia refuses an
+automated download that does not name a contact in its User-Agent.
 
 The proxy writes every request it could not answer to `build/unanswered.log`. A screen that
 shows *Error loading page* has asked for something the world does not cover yet: read that log,
 and answer it in `answer_reddit`.
 
 ## Things that cost a round
+
+- **A shot waits for the screen, not the clock.** After opening, it captures until three in a
+  row match (at least 2.5 seconds, at most `wait` plus 4), so a page still loading is not kept.
+  A screen that never stops moving takes the longest wait. It does not make a run much faster
+  here: Sync settles 8 to 10 seconds after a cold start on this emulator, and the log says how
+  long each shot waited. A full run of about 150 shots takes 30 to 35 minutes.
+- **Each shot starts with Sync's cache emptied** as well as its settings cleared: a comment one
+  shot filtered was otherwise drawn as *[filtered]* in every later shot of that thread.
+- **Tap a button by its words, not its place** (`tap: Next`, `tap: Accept`), wherever a page
+  has to load first: a tap by place can land before the page and skip it.
 
 - **Aim a shot with a subreddit of its own, not a scroll.** Where a post lands in a scrolled
   feed changes from one run to the next, and a crop then catches the wrong post. r/SampleClips

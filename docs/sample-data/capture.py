@@ -153,6 +153,9 @@ def write_settings(values: dict, files: dict | None = None) -> None:
             root.remove(element)
         element_for(root, key, value)
     put_file(PREFS, root)
+    # Sync's cache of posts and comments, so nothing one shot drew is read back by the next: a
+    # comment cached as filtered stays filtered. The copy is signed out, so it holds no account.
+    shell(f"run-as {PACKAGE} sh -c 'rm -f databases/db_reddit_sync databases/db_reddit_sync-*'")
     for name in FILES:
         shell(f"run-as {PACKAGE} rm -f shared_prefs/{name}.xml")
     for name, held in (files or {}).items():
@@ -172,6 +175,36 @@ def screen(dark: bool, tablet: bool) -> None:
     else:
         shell("wm size reset")
         shell("wm density reset")
+
+
+def grab() -> Image.Image:
+    return Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
+
+
+def settle(most: float, least: float = 2.5) -> None:
+    """Waits until the screen stops changing: three captures in a row that match, after at
+    least `least` seconds and at most `most`. Three, so a blank screen that is still for a
+    moment before the content arrives is not taken for a finished one. A screen that never
+    stops (a playing video, a moving wave) simply takes the longest wait. The status bar is left
+    out, since its clock and signal change on their own."""
+    began = time.monotonic()
+    time.sleep(least)
+    before = None
+    still = 0
+    changes = []
+    while time.monotonic() - began < most:
+        now = grab().convert("L").resize((156, 246)).crop((0, 8, 156, 246))
+        if before is not None:
+            changed = sum(abs(a - b) for a, b in zip(now.getdata(), before.getdata())) / (
+                156 * 238)
+            changes.append(round(changed, 2))
+            still = still + 1 if changed < 0.4 else 0
+            if still >= 2:
+                print(f"  settled in {time.monotonic() - began:.1f}s")
+                return
+        before = now
+        time.sleep(0.3)
+    print(f"  never settled in {most:.0f}s: {changes[-6:]}")
 
 
 def open_target(target: str) -> None:
@@ -225,16 +258,18 @@ def take(shot: dict) -> Image.Image:
     write_settings(settings, shot.get("files"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
-    time.sleep(float(shot.get("wait", 8)))
+    settle(float(shot.get("wait", 8)) + 4)
     for command in shot.get("then") or []:
         step(command)
         time.sleep(float(shot.get("between", 1.5)))
+    if shot.get("then"):
+        settle(6, least=0.5)
     front = adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity")
     # `anywhere: true` is for a shot of Sync over something else, such as a video in a
     # small window over the home screen.
     if PACKAGE + "/" not in front and not shot.get("anywhere"):
         raise RuntimeError(f"something else is in front of Sync Docs: {front.strip()}")
-    picture = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
+    picture = grab()
     # Steps to put things back, such as letting go of a gesture held for the capture.
     for command in shot.get("after") or []:
         step(command)
@@ -342,14 +377,22 @@ def main() -> int:
     out = Path(args.out) if args.out else SHOTS
     out.mkdir(parents=True, exist_ok=True)
     try:
+        failed = []
         for name, shot in shots.items():
-            if shot.get("record"):
-                record(shot, out / f"{name}.mp4")
-                print(f"recorded {name} ({shot['page']})")
-                continue
-            picture = take(shot)
-            picture.save(out / f"{name}.webp", "WEBP", quality=88, method=6)
-            print(f"took {name} ({shot['page']}) {picture.size[0]}x{picture.size[1]}")
+            # One shot going wrong is reported and the rest are still taken.
+            try:
+                if shot.get("record"):
+                    record(shot, out / f"{name}.mp4")
+                    print(f"recorded {name} ({shot['page']})")
+                    continue
+                picture = take(shot)
+                picture.save(out / f"{name}.webp", "WEBP", quality=78, method=6)
+                print(f"took {name} ({shot['page']}) {picture.size[0]}x{picture.size[1]}")
+            except Exception as error:
+                failed.append(name)
+                print(f"FAILED {name} ({shot['page']}): {error}")
+        if failed:
+            print(f"{len(failed)} failed: {', '.join(failed)}")
     finally:
         screen(False, False)
         shell(f"am force-stop {PACKAGE}")

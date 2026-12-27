@@ -8,37 +8,37 @@ capture:
     open: feed
     settings: {show___onboarding: true}
     wait: 6
-    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    then: ["tap: Next", "tap: Accept", "tap: Next"]
     crop: [0, 0.03, 1, 0.9]
   setup-style:
     open: feed
     settings: {show___onboarding: true}
     wait: 6
-    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    then: ["tap: Next", "tap: Accept", "tap: Next", "tap: Next"]
     crop: [0, 0.03, 1, 0.9]
   setup-menus:
     open: feed
     settings: {show___onboarding: true}
     wait: 6
-    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    then: ["tap: Next", "tap: Accept", "tap: Next", "tap: Next", "tap: Next", "tap: Next"]
     crop: [0, 0.03, 1, 0.9]
   setup-media-badges:
     open: feed
     settings: {show___onboarding: true}
     wait: 6
-    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    then: ["tap: Next", "tap: Accept", "tap: Next", "tap: Next", "tap: Next", "tap: Next", "tap: Next"]
     crop: [0, 0.03, 1, 0.9]
   setup-settings:
     open: feed
     settings: {show___onboarding: true}
     wait: 6
-    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    then: ["tap: Next", "tap: Accept", "tap: Next", "tap: Next", "tap: Next", "tap: Next", "tap: Next", "tap: Next"]
     crop: [0, 0.03, 1, 0.9]
   setup-mature:
     open: feed
     settings: {show___onboarding: true}
     wait: 6
-    then: [input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822, input tap 1076 1822]
+    then: ["tap: Next", "tap: Accept", "tap: Next", "tap: Next", "tap: Next", "tap: Next", "tap: Next", "tap: Next", "tap: Next"]
     crop: [0, 0.03, 1, 0.9]
   setup-sync-up:
     open: feed

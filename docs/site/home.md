@@ -52,3 +52,8 @@ there. If you use another Reddit app, use Patcheddit directly: it supports all o
 
 Sync Up is free and open source, under the GPLv3. If it's useful to you,
 [a coffee on Ko-fi](https://ko-fi.com/rkashem) is always appreciated.
+
+The pictures on these pages are taken in a made-up Reddit with invented subreddits and users.
+Its photos and videos are in the public domain or under CC0, from Wikimedia Commons; each one's
+source is listed in
+[`docs/sample-data/media/CREDITS.md`](https://github.com/RashKash103/sync-up/blob/dev/docs/sample-data/media/CREDITS.md).

@@ -24,7 +24,7 @@ notes:
 capture:
   video-gestures:
     open: "https://www.reddit.com/r/SampleClips/"
-    settings: {ui_mode_new: 3}
+    settings: {ui_mode_new: 3, sync_up_video_seek_span: "30"}
     then: ["input tap 1123 828", "sleep 4"]
     record:
       slowdown: 1

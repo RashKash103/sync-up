@@ -163,7 +163,7 @@ posts:
     subreddit: SampleTrails
     author: sample_hiker
     title: Timelapse of the cloud inversion rolling in
-    video: {scene: mountains, seed: 91, seconds: 42}
+    video: {scene: hood, seed: 1, seconds: 7, clip: hood}
     score: 2210
     hours: 12
   - id: smp012
@@ -196,9 +196,16 @@ posts:
     subreddit: SampleClips
     author: sample_hiker
     title: Fog pouring over the pass at dawn
-    video: {scene: mountains, seed: 121, seconds: 75}
+    video: {scene: arcus, seed: 1, seconds: 27, clip: arcus}
     score: 1320
     hours: 1
+  - id: smp017
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: A second and a half of the hot plate warming up
+    video: {scene: hood, seed: 1, seconds: 1.5, clip: hood}
+    score: 64
+    hours: 40
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener
