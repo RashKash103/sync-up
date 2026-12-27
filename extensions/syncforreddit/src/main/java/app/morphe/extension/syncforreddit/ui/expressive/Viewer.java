@@ -326,32 +326,44 @@ final class Viewer {
         /*
          * Sync moves the slider from a timer about every 30ms, and a GIF's slider counts frames,
          * so a short clip's position arrives in steps a screen drawing 120 times a second shows
-         * as jumps. Between two positions the track goes on at the pace the last ones were
-         * arriving at, redrawing every frame, and the handle is drawn here at the same place.
-         * A step back, a step larger than a tenth of the slider, or no new position for longer
-         * than the steps have been taking is taken as a seek, a loop, or a pause, and the
-         * track stands at the position as given. While playing on, it never steps back: a guess
-         * that ran ahead waits for the video to catch up, rather than twitching back to it.
+         * as jumps. The track is drawn moving at the pace the clip has played since it last
+         * started or was moved, worked out over that whole stretch so one late position does not
+         * change it, and eases toward each position Sync gives rather than jumping to it. The
+         * handle is drawn here at the same place. A step back or a large step forward (a seek or
+         * a loop) starts it again from the position given, at the pace it had, and no new
+         * position for three times as long as they have been taking (a pause) settles it back on
+         * the position given. While playing on it never steps back, and while the slider is held
+         * it is drawn exactly where the slider is.
          */
         private int lastLevel = -1;
-        private long lastAt;
-        private float perMs;
-        private long interval;
+        private double lastAt;
+        private int fromLevel;
+        private double fromAt;
+        private double gap;
         private float drawnLast = -1;
+        private double drawnAt;
+        /** The pace worked out before the last seek or loop, which neither of them changes. */
+        private double pace;
+
+        private static double now() {
+            return System.nanoTime() / 1e6;
+        }
 
         @Override
         protected boolean onLevelChange(int level) {
-            long now = android.os.SystemClock.uptimeMillis();
+            double now = now();
             int step = level - lastLevel;
-            long took = now - lastAt;
-            if (lastLevel >= 0 && step > 0 && step <= 1000 && took > 0 && took < 500) {
-                float rate = step / (float) took;
-                perMs = perMs > 0 ? perMs * 0.5f + rate * 0.5f : rate;
-                interval = interval > 0 ? (interval + took) / 2 : took;
-            } else {
-                perMs = 0;
-                interval = 0;
+            double took = now - lastAt;
+            if (lastLevel < 0 || step < 0 || step > 1500 || took > 500) {
+                if (lastAt - fromAt >= 100 && lastLevel > fromLevel) {
+                    pace = (lastLevel - fromLevel) / (lastAt - fromAt);
+                }
+                fromLevel = level;
+                fromAt = now;
+                gap = 0;
                 drawnLast = -1;
+            } else {
+                gap = gap > 0 ? gap * 0.8 + took * 0.2 : took;
             }
             lastLevel = level;
             lastAt = now;
@@ -359,16 +371,42 @@ final class Viewer {
             return true;
         }
 
-        /** Where the track is drawn to, as a level out of 10000, and whether it is still moving. */
+        /** Where the track is drawn to, as a level out of 10000. */
         private float shown() {
-            if (lastLevel < 0 || perMs <= 0) return getLevel();
-            long since = android.os.SystemClock.uptimeMillis() - lastAt;
-            long reach = Math.min(since, interval);
-            if (since <= interval * 2) invalidateSelf();
-            float guess = Math.min(10000f, lastLevel + perMs * reach);
-            if (guess < drawnLast) guess = drawnLast;
-            drawnLast = guess;
-            return guess;
+            double now = now();
+            Callback holder = getCallback();
+            boolean held = holder instanceof android.view.View
+                    && ((android.view.View) holder).isPressed();
+            double span = lastAt - fromAt;
+            double perMs = span >= 100 && lastLevel > fromLevel
+                    ? (lastLevel - fromLevel) / span : pace;
+            if (held || lastLevel < 0 || perMs <= 0) {
+                // Being dragged, or nothing to go on: exactly where the slider is.
+                drawnLast = -1;
+                return getLevel();
+            }
+            double since = now - lastAt;
+            double patience = Math.max(90, gap * 3);
+            double drawn;
+            if (since <= patience) {
+                double target = lastLevel + perMs * since;
+                if (drawnLast < 0) {
+                    drawn = target;
+                } else {
+                    drawn = drawnLast + perMs * (now - drawnAt);
+                    drawn += (target - drawn) * 0.12;
+                    drawn = Math.max(drawn, drawnLast);
+                }
+                invalidateSelf();
+            } else {
+                // Paused: settle back on the position the video stopped at.
+                drawn = drawnLast < 0 ? lastLevel : drawnLast + (lastLevel - drawnLast) * 0.25;
+                if (Math.abs(drawn - lastLevel) > 1) invalidateSelf();
+                else drawn = lastLevel;
+            }
+            drawnLast = (float) Math.min(10000, drawn);
+            drawnAt = now;
+            return drawnLast;
         }
 
         /** The handle, drawn at the track's own position rather than at the step Sync gave. */
