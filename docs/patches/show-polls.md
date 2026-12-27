@@ -1,5 +1,11 @@
 ---
 patch: Show polls
+capture:
+  poll-thread:
+    open: "https://www.reddit.com/r/HomeBakingLab/comments/smp014/"
+    crop: [0, 0.04, 1, 0.52]
+pictures:
+  - {shot: poll-thread.webp, caption: A poll in a thread, with its options' shares}
 ---
 
 Draws a poll's options, their shares, and when voting closes under the post, with a link out to

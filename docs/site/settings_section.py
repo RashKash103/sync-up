@@ -407,3 +407,23 @@ def _row(row: dict, note: str | None, added: str | None, patch_stable: str | Non
     if note:
         lines += [note.strip(), ""]
     return lines + ["</div>", ""]
+
+
+def pictures(front: dict) -> str:
+    """A page's own pictures, for a patch with nothing to set: `pictures:` in its front matter,
+    each `{shot, caption}`, one shown whole or several in a strip swiped sideways."""
+    shown = [p for p in front.get("pictures") or [] if shot_exists(p["shot"])]
+    if not shown:
+        return ""
+    def figure(p: dict) -> str:
+        name = p["shot"]
+        media = (f'<video src="/shots/{name}" autoplay muted loop playsinline></video>'
+                 if name.endswith(".mp4") else
+                 f'<img src="/shots/{name}" alt="{html.escape(p.get("caption", ""))}" loading="lazy">')
+        caption = p.get("caption")
+        return (f'<figure class="su-pic su-page-pic">{media}'
+                + (f"<figcaption>{html.escape(caption)}</figcaption>" if caption else "")
+                + "</figure>")
+    if len(shown) == 1:
+        return figure(shown[0])
+    return '<div class="su-strip su-page-strip">' + "".join(figure(p) for p in shown) + "</div>"

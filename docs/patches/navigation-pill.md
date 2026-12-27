@@ -29,6 +29,30 @@ settings:
     where: Settings > General
   - key: sync_up_pill_snap
     where: Settings > General
+compare:
+  sync_up_pill:
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0.3, 0.45, 1, 0.75]
+  sync_up_pill_style:
+    settings: {sync_up_pill: true}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0.3, 0.45, 1, 0.75]
+  sync_up_pill_size:
+    settings: {sync_up_pill: true}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0.3, 0.45, 1, 0.75]
+  sync_up_pill_direction:
+    settings: {sync_up_pill: true}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0.3, 0.45, 1, 0.75]
+  sync_up_pill_opacity:
+    settings: {sync_up_pill: true}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0.3, 0.45, 1, 0.75]
+  sync_up_pill_colors:
+    settings: {sync_up_pill: true}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0.3, 0.45, 1, 0.75]
 notes:
   sync_up_pill_show_order: >-
     Refresh, Top, Previous, the picture count, Open, Next, End, Comments, and Back. Refresh, Top,

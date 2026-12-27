@@ -15,6 +15,28 @@ settings:
     where: Settings > Comment options
   - key: sync_up_comment_bar_entrance
     where: Settings > Comment options
+compare:
+  sync_up_comment_bar_shape:
+    settings: {md2_comment_nav_bar: true}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0.05, 0.6, 0.95, 0.98]
+  sync_up_comment_bar_direction:
+    settings: {md2_comment_nav_bar: true}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0.05, 0.6, 0.95, 0.98]
+  sync_up_comment_bar_size:
+    settings: {md2_comment_nav_bar: true}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0.05, 0.6, 0.95, 0.98]
+  sync_up_comment_bar_colors:
+    settings: {md2_comment_nav_bar: true}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0.05, 0.6, 0.95, 0.98]
+  sync_up_comment_bar_separators:
+    # Separators are drawn between the buttons of one pill.
+    settings: {md2_comment_nav_bar: true, sync_up_comment_bar_shape: pill}
+    open: "https://www.reddit.com/r/SampleTrails/comments/smp001/"
+    crop: [0.05, 0.6, 0.95, 0.98]
 notes:
   sync_up_comment_bar_order: >-
     Top, Sort, and Refresh start off. *Reset* puts Sync's own buttons back.

@@ -174,3 +174,8 @@
 /* Inline icons from docs/site/icons/. */
 .su-icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
 .md-typeset a.su-open .su-icon { width: .95rem; height: .95rem; }
+
+/* A page's own pictures, shown whole rather than one option at a time. */
+.md-typeset .su-pic.su-page-pic { display: block; margin: 1rem 0; max-width: 28rem; }
+.md-typeset .su-page-strip figure { width: 70%; max-width: 20rem; }
+.md-typeset .su-page-strip .su-pic { display: block; }

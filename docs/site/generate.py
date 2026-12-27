@@ -294,6 +294,12 @@ def patch_page(patch: dict, texts: dict[str, str]) -> str:
         front, body = own
         # The settings go where the page says, or in front of its limits, or at its end.
         settings = settings_section.section(front, HISTORY.get(patch["name"], (None, None))[1])
+        # The page's own pictures go under its opening words, or where it says.
+        shown = settings_section.pictures(front)
+        if "<!-- pictures -->" in body:
+            body = body.replace("<!-- pictures -->", shown)
+        elif shown and "\n## " in body:
+            body = body.replace("\n## ", "\n" + shown + "\n\n## ", 1)
         if "<!-- settings -->" in body:
             body = body.replace("<!-- settings -->", settings)
         elif settings and "\n## Limits" in body:
