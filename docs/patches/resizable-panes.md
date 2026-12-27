@@ -3,6 +3,12 @@ patch: Resizable panes
 settings:
   - screen: Tablet
     where: Settings > Tablet
+compare:
+  sync_up_panes_handles_shown:
+    tablet: true
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input tap 598 861"]
+    wait: 12
 notes:
   sync_up_panes_resize: >-
     Turned off, the dots go and the panes are halves again, with Sync's thin line between them.
