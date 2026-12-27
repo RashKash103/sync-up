@@ -1,3 +1,13 @@
+## [1.22.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.2...v1.22.0-dev.3) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* Let a slow swipe close a post at its top in Expressive ([44cf01c](https://github.com/RashKash103/sync-up/commit/44cf01cbe62a62d96ee5c6868f8d55c76f6b1f0d))
+* Make the line between joined replies easier to see in Expressive ([7f853e1](https://github.com/RashKash103/sync-up/commit/7f853e176a008c0b2db908720df25dd27aac6d7b))
+* Open a searched setting at its row in tablet mode ([88957a5](https://github.com/RashKash103/sync-up/commit/88957a5a90c3771119aa82c93d4496bcd67099cc))
+* Show the icons of swipe actions again ([c01a578](https://github.com/RashKash103/sync-up/commit/c01a5784002b39b3f57cfb6d38d085c4bec9ea8c))
+* Stop a slow drag over collapsed threads stuttering in Expressive ([608fdb1](https://github.com/RashKash103/sync-up/commit/608fdb15b6b834872229a7beed47214ac89fee76)), closes [#95](https://github.com/RashKash103/sync-up/issues/95)
+
 ## [1.22.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.1...v1.22.0-dev.2) (2026-12-27)
 
 ### 🐛 Bug Fixes
