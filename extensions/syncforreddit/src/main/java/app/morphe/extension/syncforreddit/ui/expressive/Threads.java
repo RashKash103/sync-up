@@ -626,6 +626,14 @@ public final class Threads {
                 continue;
             }
             ViewGroup.MarginLayoutParams at = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
+            if (wanted && above == null) {
+                // The top row on the screen has nothing above it to measure from, so its room
+                // is left as it is. Taking it away as the row above scrolled off moved the list
+                // by 8dp, which brought that row back and the room with it: a slow drag over
+                // collapsed threads went back and forth on the spot (issue #95).
+                above = row;
+                continue;
+            }
             Integer own = topMargins.get(row);
             int base = own != null ? own : at.topMargin;
             int want = base;
