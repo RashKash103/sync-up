@@ -1821,6 +1821,14 @@ not.** The og image is cropped square and the crop is close enough to the panel'
 thumbnail makes the two look like different boxes. Read the colour bands at full size — the
 picture and the panel both run `667-897` — rather than believing a shrunk capture.
 
+**ML Kit's language identification is a module Play services downloads on first use**, and the
+emulator here (a `google_apis` image, no Play Store) never gets it: `ZappDownloader: No successful
+Zapp module downloads`, with or without a proxy. A phone without Play services is the same. So
+`OnDeviceTranslator.languageOf` answers `und` where the identifier is not there rather than
+throwing, and through DeepL or Google Cloud the text is sent with no language and `Detected`
+keeps what the service says it found (`detected_source_language`, `detectedSourceLanguage`) for
+the line under the author. On-device translation still stops at a language it cannot tell.
+
 ### The search panel, and opening what is typed into it
 
 **Sync already opened a link from search, half way.** `Leb/g;->n(Lh7/f0;)V` rebuilds the panel's
