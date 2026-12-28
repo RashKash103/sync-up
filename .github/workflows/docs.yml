@@ -35,8 +35,12 @@ permissions:
 jobs:
   capture:
     name: Take the shots
-    # A fork's pull request cannot reach the APK.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # A fork's pull request cannot reach the APK. One from dev is skipped: every push to dev
+    # already runs this on the same commit, and the release's pull request is always from dev.
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.pull_request.head.repo.full_name == github.repository
+          && github.head_ref != 'dev')
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -133,6 +137,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Install ffmpeg
+        if: steps.pages.outputs.any == 'true'
+        # The recordings are cut and encoded with it, and the runner does not carry it.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+
       - name: Start the emulator
         if: steps.pages.outputs.any == 'true'
         run: |
@@ -180,6 +189,10 @@ jobs:
 
       - name: Take the shots
         if: steps.pages.outputs.any == 'true'
+        # Python holds back what it prints when nothing is watching, so without this the
+        # shots taken only appear once the step has ended.
+        env:
+          PYTHONUNBUFFERED: '1'
         run: |
           if [ "$(cat pages.txt)" = all ]; then
             uv run docs/sample-data/capture.py

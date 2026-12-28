@@ -3,7 +3,7 @@ patch: Copy the text of any post
 capture:
   copy-sheet:
     open: "https://www.reddit.com/r/TinkerBench/comments/smp007/"
-    then: ["input tap 1173 678", "tap: Copy..."]
+    then: ["sleep 3", "input tap 1173 678", "tap: Copy..."]
     crop: [0, 0.62, 1, 0.985]
 pictures:
   - {shot: copy-sheet.webp, caption: "Copy selftext on a link post, beside Copy link"}

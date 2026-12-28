@@ -221,7 +221,7 @@ def settle(most: float, least: float = 5) -> None:
         now = grab().convert("L").resize((156, 246)).crop((0, 8, 156, 246))
         if before is not None:
             # Pixels that changed at all, so a small loading spinner counts as movement.
-            changed = sum(1 for a, b in zip(now.getdata(), before.getdata()) if abs(a - b) > 8)
+            changed = sum(1 for a, b in zip(now.tobytes(), before.tobytes()) if abs(a - b) > 8)
             changes.append(changed)
             still = still + 1 if changed < 12 else 0
             if still >= 2:
