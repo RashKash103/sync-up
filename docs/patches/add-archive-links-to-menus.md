@@ -10,8 +10,8 @@ that has since been taken down or put behind a paywall.
 
 - **Two more rows beside *Open in browser*.** The menu behind a post's overflow button and the
   one behind a link each offer the Wayback Machine and archive.today.
-- **Nothing is asked until one is tapped.** The archive is only opened, in the browser, when
-  you choose it.
+- **Nothing is sent until one is tapped.** The archive opens in the browser only when you
+  choose it.
 
 ## Limits
 

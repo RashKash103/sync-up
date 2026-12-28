@@ -12,7 +12,7 @@ pictures:
 ---
 
 Plays a video posted in a comment in Sync's own player. Reddit writes one as a link to a player
-page on its site, which opened in a browser and was answered with a banned notice.
+page on its site, which opened in a browser and showed a banned notice.
 
 ## What it changes
 

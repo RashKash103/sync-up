@@ -2,7 +2,7 @@
 patch: Fix opening albums
 ---
 
-Makes Reddit galleries open again. Reddit stopped answering the request Sync looks a post up by,
+Makes Reddit galleries open again. Reddit stopped answering the request Sync uses to look up a post,
 so tapping an album raised an error instead of opening it.
 
 ## What it changes

@@ -14,11 +14,11 @@ Draws a subreddit's banner in a strip above its posts. Sync showed it only on th
 ## What it changes
 
 - **A banner above the posts.** It scrolls away with them, and opens as a picture when tapped.
-- **Only while the posts are on the screen.** Moving to the inbox or anywhere else takes the
-  banner with them.
+- **Only while the posts are on the screen.** Moving to the inbox or anywhere else hides the
+  banner along with the posts.
 - **Nothing extra asked for, usually.** The banner comes from Reddit's own answer about the
-  subreddit as Sync receives it. A feed opened without that having happened is asked about
-  once.
+  subreddit as Sync receives it. Where Sync opens a feed without having received that answer,
+  it asks once.
 - **Safe to fail.** A banner that cannot be fetched or drawn leaves the feed exactly as it was.
 
 <!-- settings -->

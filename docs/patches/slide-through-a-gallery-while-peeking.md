@@ -24,7 +24,7 @@ first picture.
   with a small label over the top of the picture saying which one is showing.
 - **Down or up where there is no room to the right**, as with the icon at the right of a row.
   The label's arrow says which way.
-- **The gallery is asked of Reddit as the peek opens.**
+- **Sync asks Reddit for the gallery as the peek opens.**
 
 <!-- settings -->
 

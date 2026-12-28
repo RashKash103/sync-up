@@ -29,7 +29,7 @@ drag the side bar to widen it so it shows each button's name.
 - **Room to draw.** The feed keeps at least 320dp beside the side bar, and the post at least
   320dp.
 - **A wider side bar.** From 160dp wide, each button's name shows beside its icon, with the
-  chosen button's pill running under both. Let go narrower, it goes back to Sync's width. With
+  chosen button's pill running under both. Let go any narrower and it goes back to Sync's width. With
   two panes, the extra room comes from the post rather than the feed.
 - **Double-tap the dots** to put back what Sync had.
 - **Lock a size.** Hold a handle without moving it for *Lock size*. A locked handle does not

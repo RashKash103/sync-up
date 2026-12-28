@@ -36,9 +36,9 @@ a filtered comment shown as *[filtered]* or left out of the thread.
   but had nothing for comments short of blocking somebody. *Comment filters* adds keyword and
   user lists of the same kind as Sync's own, and a low and a high score limit, both off until
   set.
-- **Two ways to show a filtered comment.** As Sync draws one its own user filter caught, the
-  author with *[filtered]* under it and the replies in place, or left out of the thread along
-  with its replies.
+- **Two ways to show a filtered comment.** Either as Sync draws a comment its own user filter
+  caught, with the author, *[filtered]* under it, and the replies in place, or left out of the
+  thread along with its replies.
 - **`regex:` and `r/name:` in keywords.** A keyword, for comments and for Sync's own post
   keyword filter alike, may start with `regex:` to be read as a regular expression, or with
   `r/name:` to apply in that subreddit alone. Both ignore case, as Sync's keywords do.

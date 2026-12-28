@@ -61,10 +61,10 @@ there, on this phone or another. Does nothing until it is set up.
   backup*, unless it was encrypted.
 - **Step by step setup.** [The S3 guide](docs/help/s3-backups.md) covers each provider, and the
   same guide opens inside Sync.
-- **Encryption on the phone.** With a passphrase set, the storage only ever holds what nobody
-  can read without it.
-- **Keys that stay put.** Anything typed in the app is kept in a file of the bundle's own, which
-  Sync's Backup never writes out.
+- **Encryption on the phone.** With a passphrase set, the storage only ever holds backups that
+  nobody can read without it.
+- **Keys kept out of backups.** Anything typed in the app is kept in a file of the bundle's own,
+  which Sync's Backup never writes out.
 - **Old ones cleared away.** *How many to keep* from
   [Back up settings automatically](#back-up-settings-automatically) applies to the bucket too,
   and only ever takes away your own account's oldest.

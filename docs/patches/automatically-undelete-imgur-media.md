@@ -1,8 +1,8 @@
 ---
 patch: Automatically undelete Imgur media
 ---
-Loads Imgur pictures and videos that Imgur has since removed from the Wayback Machine, so an
-older post shows its media again.
+Loads copies from the Wayback Machine of Imgur pictures and videos that Imgur has since removed,
+so an older post shows its media again.
 
 ## What it changes
 

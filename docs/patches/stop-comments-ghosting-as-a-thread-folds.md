@@ -25,8 +25,8 @@ comments fold into the space they take up, so nothing is drawn over anything.
   revealed.
 - **Long threads fold too.** Where the folded comments run off the bottom of the screen, they
   collect toward the comment that was tapped.
-- **It starts and ends where it should**, without a sliver of space left over and snapped away at
-  the end.
+- **No sliver snapped away at the end.** The fold starts and ends where it should, with no space
+  left over.
 - **The comments arriving and leaving at the bottom keep pace** with the rest, rather than being
   drawn out of step over their neighbors.
 - **With *Collapse parent comment* on**, the comment's own body is let out at the pace the

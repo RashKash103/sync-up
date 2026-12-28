@@ -33,7 +33,7 @@ Off until it is turned on.
 
 ## What it changes
 
-- **Everything Sync can draw is drawn.** Not only addresses with one of five endings or from a
+- **Everything Sync can draw is drawn**, not only addresses with one of five endings or from a
   handful of services.
 - **The picture itself, in proportion the first time.** Sizes come from what Reddit sends with
   the comments, so a picture does not start as a card and jump once it has been measured.

@@ -2,7 +2,7 @@
 patch: Repair a gallery Reddit says has failed
 ---
 
-Opens a gallery that sat on a spinner that never stopped. Reddit sometimes sends a gallery with
+Opens a gallery that would otherwise sit on a spinner for good. Reddit sometimes sends a gallery with
 every picture marked as failed and no address, although the pictures are still there; this
 finds them.
 

@@ -12,7 +12,7 @@ post, or to upload into a post or a comment.
   through a system update, and is offered on older phones by Google Play services. Where there is
   none, the file browser opens as before.
 - **Drawn to match.** From Android 15 the picker is drawn in Sync's accent color, and from
-  Android 17 its grid is of tall pictures, which shows more of a phone's photos, since most are
+  Android 17 its grid is made of tall tiles, which show more of a phone's photos, since most are
   tall.
 
 ## Limits

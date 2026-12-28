@@ -19,7 +19,7 @@ screens:
     - {shot: post-menu.webp, caption: The menu they make}
 ---
 
-Lets the rows of a post's `⋮` menu be put in any order and left out.
+Lets you put the rows of a post's `⋮` menu in any order and leave any of them out.
 
 ## What it changes
 

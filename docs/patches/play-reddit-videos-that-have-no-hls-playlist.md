@@ -11,8 +11,8 @@ file Sync asks Reddit for is missing while the video itself is there.
   video's HLS playlist, and for a small share of videos Reddit refuses that file while serving
   the DASH manifest beside it. The video is now built from the manifest, which Sync's own player
   already knows how to play.
-- **No more "plays once downloaded" puzzle.** Such a video always downloaded fine and played
-  from the device, because the download reads the manifest. Now it plays in the viewer too.
+- **It plays in the viewer, not only once downloaded.** Such a video always downloaded fine and
+  played from the device, because the download reads the manifest.
 - **Nothing new is asked of the player.** Every video goes through the same player as before.
 
 ## Limits

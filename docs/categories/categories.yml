@@ -6,16 +6,16 @@ Essentials:
   summary: What Sync needs to sign in, reach Reddit, and work at all.
 Media:
   icon: image-multiple-outline
-  summary: Pictures and video, loading them, playing them, and drawing them.
+  summary: Loading, playing, and drawing pictures and video.
 Archives:
   icon: archive-outline
   summary: Brings back what Reddit or Imgur no longer serve, from third-party archives.
 Feed:
   icon: view-agenda-outline
-  summary: The list of posts itself, what it shows, and where it keeps your place.
+  summary: What the list of posts shows, and where it keeps your place.
 Interface:
   icon: gesture-tap
-  summary: Sync's own controls, the bars, the buttons, and the gestures.
+  summary: Sync's own bars, buttons, and gestures.
 Styles:
   icon: palette-outline
   summary: A whole new look for Sync, chosen under Settings > Style.

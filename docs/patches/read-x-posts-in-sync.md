@@ -24,12 +24,12 @@ Experimental.
 
 - **A post reads like a Reddit thread.** The author's handle stands in for the subreddit, and
   tapping it opens their mirrored feed.
-- **The first paragraph is the title** and the rest is the body, since a post on X has no title,
-  so nothing is said twice.
+- **The first paragraph is the title** and the rest is the body. A post on X has no title, and
+  this way nothing is said twice.
 - **Links stay tappable.** Mentions, hashtags, and addresses point at X, never at your server,
   and an account named in a post opens its mirrored feed in Sync.
-- **Threads and conversations keep their shape.** A post the author carried on is read as their
-  answers to it, the replies keep the conversations X gave them, and a quoted post is shown.
+- **Threads and conversations keep their shape.** Where the author carried a post on, their
+  continuations read as answers to it, the replies keep the conversations X gave them, and a quoted post is shown.
 - **Media is drawn as on Reddit.** Several pictures open as a gallery, and a gif or a picture in
   a reply is drawn where it stands.
 - **Polls are drawn** with their options and shares, the way a Reddit poll is, where

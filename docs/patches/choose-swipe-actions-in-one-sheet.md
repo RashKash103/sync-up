@@ -23,8 +23,8 @@ screens:
     - {shot: swipe-comments-editor.webp, caption: Swipe actions for comments}
 ---
 
-Chooses the three actions a long swipe on a post or a comment steps through in one sheet, in
-order, in place of Sync's three separate lists.
+Lets you choose, in one sheet and in order, the three actions a long swipe on a post or a
+comment steps through, in place of Sync's three separate lists.
 
 ## What it changes
 

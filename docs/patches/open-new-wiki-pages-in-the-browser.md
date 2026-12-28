@@ -26,7 +26,7 @@ offers the same page on the new wiki.
 - **A way to the new wiki from the old.** Every wiki page Sync opens has an *Open the new wiki*
   chip above it, which opens the same page on the new wiki in the browser. Nothing in the app can
   tell whether a subreddit still keeps its old wiki up to date, so the choice is yours.
-- **Only a refused page.** A page Reddit says it does not have, or will not show, opens in the
+- **Only when Reddit refuses the page.** A page Reddit says it does not have, or will not show, opens in the
   browser. A connection that dropped is left to Sync's own message, since the browser would fail
   the same way.
 - **Everything else as before.** A page Sync can load opens in Sync's own wiki sheet.

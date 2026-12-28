@@ -2,7 +2,7 @@
 patch: Fix links broken by Reddit's escaping
 ---
 
-Makes links work whose address contains an underscore or other punctuation.
+Makes links work when their address contains an underscore or other punctuation.
 
 ## What it changes
 

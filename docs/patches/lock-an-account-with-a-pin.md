@@ -35,9 +35,9 @@ when the app is opened, beside or instead of Sync's fingerprint lock.
 
 - **A PIN where Sync asks for a fingerprint**: when choosing an account and when acting on one.
   It is useful where someone else's finger can open the same phone.
-- **Together with the fingerprint, not instead of it.** Neither set asks nothing, Sync's alone
-  asks for a fingerprint, a PIN alone asks for the PIN, and both ask for the fingerprint and then
-  the PIN, unless you choose either.
+- **Together with the fingerprint, not instead of it.** With neither set nothing is asked. Sync's
+  alone asks for a fingerprint, a PIN alone asks for the PIN, and both ask for the fingerprint and
+  then the PIN, unless you choose *Ask for either*.
 - **A lock when the app opens**, which covers the account already open at launch.
 - **The lock covers the screen** the app has already built, opaque and full screen, so nothing
   shows through and the app keeps working when a foldable is opened.

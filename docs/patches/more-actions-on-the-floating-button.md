@@ -52,8 +52,8 @@ use most are one tap away rather than behind the *More actions* sheet.
   really gone.
 - **Not stranded by the keyboard.** A soft keyboard moves Sync's button most of the way up the
   screen; the actions stay where they are.
-- **A button that never hides is shown.** Where *Autohide FAB* is off and Sync then never shows
-  its button at all, it is shown.
+- **A button set never to hide is shown.** With *Autohide FAB* off, Sync never shows its button
+  at all; it is shown now.
 - **Backups go both ways.** Sync's own two settings are still written, and an older version
   reads the first three extras. A backup from an older version restores its three and empties
   the other two.

@@ -9,7 +9,7 @@ Takes the ads out from between the posts in your feed.
 - **No ads in the feed.** The ad rows Sync puts between posts are no longer shown, and nothing
   is loaded for them.
 - **No house ads either.** When its ad service had nothing to show, Sync loaded a page of its
-  own in their place. That page is gone, and it is not asked for.
+  own in their place. That page is no longer shown or requested.
 
 ## Limits
 

@@ -22,12 +22,12 @@ OAuth client credentials and fixes a handful of things that broke along the way.
 Sync Up started as a port of the Sync for Reddit patches from
 [Patcheddit](https://github.com/wchill/patcheddit) by [wchill](https://github.com/wchill).
 The initial import is a faithful copy of those patches, with the patches for the other
-third party Reddit clients (Boost, RIF, Relay, BaconReader, Joey, Infinity+, Continuum,
+third-party Reddit clients (Boost, RIF, Relay, BaconReader, Joey, Infinity+, Continuum,
 Slide) and for Sync for Lemmy left out. Improvements specific to Sync for Reddit are made
 here on top of that baseline.
 
 If you use one of those other apps, use [Patcheddit](https://github.com/wchill/patcheddit)
-directly — it is the upstream project and it supports all of them.
+directly. It is the upstream project, and it supports all of them.
 
 ### How to use these patches
 
@@ -198,8 +198,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   [Getting started](#-getting-started). Its `Imgur client ID` option is separate and optional;
   see [Uploading pictures](#uploading-pictures). All four are optional and can
   also be set in the app, under Settings > Everything else > Sync Up client, which means a copy can
-  be patched with none of them given and told afterwards — useful where whatever does the
-  patching has no credentials of its own. Each row says whether it is reading what you typed or
+  be patched with none of them given and told afterwards, which is useful where whatever does
+  the patching has no credentials of its own. Each row says whether it is reading what you typed or
   what the build was given, and offers a way back to the latter. Where no client ID is given at
   all, the app says so on the way in: as part of the setup on a first run, before there is any
   question of signing in, and as a notice afterwards that leads straight to the row.
@@ -207,7 +207,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   What the build was given is copied onto the device the first time the app runs, so patching
   again later without naming one keeps the ID already in use rather than emptying it. Where the
   new build names a different one, that is taken instead; anything you typed in the app always
-  wins. None of the four, and no PIN, is written into Sync's Backup file — those are kept where a
+  wins. None of the four, and no PIN, is written into Sync's Backup file; they are kept where a
   backup cannot reach them.
 
   A row's icon or the subtitle on the way in is left out rather than insisted on where the app
@@ -239,7 +239,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   drawn twice. Ten comments are fetched at a time, each with its replies and all at once, and the
   rest come back as another "load more", so even a thread with thousands of comments can be read
   to the end a batch at a time. What is asked for is asked for the way Sync asks for it, author pictures
-  included — Reddit only puts those in the answer when they are asked for, and Sync's parser
+  included. Reddit only puts those in the answer when they are asked for, and Sync's parser
   takes a comment's picture from there and from nowhere else, so comments behind a "view more"
   were drawn with no picture beside the name until this asked as well.
 - <a name="stop-the-toolbar-menus-closing-the-app"></a>**Stop the toolbar menus closing the app** — On some devices the app closed the moment the
@@ -283,8 +283,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     names for being quoted, which is what pages have carried in their head for years. What each
     page answers is remembered, so a thread full of links to one place asks it once.
     - The switch for it is under *Settings > Link handling > Link styles*, beside Sync's own
-      *Expanded comment links*. Sync keeps it on a screen nobody can open, where it had
-      `defaultValue="true"` it was never read with — so the row here carries no default at all
+      *Expanded comment links*. Sync keeps it on a screen nobody can open, where it had a
+      `defaultValue="true"` it was never read with, so the row here carries no default at all
       and draws whatever is already stored.
     - **Website preview size** sits beside it. Sync draws one card — a picture as wide as the
       text with the address across the foot of it — and offers no say in it, so a post carrying
@@ -328,7 +328,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     answer, and a button that can only fail is worse than no button. This does not affect painting
     or tagging on the phone you are using. To keep settings off the phone, use *[Back up settings
     automatically](#back-up-settings-automatically)* or *[Back up settings to S3](#back-up-settings-to-s3)*. Sync's own translating is replaced rather than
-    unlocked — see *Translation* above.
+    unlocked; see *Translation* above.
   - The **Sync Ultra screen is removed** from settings, along with the cloud backup section that
     needed it, the offer to buy it in the account switcher, and the *Get Sync Ultra* row in the
     navigation drawer.
@@ -362,7 +362,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 - <a name="fix-video-downloads"></a>**Fix video downloads** — Corrects Sync's MPD parser, which saved only the audio track.
 - <a name="fix-the-video-position-bar-falling-behind"></a>**Fix the video position bar falling behind** — The bar under a video stops where it is
   while the video plays on and the clock beside it keeps counting, then jumps to catch up
-  the seconds it sat out — a touch anywhere brings it back sooner. The viewer asks for a new
+  the seconds it sat out, though a touch anywhere brings it back sooner. The viewer asks for a new
   position about thirty times a second, and from Android 7 it asks for the move to be
   animated; each ask replaces the animation the one before it started, so where they are
   replaced faster than they are drawn, none of them moves the bar at all. The position is
@@ -373,7 +373,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   `v.redd.it/<id>/HLSPlaylist.m3u8`, and for a small share of videos that file is not there:
   Reddit answers it 403 while the DASH manifest beside it answers normally and lists the video's
   own files. The viewer then draws *COULD NOT LOAD VIDEO*, which is ExoPlayer giving up with the
-  cause unrecognised and says nothing about what went wrong — while the same video downloads
+  cause unrecognized and says nothing about what went wrong. Meanwhile the same video downloads
   perfectly, because the download reads the manifest, and plays once downloaded, because what
   plays then is the file on the device. This builds the address from the manifest instead, which
   is the one Reddit always serves. Measured over 97 videos an hour old: 75 served both, 21 served
@@ -433,10 +433,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   in, so this uploads there instead: a lease from `api/media/asset.json`, the picture to the
   bucket it names, and the address it lands at.
 
-  **Reddit holds an uploaded picture rather than publishing it** — the `i.redd.it` address a
-  finished post carries answers 404 until something claims it, measured straight after an upload
-  — so what makes this work is a correction to the request the app was going to send anyway, and
-  there are two, one for each way a picture is used.
+  **Reddit holds an uploaded picture rather than publishing it.** The `i.redd.it` address a
+  finished post carries answers 404 until something claims it, measured straight after an
+  upload. So what makes this work is a correction to the request the app was going to send
+  anyway, and there are two, one for each way a picture is used.
 
   A **picture post** is submitted as `kind=image` rather than `kind=link`, which tells Reddit to
   fetch the picture out of the bucket and publish it under the post. Reddit then answers not with
@@ -454,7 +454,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   set their own Imgur key loses nothing. See [Uploading pictures](#uploading-pictures).
 - <a name="repair-a-gallery-reddit-says-has-failed"></a>**Repair a gallery Reddit says has failed** — Reddit answers some galleries with nothing
   but `{"status":"failed"}` for every picture: no address, no size, no preview. Sync does not
-  treat that as an error — it writes an empty address for the picture and carries on — so the
+  treat that as an error. It writes an empty address for the picture and carries on, so the
   gallery opens on a spinner that never stops, which is what a reader sees as a gallery that
   will not load. The pictures themselves are still served: every one of the six in the gallery
   this was written for answers at `i.redd.it/<media id>.jpeg`. This asks i.redd.it for each
@@ -462,16 +462,16 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   should have sent.
 
   A gallery with nothing wrong is handed back untouched and asks nothing of the network, so
-  nothing is slower for it. The looking is bounded — three seconds a request, ten for the whole
-  gallery, and it gives up after two pictures turn out to be genuinely gone — because it happens
-  on the thread the reader is waiting behind. Where no picture can be found, Sync is left with
+  nothing is slower for it. The looking is bounded, because it happens on the thread the reader
+  is waiting behind: three seconds a request, ten for the whole gallery, and it gives up after
+  two pictures turn out to be genuinely gone. Where no picture can be found, Sync is left with
   exactly what Reddit sent and shows whatever it would have shown. Credit for finding the cause
   goes to the [rif patches](https://github.com/MojiRS/revanced-rif-patches), where it was fixed
   first.
 
 - <a name="keep-transparency-in-a-picture"></a>**Keep transparency in a picture** — The zooming view Sync opens a picture in decodes in a
   format with no alpha channel unless something says otherwise, so everything transparent
-  arrived opaque, showing whatever the file was saved over — white, for most. The format to
+  arrived opaque, showing whatever the file was saved over (white, for most). The format to
   decode in is answered the library's own way, which every one of its decoders reads, and the
   color each tile is filled with before the picture is drawn over it is the background behind
   the viewer rather than opaque white. On, under *Images > Deepzoom*.
@@ -484,9 +484,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   the app changing color; it pans and zooms with the picture. The gray is the one the album
   overview already draws each picture on, so the viewer and the overview agree.
 
-  Only where the picture cannot be seen as it is. What is asked is not what the picture is of —
-  that is where this sort of guess goes wrong — but the one number that settles it: how bright the
-  ink is. A picture with no transparency, which is every photograph, is never looked at; one that
+  Only a picture that cannot be seen as it is gets the sheet. Rather than guess what the picture
+  shows, which is where this sort of guess goes wrong, it reads the one number that settles it:
+  how bright the ink is. A picture with no transparency, which is every photograph, is never looked at; one that
   is merely soft-edged is left alone; and ink bright enough to read against black is left alone
   too. The colored drawing in that same gallery keeps its black backdrop.
 - <a name="label-ai-pictures"></a>**Label AI pictures** — Checks each picture opened in the viewer
@@ -537,12 +537,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
   request is made to Imgur anyway, so a failure here leaves the app no worse off than without
-  it — and leaves *Automatically undelete Imgur media* still able to find a picture that is
+  it, and leaves *Automatically undelete Imgur media* still able to find a picture that is
   genuinely gone rather than merely refused. *What answered last* on the Imgur screen says which
   route is actually carrying the pictures, which three routes and a fallback otherwise make
   unknowable.
 
-  Imgur refuses whole regions — the United Kingdom among them — and answers a picture with a
+  Imgur refuses whole regions, the United Kingdom among them, and answers a picture with a
   notice saying so. Nothing in Sync can be told to do anything about it, and it affects every
   picture in every feed, so there is nothing to work around by hand either. This reaches the same
   content another way, for Imgur only. Everything else in the app goes out exactly as it did.
@@ -557,7 +557,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     party to choose and nothing to trust beyond DuckDuckGo. Pictures and animated GIFs come
     back exactly as Imgur serves them. It serves a picture and nothing else, though: asked for
     a video or for an album page it answers 400 with a small SVG apology, which an image
-    decoder would draw as a broken picture — so it is only ever offered a picture, and
+    decoder would draw as a broken picture, so it is only ever offered a picture, and
     **videos and albums need Rimgo or a proxy**. That is a limit of the proxy rather than of
     this patch, and the *DuckDuckGo proxy* screen says so.
   - **Rimgo** is a front end for Imgur that other people run, and serves pictures, videos, and
@@ -565,7 +565,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     LibRedirect's own extension uses, fetched when the screen is first opened, and an instance
     is asked nothing until it has been ticked. One of your own can be typed in and sits
     alongside them. *Instances* ticks them and shows what each was last found to be, in green
-    or red — being on the list says very little about working, and of the twenty-three published
+    or red, since being on the list says very little about working: of the twenty-three published
     instances only nine actually served a picture when this was written. The instance that last
     worked is used again without being asked twice; one that fails is rested for five minutes so
     an outage costs one wait rather than one per picture, and a request that one instance
@@ -573,22 +573,22 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     open in a refusing region too, which no other route manages: an album's contents are read
     from the instance's own page for it, and a video is asked for as the video rather than as
     the page Imgur wraps it in. Serving pictures and serving albums are two different
-    abilities — some instances answer every album with a 403 while serving every picture
+    abilities: some instances answer every album with a 403 while serving every picture
     perfectly — so an album is asked of each chosen instance in turn, and an instance that
     cannot do albums is left out of the asking for five minutes rather than being dropped.
     An instance put behind mTLS is supported as well: long-press one to attach a client
     certificate, either chosen from a file or pasted in. **A certificate belongs to the
-    one instance it is attached to** and is never offered to any other — a server decides when
+    one instance it is attached to** and is never offered to any other. A server decides when
     to ask for a client certificate and the certificate names whoever holds it, so one kept for
     Rimgo in general would be handed over by whichever instance asked, including one asking in
     order to find out who is reading.
   - **A proxy** of your own carries the request itself, so it can answer anything Imgur serves,
-    its API included — and with one set, the requests made to find out what an album holds go
+    its API included, and with one set, the requests made to find out what an album holds go
     through it too, not only the pictures themselves. HTTP or SOCKS, with a username and
     password if it wants them, and a client certificate where it asks for one. *Try the proxy*
     asks Imgur for a picture through it and says what happened.
 
-  A certificate — for the proxy or for an instance — is either **chosen from a file** or pasted
+  A certificate, for the proxy or for an instance, is either **chosen from a file** or pasted
   in, as a PKCS#12 in base64 or as PEM blocks. Choosing one uses the system's own document
   picker, which needs no storage permission: it hands back the one file that was chosen and
   nothing else, which is as much as Sync can read, since it asks for no storage permission at
@@ -599,15 +599,15 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   switch for it, both off until asked for, and each only speaks for what it can really serve:
   with the DuckDuckGo proxy alone a picture goes out as the proxy's address while an album
   goes out as Imgur's, since handing somebody a proxy address for an album would hand them a
-  broken picture. The proxy route has no switch here and cannot have one — it carries the
+  broken picture. The proxy route has no switch here and cannot have one, since it carries the
   request rather than changing the address. Only a piece of text that is *nothing but* an
   Imgur address is ever changed: a comment, a title, or a sentence that mentions a link is
   passed on exactly as it was.
 
   **Nothing that identifies you is written into a backup.** The certificates, the proxy's
   address, and what it is logged into with live in a file of their own that Sync's Backup has
-  never heard of. That is deliberate — a backup is handed to whoever is helping and copied
-  between devices — and it means a restored copy comes back set up to use a certificate it does
+  never heard of. That is deliberate, because a backup is handed to whoever is helping and copied
+  between devices, and it means a restored copy comes back set up to use a certificate it does
   not have. So a mark that there *was* one travels, and nothing else: the front page of the
   settings then says which instance is missing its certificate, and tapping that takes you
   straight to the dialog that attaches it. An alert can be dismissed just once or for good, and
@@ -616,14 +616,14 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   **Where an album still cannot be opened.** Imgur's album page, the embed of it, and Imgur's
   own API are refused together in a refused region, and an album's contents cannot be worked
-  out from its id — so with the DuckDuckGo proxy alone there is nothing to read them from, and
+  out from its id, so with the DuckDuckGo proxy alone there is nothing to read them from, and
   Sync falls back to opening the link in a browser. In order, this tries Imgur's page, the
   embed, Imgur's API (which is worth one request, since not every region's block covers it),
   each chosen Rimgo instance, and finally the Wayback Machine, which only holds the albums
   somebody happened to capture.
 
   The proxy's address, what it is logged into with, and the certificate are kept in a file of
-  their own rather than in Sync's settings, so that Sync's Backup cannot write them out — the
+  their own rather than in Sync's settings, so that Sync's Backup cannot write them out, the
   same as the client credentials and the account PIN. The instance list and the switches are
   ordinary settings and travel in a backup as everything else does.
 
@@ -632,7 +632,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   Pictures already fetched are thrown away when a route is turned on or off, since the app
   looks in its own store before it asks for anything and would otherwise go on showing the
-  refusal it kept the first time — which is why a feed could show blocked thumbnails while
+  refusal it kept the first time. That is why a feed could show blocked thumbnails while
   opening the same post worked.
 - <a name="choose-pictures-with-the-photo-picker"></a>**Choose pictures with the photo picker** —
   Choosing a picture for a picture post, or to upload into a post or comment, opens Android's
@@ -647,9 +647,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   the top of the notifications, on the lock screen, and as a chip in the status bar. An album's
   bar is split into one piece a picture and its chip reads *3/7*; a video's progress is not known
   to Sync, so its bar moves without filling. From Android 17 the bar is colored as information,
-  Android's blue for something neutral under way. A Live Update cannot be swiped away, which is how Sync cancelled a download,
+  Android's blue for something neutral under way. A Live Update cannot be swiped away, which is how Sync canceled a download,
   so it carries a **Cancel** button instead. It goes away when the download finishes, fails, or
-  is cancelled. Android can turn Live Updates off per app, in which case the notification is
+  is canceled. Android can turn Live Updates off per app, in which case the notification is
   shown as before.
 - <a name="fix-deleting-a-download"></a>**Fix deleting a download** — The **Delete** button on a
   finished download said *Deleted!* and left the file where it was, because Sync asked to delete
@@ -752,9 +752,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   for which links it opens itself, and *Instagram mirror (Experimental)* below it takes the address of your
   instance along with a username and password or a client certificate where it asks for one.
   *Try it* asks the instance whether it is there and says what came back. Nothing is fetched
-  until an address is set, nothing is ever asked of Instagram or Meta directly — pictures come
-  through your own instance — and a mirrored post cannot be voted on or replied to, so sharing
-  or copying one hands out Instagram's own address rather than anything naming your server.
+  until an address is set, and nothing is ever asked of Instagram or Meta directly, since
+  pictures come through your own instance. A mirrored post cannot be voted on or replied to, so
+  sharing or copying one hands out Instagram's own address rather than anything naming your
+  server.
   The address, the password, and the certificate are kept in a file of their own that Sync's
   Backup cannot write out, so a restored copy says at the top of the settings which of them has
   to be given again.
@@ -785,12 +786,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   **An instance needs a real X account.** Shitter is a Nitter fork and X removed guest access
   in 2024, so an instance can only read posts while signed in to one; X has been known to ban
   accounts used this way, so do not use one you care about. Nothing is fetched until an address
-  is set, nothing is ever asked of X directly — pictures and video come through your own
-  instance — and a mirrored post cannot be voted on or replied to, so sharing or copying one
+  is set, and nothing is ever asked of X directly, since pictures and video come through your
+  own instance. A mirrored post cannot be voted on or replied to, so sharing or copying one
   hands out the post's own address on X rather than anything naming your server. The address,
   the password, and the certificate are kept in a file of their own that Sync's Backup cannot
   write out, so a restored copy says at the top of the settings which of them has to be given
-  again. Where X refuses a post — a suspended account, or one that has been deleted — the
+  again. Where X refuses a post because its account is suspended or has been deleted, the
   instance says which and so does this, rather than claiming nothing was there.
 - <a name="add-archive-links-to-menus"></a>**Add archive links to menus** — Adds Wayback Machine and archive.today options to the
   menu behind a post's overflow button and to the one behind a link, next to *Open in
@@ -832,7 +833,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   It does change: the app throws a cached post away two days after it was written, from inside
   the very insert that loads the next page, so somebody who has been working down one feed for
   a couple of days has rows quietly removed from above their place. The saved number then
-  counts to a different post, or past the end of the list — where the layout manager finds the
+  counts to a different post, or past the end of the list, where the layout manager finds the
   row is no longer there, gives up on it, and lays out from the top. The *Restore position*
   offer does not come with it, because that offer is only ever built by the deliberate jump to
   the top and nothing deliberate has happened. This remembers the posts themselves instead:
@@ -840,8 +841,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   answers with, and when a new list arrives the same post is found in it and the feed moved
   back to it, at the pixel offset it had. Where that post has itself been swept away nothing is
   done and the app behaves exactly as it did before. The note travels in the same saved state
-  the app already keeps, so it survives the screen being rebuilt behind a post — which is when
-  this goes wrong — and being rebuilt from scratch after the app is dropped from memory. On.
+  the app already keeps, so it survives the screen being rebuilt behind a post (which is when
+  this goes wrong) and being rebuilt from scratch after the app is dropped from memory. On.
 - <a name="stack-a-link-posts-picture-over-its-title-in-columns"></a>**Stack a link post's picture over its title in columns** —
   A link post's card in *Cards* view puts its picture in an 80dp square against the right edge
   and gives the title whatever width is left. At one column that
@@ -867,8 +868,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   system it is translucent, and Sync asks for that through `Activity.convertToTranslucent`, which
   has never been part of the SDK. As the platform tightened up on non-SDK interfaces the call
   stopped landing, so nothing was drawn underneath and the uncovered half of the screen was
-  simply black. Nothing in the app changed; the ground under it did. There is a supported way to
-  ask the same thing now — `Activity.setTranslucent`, public since Android 11 — and that is used
+  simply black. Nothing in the app changed; the ground under it did. There is now a supported way
+  to ask the same thing, `Activity.setTranslucent`, public since Android 11, and that is used
   where it exists. On anything older nothing is claimed and Sync asks the way it always did,
   which is where it still worked.
 
@@ -913,8 +914,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   thread twice over for a moment. Folds the comments away into the space they occupy instead,
   so nothing is drawn over anything.
 
-  Sync animates a collapse in three parts — the comments that go, the comments that stay and
-  slide up to fill the gap, and the comments arriving at the bottom — and starts all three in
+  Sync animates a collapse in three parts (the comments that go, the comments that stay and
+  slide up to fill the gap, and the comments arriving at the bottom) and starts all three in
   the same instant. The second part is right: each comment is placed where it came from and
   slid to where it belongs. The first is not. The comments being folded away are left standing
   at their full height and merely faded, so every comment below slides straight through them:
@@ -923,40 +924,40 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   through the middle of a line with the next one hard against it.
 
   This folds them properly. The block being hidden is packed together and trimmed to the share
-  of itself still showing, and its lower edge is pinned to the comment below it — so it shrinks
+  of itself still showing, and its lower edge is pinned to the comment below it, so it shrinks
   into exactly the space being made for it, on every frame, in both directions. Unfolding, it
   grows downwards out of the comment above and takes only the room there is, so it never reaches
   up over the body being revealed; and where the comments being folded run off the bottom of the
-  screen, with nothing below them to meet, they collect towards the comment that was tapped.
+  screen, with nothing below them to meet, they collect toward the comment that was tapped.
 
   Which comment the fold has to meet is worked out from how far the comments below it are
   traveling, rather than from where the list has put anything: a thread being folded away is
   laid out wherever the list likes, and the comment that was tapped moves too when *Collapse
   parent comment* is on. Reading positions instead picked that comment, and the children were
   drawn off the top of the screen the instant it was touched. Each end of the fold is read from
-  whichever of the two layouts is reliable for it — where a disappearing comment was last drawn,
-  and where an arriving one is going — so a collapse starts exactly where it stood and an unfold
+  whichever of the two layouts is reliable for it (where a disappearing comment was last drawn,
+  and where an arriving one is going), so a collapse starts exactly where it stood and an unfold
   ends exactly where it belongs, without the divider's worth of space that used to be left over
   and snapped away at the end.
 
   The comments arriving at the bottom of a collapse, and the ones being pushed off the bottom of
   an unfold, are sent the same distance as the rest. Sync gives those the height of the block
   alone, where everything below a fold travels the block and the tapped comment's body together,
-  so they were drawn out of step with the comments beside them for the whole fold — two comments
+  so they were drawn out of step with the comments beside them for the whole fold: two comments
   over one another in the middle of the screen, on any thread where *Collapse parent comment* is
   on and the comment has a body worth hiding.
 
   Unfolding with *Collapse parent comment* turned on, the comment's own body is let out at the
   pace the comments below are making room for it. Sync puts it back in a single frame, which for
   a body that is a picture or a gif meant it was drawn whole from the start with the comment
-  below drawn across the middle of it — the picture appearing to sit behind its neighbor for as
+  below drawn across the middle of it, so the picture appeared to sit behind its neighbor for as
   long as the fold lasted.
 
   With *Collapse parent comment* turned on, the tapped comment's own body goes in a single
   frame, so there is briefly more room than there are comments to fill it. The fold takes that
-  up as it goes — the children keep their lower edge against the comments rising to meet them
-  and arrive at the folded comment as the fold ends — rather than moving the rest of the thread
-  in one jump. It stays as quick as it was. Nothing else changes: the feed's own animation is
+  up as it goes rather than moving the rest of the thread in one jump: the children keep their
+  lower edge against the comments rising to meet them and arrive at the folded comment as the
+  fold ends. It stays as quick as it was. Nothing else changes: the feed's own animation is
   untouched, and turning off Sync's *Animate comment collapse* still removes the animation
   entirely.
 
@@ -968,7 +969,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   sheet put *(suggested)* on whichever sort was selected rather than on the one suggested, so
   picking Best on a post suggesting New read *Best (suggested)*, and a post suggesting Best had
   nothing selected at all. The toolbar now names the sort the comments are actually in, always
-  capitalised, the sheet selects it, and *(Suggested)* sits on the sort the post suggests, written
+  capitalized, the sheet selects it, and *(Suggested)* sits on the sort the post suggests, written
   as the setting it stands for is. Which sort is asked
   for is not changed.
 - <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** — Signing in to an account Sync already has
@@ -976,7 +977,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   Sync's account table has no constraint on the name and the login flow only ever *inserts*, so
   signing in again leaves two identical rows. Both show up in the account switcher, and one of
-  them holds credentials the newer sign-in superseded — pick the wrong one later and you are
+  them holds credentials the newer sign-in superseded. Pick the wrong one later and you are
   quietly back on the old ones.
 
   That matters because signing in again is the **only** way to change what an account is
@@ -987,15 +988,15 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Your per-account settings are not involved either way. Sync never deletes them; they live in a
   file named after the account and are picked straight back up when you sign in. What *does*
   overwrite them is the **Start setup** button on the *Account added* sheet, which re-runs the
-  setup wizard — tap **Skip** and nothing is touched.
-- <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** — The bottom navigation bar carries four items — Posts,
-  Actions, Explore and Inbox — and Sync offers a choice about one of them, *Show actions*, kept
+  setup wizard. Tap **Skip** and nothing is touched.
+- <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** — The bottom navigation bar carries four items (Posts,
+  Actions, Explore, and Inbox), and Sync offers a choice about one of them, *Show actions*, kept
   in Experimental and off by default. This replaces that with two rows under
   *General > Navigation buttons*: **Bottom bar buttons** and **Side bar buttons**.
 
   **Bottom bar buttons** opens a list of everything a button can be: Sync's own tabs (Posts,
-  Actions, Explore, and Inbox), then every action from Sync's own actions sheet — Saved,
-  Search, Submit, Profile, Settings, and eighteen others — drawn under the name and the icon
+  Actions, Explore, and Inbox), then every action from Sync's own actions sheet (Saved,
+  Search, Submit, Profile, Settings, and eighteen others), drawn under the name and the icon
   Sync gives it there. Four actions of this bundle's own are offered as well: **Report a Sync
   problem**; **Sort posts**, which opens the sort of the feed in front, exactly as the sort
   button in its toolbar does; and **More actions** and **Hide read**, which do what Sync's
@@ -1020,8 +1021,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   app's own buttons rather than an empty strip; *Use bottom navigation* is what takes the bar
   away.
 
-  **The unread count follows the inbox.** Wherever the inbox is — its own tab, or the Inbox
-  action on another button — that is where the badge is drawn, and no other button is left
+  **The unread count follows the inbox.** Wherever the inbox is, whether its own tab or the
+  Inbox action on another button, the badge is drawn there, and no other button is left
   wearing it.
 
   **Upgrading keeps what you had, and backups go both ways.** Before the lists, each of Sync's
@@ -1135,7 +1136,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 - <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** — Sync's floating button carries one of three things,
   and everything else it can do is behind the *More actions* sheet. This puts up to five more of
   Sync's own actions beside it, chosen from the two dozen that sheet already offers, or
-  *Sort posts* from above, with the button's own action last — six in all. **Floating button actions**
+  *Sort posts* from above, with the button's own action last: six in all. **Floating button actions**
   is one list for all of it, in place of Sync's *Show FAB* and *Main action* and the rows for
   each extra: the first is what the button does when tapped, and the rest stand beside it,
   nearest first. Turn each on or off with its switch and drag them into order by their handles;
@@ -1151,11 +1152,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   with rather than the feed coming down. *Orientation* stands the extras vertically or
   horizontally and *Separate the extra actions* draws a line between them; all of it sits under
   *General > Floating Action Button*. Sync moves its own button down to where it sits
-  with the bottom navigation away while that bar is still on the screen — for a frame or two on a
-  refresh or a jump to the top, and for as long as a finger keeps moving on a pull to refresh —
+  with the bottom navigation away while that bar is still on the screen (for a frame or two on a
+  refresh or a jump to the top, and for as long as a finger keeps moving on a pull to refresh),
   so the actions are never drawn across a bar that is up, and follow the button down only once
   the bar has actually gone. A soft keyboard moves Sync's button most of the way up the screen
-  in the same way — opening the search and tapping its field is enough — and the actions stay
+  in the same way (opening the search and tapping its field is enough), and the actions stay
   where they are through that rather than being left stranded in the middle of the feed. Where
   *Autohide FAB* is turned off and Sync then never shows its button at all, it is shown.
 - <a name="gestures-for-the-video-player"></a>**Gestures for the video player** — In a video or GIF: double tap to play or pause rather
@@ -1247,8 +1248,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   results says **Open URL** while what is typed is a link, and the keyboard's search key does
   the same.
 
-  The whole address is not needed. The end of a Reddit address is enough — `r/pics`,
-  `u/someone`, `r/pics/comments/abc123`, or a comment's `r/pics/comments/abc123/_/def456` — and
+  The whole address is not needed. The end of a Reddit address is enough (`r/pics`,
+  `u/someone`, `r/pics/comments/abc123`, or a comment's `r/pics/comments/abc123/_/def456`), and
   so is an address without its `https://`, such as `old.reddit.com/r/pics` or
   `i.imgur.com/abc.jpeg`. The row under *Actions* says which address it will open, so a partial
   one can be checked before it is tapped.
@@ -1268,7 +1269,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   things that commonly go wrong in that place, or a box to describe anything else. The answer
   opens a prepared GitHub issue with the build, the device, and a link to what you were looking
   at already filled in; a GitHub account is needed to post it, and the app says so before it
-  sends you there. Nothing about your account is ever included — not its name, not the client ID,
+  sends you there. Nothing about your account is ever included: not its name, not the client ID,
   and not a PIN or the salt beside it. It can also be added to the floating button or the bottom
   bar as an action of its own. *Show it in menus* turns the menu rows off and leaves the settings
   row, so there is always a way back.
@@ -1291,7 +1292,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   picture** — Sync's color picker, which every theme color opens, has a picture button beside the
   color's hex value. Choose a picture with Android's photo picker, such as a screenshot of another
   app, drag the magnifier to the pixel you want, and tap *Use*. On Android 17 and later, an
-  eyedropper beside it picks any pixel on the screen with Android's own eyedropper, which only
+  eyedropper beside it picks any pixel on the screen with Android's own eyedropper. That only
   reaches what is showing while Sync is open, which is what the picture is for. Either way the
   color is written into the picker, sliders and all, ready to be kept with *Select*. Under the
   color, a row of sixteen preset colors does the same with a tap.
@@ -1816,7 +1817,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   as a post with an empty body and is drawn as nothing at all. The options are written under the
   body instead, each with a bar across the width of the post showing its share, its percentage
   and count set against the right-hand end, and a heading saying how many have voted, with when
-  voting closes — or that it already has — against the right. Your own answer is set in bold,
+  voting closes (or that it already has) against the right. Your own answer is set in bold,
   its bar filled harder, ringed, and ticked. The bars are drawn rather than written, so they
   follow whatever theme you are on and reach the full width of the column on a phone, a tablet
   or an unfolded foldable alike.
@@ -1838,9 +1839,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   so plainly instead of guessing. Once the poll closes, or once you have voted, the numbers
   arrive and are drawn.
 
-  **Voting still happens on Reddit.** The public API has no way to cast a poll vote — it can
-  create a poll and work the arrows beside a post, and that is all — so nothing here pretends
-  otherwise. Reddit writes its own *View Poll* link into the body of every poll, and Sync already
+  **Voting still happens on Reddit.** The public API has no way to cast a poll vote: it can
+  create a poll and work the arrows beside a post, and that is all. Reddit writes its own *View Poll* link into the body of every poll, and Sync already
   routes that one link out to the browser; it is left exactly where it was, and a poll that
   arrives without one is given a link of the same shape. Tapping it opens the real poll, where
   you can vote.
@@ -1848,7 +1848,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   interactive post is a program that runs inside Reddit's own app, and none of it reaches the
   API: the post carries no media and no data of any kind. What does arrive is the *text
   fallback*, which the developer writes themselves to say how the post should read where it
-  cannot run — so those words are the author's own and are kept. What Reddit staples underneath
+  cannot run, so those words are the author's own and are kept. What Reddit staples underneath
   them, two lines about old Reddit not supporting the post, is replaced by one line saying what
   it is, with a link that opens the post in a browser.
 
@@ -1857,7 +1857,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   own settings, and nothing is translated until asked for.
   - **Where it is offered.** Sync's own translation is a paid feature that also waits on a flag
     it is no longer given, so its *Translate* entries never appear. Both questions are answered
-    from the setting instead, and only where they are asked about translating — the rest of the
+    from the setting instead, and only where they are asked about translating; the rest of the
     app is untouched.
   - **On this device by default.** ML Kit translates without sending the text anywhere, using a
     model fetched the first time a pair of languages is asked for. The first translation into a
@@ -1868,23 +1868,23 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     sent only for the languages that accept it. Neither is used unless chosen. The keys are
     kept apart from Sync's own settings, so a backup never carries them.
   - **Any post with words in it**, from a feed or from the comments screen, and a post's title
-    as well as its body — Sync itself offers this only for a post with a body, opened from the
+    as well as its body. Sync itself offers this only for a post with a body, opened from the
     comments screen.
   - **A button in the row under a comment**, beside reply and the rest. Sync has no such button:
     its own translating is offered from the menu at the top of a thread and from a comment's own
     menu. This one is made as each comment is drawn and themed as one of the app's own buttons,
     and the row is left exactly as it was where translation is turned off.
-  - **What was written is kept**, so asking a second time puts the original back — the entry
+  - **What was written is kept**, so asking a second time puts the original back; the entry
     says *Untranslate* while it would. The line under
     the author says which language it is being read from while it stands translated, beside the
     note about restored text where a comment is both. The note is checked against what the post
-    says rather than remembered from when it was asked for, so a thread read again from Reddit —
-    which quietly undoes a translation — does not leave it claiming otherwise.
+    says rather than remembered from when it was asked for, so a thread read again from Reddit
+    (which quietly undoes a translation) does not leave it claiming otherwise.
   - **Markdown survives.** Sync translates the text as it is drawn, so links come back as their
     own words and the paragraphs run together. Here the text as written is translated, a line at
-    a time, with everything that is not language — where a link points, an address, the name of
+    a time, with everything that is not language (where a link points, an address, the name of
     a subreddit or a person, code, emotes, spoilers, and the marks that make text bold or
-    italic — held out of the translation and put back after. Where a service does not give one
+    italic) held out of the translation and put back after. Where a service does not give one
     of those back, that line is translated again in pieces, which reads less well and cannot
     break a link.
   - **A whole thread, or one conversation in it.** Sync's own *Translate all* is taken over so
@@ -1905,7 +1905,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   which is of no use where someone else's finger opens the same phone. This adds a PIN to the
   Security settings, asked for at the two places Sync asks for a fingerprint: choosing an account
   and acting on one. It is another thing to pass rather than a replacement, so the two settings
-  together say what is asked for — neither set asks nothing, Sync's alone asks for a fingerprint,
+  together say what is asked for: neither set asks nothing, Sync's alone asks for a fingerprint,
   a PIN alone asks for the PIN, and both ask for the fingerprint and then the PIN. A PIN belongs
   to one account, so each can have its own or none. It is kept as a salted hash rather than as
   itself; four digits will not survive someone determined who already has the file, but they
@@ -1913,7 +1913,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   the same reason.
 
   Two rows sit beside it. **PIN login lock** asks for the PIN when the app is opened, not only
-  when accounts change — without it the account already open when you launch Sync is not behind
+  when accounts change. Without it, the account already open when you launch Sync is not behind
   the PIN at all, which is the hole Sync's own login lock fills for fingerprints. **When a PIN
   and a fingerprint are both set** chooses between asking for both, which is the default, and
   asking for either: with *either*, Sync's own fingerprint prompt stands down and the
@@ -1925,8 +1925,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   screen so that nothing shows through, rather than stopping the app before it builds one.
   Stopping it is what Sync's own login lock does and it cannot be copied: an activity stopped
   before it sets a content view has no window of its own, so the prompt becomes the only window
-  the app has, and the moment it goes — which on a foldable happens merely by opening the phone
-  — the app has none at all and stops answering touches until it is force stopped. Sync gets
+  the app has, and the moment it goes (which on a foldable happens merely by opening the phone),
+  the app has none at all and stops answering touches until it is force stopped. Sync gets
   away with it because a fingerprint prompt belongs to the system. The cost of doing it this way
   round is that a lock which cannot be drawn leaves the app open rather than shut, which is the
   right way round for something that can otherwise brick it.
@@ -1963,8 +1963,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   A few things are left out on purpose. The base font size and tablet mode default differently
   on a phone and on a tablet, so a phone's answer is not carried onto a tablet; they travel, as
   before, once you have set them. Hints that say whether something has been shown yet are not
-  settings and are not written. And what Sync's own backup keeps out — your account name, the
-  token you are signed in with, and the rest — stays out.
+  settings and are not written. And what Sync's own backup keeps out (your account name, the
+  token you are signed in with, and the rest) stays out.
 - <a name="back-up-settings-automatically"></a>**Back up settings automatically** — Applied by default, and **off until you turn
   it on** under Settings > Backup. Sync already writes a backup of your settings when you tap
   *Backup now*: a dated file in a folder you chose, which its own *Restore from backup* reads
@@ -1973,13 +1973,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   The file is Sync's own, written the way Sync writes it. The same folder, the same
   `sync_backup_<date>.txt` name, the same JSON, and the same rule about what a backup may
-  carry — which is asked of the app rather than copied, so your account name, your purchase
+  carry. That rule is asked of the app rather than copied, so your account name, your purchase
   token, the cached subreddit icons, and the device's last known position stay out of it exactly
   as they do today. A backup this writes is listed beside the ones you made by hand and restores
   the same way.
 
   **Where it ends up is where you put it.** If the folder you picked is one your cloud app keeps
-  in step — Drive, OneDrive, Dropbox, Nextcloud, anything with a document provider — your
+  in step (Drive, OneDrive, Dropbox, Nextcloud, or anything with a document provider), your
   backups leave the device with it, and nothing has to be registered, signed into, or trusted
   here. If it is an ordinary folder, they stay on the phone. Either way the choice was made on
   Sync's own screen and nothing here moves it.
@@ -1994,9 +1994,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   otherwise: the folder is yours and may hold other things. Where you do name a number, only
   files named exactly as Sync names a backup are considered, and the oldest go first.
 - <a name="back-up-settings-to-s3"></a>**Back up settings to S3** — Applied by default, and does
-  nothing until it is set up. Sends Sync's settings backup to a bucket in S3-compatible storage —
-  Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, a [Garage](https://garagehq.deuxfleurs.fr)
-  server you run, or anything else that speaks S3 — and restores from there, on this phone or
+  nothing until it is set up. Sends Sync's settings backup to a bucket in S3-compatible storage
+  (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, a [Garage](https://garagehq.deuxfleurs.fr)
+  server you run, or anything else that speaks S3) and restores from there, on this phone or
   another. **The setup guide is [docs/help/s3-backups.md](docs/help/s3-backups.md)**, and the
   same guide opens inside Sync from *How to set this up* at the top of the rows. Only Garage has
   been tested; the guide says so beside every other provider.
@@ -2022,7 +2022,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - The endpoint, region, bucket, folder, addressing, keys, and passphrase are each an option. Left
     empty, they are set in the app instead. Given, they are what the app uses until somebody
     types something else in, and the sensitive ones are only ever described as *Set while
-    patching* — they can be replaced in the app but never read back out of it.
+    patching*; they can be replaced in the app but never read back out of it.
   - **Lock the S3 settings** (off by default) stops any of them being changed in the app, so
     nobody can point the backups somewhere else. It only takes effect where an endpoint, a bucket,
     and both keys were given.
@@ -2047,7 +2047,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   strings, seventy-odd of them, every `content://…provider.RedditProvider/…` it reads or writes a
   post through plus the file provider a shared picture goes to. Renaming the providers and
   leaving those alone points the whole app at something that is not installed, and the app comes
-  up unable to read or write anything — measured as `Failed to find provider info` with
+  up unable to read or write anything, measured as `Failed to find provider info` with
   `IllegalArgumentException: Unknown URI` behind it. This patch rewrites those strings to match,
   so the two halves agree and `Update providers` can be left on.
 
@@ -2067,7 +2067,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
      (`com.laurencedawson.reddit_sync`). That is the only build these patches are written for.
      The Pro and Dev packages are not supported: every patch here was written against the free
      build's bytecode, and the paid builds are obfuscated separately, so little of it would
-     apply. If you have one of them and want it supported, open an issue — it needs somebody
+     apply. If you have one of them and want it supported, open an issue; it needs somebody
      with that APK to test against.
 4. Select the patches you want, then patch.
    * You will need an OAuth client ID from https://www.reddit.com/prefs/apps/. Reddit is no
@@ -2083,8 +2083,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 ### Uploading pictures
 
 Attaching a picture to a post or a comment uploads it to Imgur, and Sync identifies itself with
-a client ID shared by every copy of the app. That ID has long since spent its daily allowance —
-Imgur answers an upload with `x-ratelimit-clientremaining: 0` — so the upload fails and Sync
+a client ID shared by every copy of the app. That ID has long since spent its daily allowance
+(Imgur answers an upload with `x-ratelimit-clientremaining: 0`), so the upload fails and Sync
 says *Failed to upload image*. Everything else about Imgur, including viewing and opening links,
 is unaffected.
 
@@ -2103,7 +2103,7 @@ own Imgur ID is free, takes a minute, and gives you the full allowance to yourse
 
 1. Go to https://api.imgur.com/oauth2/addclient while signed in to Imgur.
 2. Pick any name, and choose **OAuth 2 authorization without a callback URL**.
-3. Copy the **Client ID** — fifteen hex characters, no secret needed.
+3. Copy the **Client ID**: fifteen hex characters, no secret needed.
 4. Put it in the `Imgur client ID` option of the `Spoof client` patch and repatch.
 
 Left alone, the option keeps Sync's own ID, and the Imgur fallback keeps failing. No working ID is shipped
@@ -2112,7 +2112,7 @@ revoked, and then it works for nobody.
 
 ### What if I don't have a client ID?
 
-You can use the client ID from another working third party Reddit app (sadly not the official
+You can use the client ID from another working third-party Reddit app (sadly not the official
 one). RedReader is the one to use: they have a deal with Reddit to use the API for free for
 accessibility reasons. The same steps work with other apps, but then that app's developer pays
 for the API calls you make, which is not recommended.
@@ -2159,7 +2159,7 @@ A garbage user agent eventually gets blocked by Reddit. Reddit also blocks any m
 
 **I get 401 when I open the app.**
 You probably created a web app instead of an installed app. Delete it, create an installed app,
-and repatch with the new client ID. Also, do not use autofill when logging into Reddit — type
+and repatch with the new client ID. Also, do not use autofill when logging into Reddit. Type
 or paste your password manually.
 
 **I get 400 Bad Request while logged in.**

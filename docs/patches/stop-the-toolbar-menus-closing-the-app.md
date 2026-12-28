@@ -11,7 +11,7 @@ those buttons closed the app at once.
   than rising from the bottom, and the way Sync arranges that left Android's edge-to-edge
   handling asking for something that was not there. That one question is now answered, so the
   menu opens instead of the app closing.
-- **Nothing is lost.** Sync already leaves the navigation bar alone for those menus, and every
+- **Nothing else changes.** Sync already leaves the navigation bar alone for those menus, and every
   other sheet is untouched.
 
 ## Limits

@@ -8,8 +8,8 @@ than failing.
 ## What it changes
 
 - **A share link becomes the real thread.** Reddit's app shares links such as
-  `reddit.com/r/<sub>/s/<code>`, which Sync could not open. The link is asked of Reddit, signed
-  in as you, and the thread it leads to is opened as though you had tapped the thread itself.
+  `reddit.com/r/<sub>/s/<code>`, which Sync could not open. Sync asks Reddit, signed in as you,
+  where the link leads, and opens that thread as though you had tapped the thread itself.
 - **Works from anywhere.** A share link tapped in a comment, or opened in Sync from another app,
   is handled the same way.
 - **Only Reddit is trusted.** Where a short link leads anywhere but Reddit, it is not followed.

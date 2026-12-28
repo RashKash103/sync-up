@@ -8,7 +8,7 @@ capture:
 pictures:
   - {shot: flair-list.webp, caption: "A subreddit's flairs, emoji drawn as pictures and words as written"}
 ---
-Draws the list the *Flairs* chip above a feed opens as the subreddit wrote it, emoji and all,
+Draws the list that the *Flairs* chip above a feed opens as the subreddit wrote it, emoji and all,
 and fills it in where Reddit refuses to give it.
 
 ## What it changes
@@ -20,7 +20,7 @@ and fills it in where Reddit refuses to give it.
 - **A list where Reddit refuses one.** Wherever readers cannot pick their own post flair, Reddit
   refuses the list. The flairs are then gathered from the subreddit's hot and new posts instead.
 - **A plain answer where there are none.** Where those posts carry no flairs either, the list
-  says so, rather than that loading failed.
+  says so instead of saying that loading failed.
 - **Tapping a flair** still searches the subreddit by it, as before.
 
 ## Limits

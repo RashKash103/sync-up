@@ -66,13 +66,14 @@ comes in. Left as they are, the bar is Sync's own.
   order in the middle.
 - **A row or a column.** Horizontal, as Sync draws it, or vertical.
 - **Placed by the floating button.** Which side it stands at is still Sync's own *Navigation bar
-  position*. A pill, and a column of pieces, sit on the middle of where the floating button would,
-  as far in from that side as from the foot.
-- **Lines between the buttons**, in one pill, as the floating button's extra actions can have.
+  position*. A pill, or a column of pieces, is centered where the floating button would be, as
+  far in from that side as from the foot.
+- **Lines between the buttons** in one pill, like the ones the floating button's extra actions
+  can have.
 - **The bar comes in whole.** Sync grows each piece in from nothing as a thread opens, which in
   one pill reads as Reply popping on its own. The bar now fades and rises in, or grows from the
   floating button.
-- **Icons that follow the icon set.** Sort and Refresh wear the icons the floating button's *Sort
+- **Icons that follow the icon set.** Sort and Refresh use the icons the floating button's *Sort
   posts* and *Refresh* do. Top is a chevron under a line.
 
 <!-- settings -->

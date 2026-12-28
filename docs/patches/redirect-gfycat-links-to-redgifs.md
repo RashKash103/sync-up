@@ -2,7 +2,7 @@
 patch: Redirect Gfycat links to RedGifs
 ---
 
-Answers Gfycat links from RedGifs, since Gfycat has shut down and its addresses no longer lead
+Looks up Gfycat links on RedGifs. Gfycat has shut down, and its addresses no longer lead
 anywhere.
 
 ## What it changes
