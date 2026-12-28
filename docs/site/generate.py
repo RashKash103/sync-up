@@ -108,7 +108,9 @@ def detailed_entries(readme: str) -> tuple[str, dict[str, str], dict[str, str], 
     for anchor, lines in entries.items():
         first = lines[0]
         # "**Name** — what it does" loses the name, which the page heads the entry with.
-        first = re.sub(r"^\*\*[^*]+\*\*\s*(\([^)]*\)\s*)?[—-]\s*", "", first)
+        # The name, and what follows it in brackets: a note, or the link to this very page.
+        first = re.sub(r"^\*\*[^*]+\*\*\s*(\((?:\[[^\]]*\]\([^)]*\)|[^)])*\)\s*)?[—-]\s*", "",
+                       first)
         texts[anchor] = tidy([first] + lines[1:])
     return (
         tidy(intro),

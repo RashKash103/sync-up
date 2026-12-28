@@ -401,9 +401,13 @@ def _row(row: dict, note: str | None, added: str | None, patch_stable: str | Non
         lines += [_picker(row, options, default, shots or {}, row["kind"] == "switch"), ""]
     if screens:
         lines += [_screens(row, screens), ""]
-    # A summary the app finishes while it runs ("Offer %s") reads as nothing here.
-    if row.get("summary") and len(row["summary"].split()) > 2:
-        lines += [html.escape(row["summary"].rstrip(".")) + ".", ""]
+    # A summary the app finishes while it runs ("Offer %s") reads as nothing here. One the app
+    # begins with the choice ("%s, where media is drawn the same width") is left starting with
+    # its comma, which reads as the rest of a sentence, so it is given a start of its own.
+    summary = (row.get("summary") or "").strip().lstrip(",;: ").strip()
+    if summary and len(summary.split()) > 2:
+        summary = summary[0].upper() + summary[1:]
+        lines += [html.escape(summary.rstrip(".")) + ".", ""]
     if note:
         lines += [note.strip(), ""]
     return lines + ["</div>", ""]

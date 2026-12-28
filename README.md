@@ -6,11 +6,14 @@
 > else is unverified. Review the code before you run it, and expect rough edges.
 
 [![Add to Morphe](https://img.shields.io/github/v/release/RashKash103/sync-up?sort=semver&display_name=tag&label=Add%20to%20Morphe&labelColor=1f1f26&color=6750a4&style=for-the-badge)](https://morphe.software/add-source?github=RashKash103/sync-up)
+[![Documentation](https://img.shields.io/badge/Documentation-read%20it-3d7a5c?logo=materialformkdocs&logoColor=white&labelColor=1f1f26&style=for-the-badge)](https://rashkash103.github.io/sync-up/)
 [![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-ff5e5b?logo=ko-fi&logoColor=white&labelColor=1f1f26&style=for-the-badge)](https://ko-fi.com/rkashem)
 
 Morphe patches for [Sync for Reddit](https://play.google.com/store/apps/details?id=com.laurencedawson.reddit_sync).
+What each patch does, with pictures of it and every setting it adds, is on the
+[documentation site](https://rashkash103.github.io/sync-up/).
 
-Click the badge above to add this patch source to Morphe Manager. It always shows the
+Click *Add to Morphe* above to add this patch source to Morphe Manager. It always shows the
 current release.
 
 ## ❓ About
@@ -193,7 +196,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Essentials
 
-- <a name="spoof-client"></a>**Spoof client** — Replaces Sync's revoked OAuth credentials with your own client ID,
+- <a name="spoof-client"></a>**Spoof client** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/spoof-client/)) — Replaces Sync's revoked OAuth credentials with your own client ID,
   redirect URI, and user agent. Nothing else works without this. See
   [Getting started](#-getting-started). Its `Imgur client ID` option is separate and optional;
   see [Uploading pictures](#uploading-pictures). All four are optional and can
@@ -212,7 +215,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   A row's icon or the subtitle on the way in is left out rather than insisted on where the app
   is not laid out the way this expects, so nothing cosmetic can stop the app signing in.
-- <a name="fix-running-out-of-memory"></a>**Fix running out of memory** — Every thread opened
+- <a name="fix-running-out-of-memory"></a>**Fix running out of memory** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/fix-running-out-of-memory/)) — Every thread opened
   and closed used to stay in memory with everything on it, so a long session filled the app's
   memory and it crashed, wherever it next asked for some. Two things held them. Sync's read-aloud
   bar starts a text-to-speech engine with the thread's screen and never shuts it down, and the
@@ -222,17 +225,17 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   views as it closes. Measured with heap dumps: before, each of six threads opened and closed was
   still held afterwards, in Stock, Glass, and Expressive alike; after, none was, and the same for
   subreddit windows, the picture viewer, and the settings.
-- <a name="modify-login-webview"></a>**Modify login WebView** — Routes the login page through the extension so that signing in
+- <a name="modify-login-webview"></a>**Modify login WebView** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/modify-login-webview/)) — Routes the login page through the extension so that signing in
   completes.
-- <a name="fix-s-links"></a>**Fix /s/ links** — Reddit's shortened `/s/` share links resolve to a real thread rather
+- <a name="fix-s-links"></a>**Fix /s/ links** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/fix-s-links/)) — Reddit's shortened `/s/` share links resolve to a real thread rather
   than failing.
-- <a name="use-user-endpoint"></a>**Use /user/ endpoint** — Profiles are fetched from `/user/`; the `/u/` form Sync used is
+- <a name="use-user-endpoint"></a>**Use /user/ endpoint** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/use-user-endpoint/)) — Profiles are fetched from `/user/`; the `/u/` form Sync used is
   no longer served.
-- <a name="fix-opening-albums"></a>**Fix opening albums** — Reddit stopped answering `/api/info`, the endpoint Sync looks a post
+- <a name="fix-opening-albums"></a>**Fix opening albums** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/fix-opening-albums/)) — Reddit stopped answering `/api/info`, the endpoint Sync looks a post
   up by, and refuses `/by_id` beside it, so an album raised an error instead of opening. The
   post is read from its own thread, which publishes the same gallery, and the reply is cut back
   to the shape the old endpoint answered in. Ordinary listings were never affected.
-- <a name="fix-loading-more-comments"></a>**Fix loading more comments** — Reddit stopped answering `/api/morechildren` as well, so a
+- <a name="fix-loading-more-comments"></a>**Fix loading more comments** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/fix-loading-more-comments/)) — Reddit stopped answering `/api/morechildren` as well, so a
   "view more" only ever raised an error. The comments behind it are read from the thread, where
   Reddit still serves any comment and everything hanging from it, and the reply is flattened the
   way the old endpoint answered. The comments already on screen are left out, so nothing is
@@ -242,7 +245,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   included. Reddit only puts those in the answer when they are asked for, and Sync's parser
   takes a comment's picture from there and from nowhere else, so comments behind a "view more"
   were drawn with no picture beside the name until this asked as well.
-- <a name="stop-the-toolbar-menus-closing-the-app"></a>**Stop the toolbar menus closing the app** — On some devices the app closed the moment the
+- <a name="stop-the-toolbar-menus-closing-the-app"></a>**Stop the toolbar menus closing the app** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/stop-the-toolbar-menus-closing-the-app/)) — On some devices the app closed the moment the
   sort or overflow button in the toolbar was tapped. A menu opened from the toolbar is drawn
   hanging from under it rather than rising from the bottom, and to place it there Sync takes the
   behavior off the sheet's layout parameters. Material's own edge-to-edge handling then asks
@@ -253,17 +256,17 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   leaves its edge-to-edge work undone for a sheet that has no behavior to find. Sync already
   leaves the navigation bar alone for those menus, so there is nothing of it to miss, and every
   other sheet still has its behavior and is untouched.
-- <a name="load-threads-whose-text-contains-a-dollar-sign"></a>**Load threads whose text contains a dollar sign** — Sync rewrites code blocks and links
+- <a name="load-threads-whose-text-contains-a-dollar-sign"></a>**Load threads whose text contains a dollar sign** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/load-threads-whose-text-contains-a-dollar-sign/)) — Sync rewrites code blocks and links
   before drawing them and puts the matched text back as a replacement, where a dollar sign
   does not stand for itself. Text such as `${SYS_USER}` aborted the whole thread with
   "Error loading page".
-- <a name="fix-revealing-spoilers"></a>**Fix revealing spoilers** — Tapping a spoiler opens it where it sits. Sync answers a tap by
+- <a name="fix-revealing-spoilers"></a>**Fix revealing spoilers** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/fix-revealing-spoilers/)) — Tapping a spoiler opens it where it sits. Sync answers a tap by
   taking the markers out of the body it stores for the post and writing that back, which only
   runs for one kind of post and reads a body the markers have already been taken out of, so a
   tap said "Missing post information" instead. A spoiler is hidden by being painted in the
   color it sits on, so the one tapped is remembered and that painting is skipped. Nothing is
   fetched, stored, or rewritten, and a spoiler closes again if the text is built afresh.
-- <a name="fix-random-subreddit"></a>**Fix random subreddit** — Reddit retired `r/random` and
+- <a name="fix-random-subreddit"></a>**Fix random subreddit** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/fix-random-subreddit/)) — Reddit retired `r/random` and
   `r/randnsfw`, so Sync's *Random* button and action closed and put you back where you were. A
   random subreddit is picked instead and handed to Sync in the shape it asked for, so it opens as
   it always did, and *Random NSFW* still picks only from NSFW subreddits. By default the pick comes
@@ -271,11 +274,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   search as the fallback when it does not answer. *Where a random subreddit comes from*, under
   Settings > General, can be set to Reddit search alone, which asks only Reddit, at the cost of
   leaning toward larger subreddits.
-- <a name="fix-other-discussions"></a>**Fix other discussions** — *Other Discussions* in a thread's
+- <a name="fix-other-discussions"></a>**Fix other discussions** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/fix-other-discussions/)) — *Other Discussions* in a thread's
   menu lists the other posts of the same link. Sync asked a Reddit address that no longer
   answers, so the list stayed empty. The same question is asked of Reddit's search, by the link's
   address, and the results page as before.
-- <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** — Turns on the parts of Sync's subscription that need nothing but the
+- <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/unlock-sync-ultra/)) — Turns on the parts of Sync's subscription that need nothing but the
   device they run on, and takes away what can no longer be had.
   - **Website previews** in a post or a comment — including the picture beside them. Sync asks
     its own proxy for that picture and the proxy refuses everything now, so every preview but a
@@ -332,9 +335,9 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   - The **Sync Ultra screen is removed** from settings, along with the cloud backup section that
     needed it, the offer to buy it in the account switcher, and the *Get Sync Ultra* row in the
     navigation drawer.
-- <a name="disable-ads"></a>**Disable ads**, <a name="disable-sync-for-lemmy-bottom-sheet"></a>**Disable Sync for Lemmy bottom sheet** — Removes the ads shown between
+- <a name="disable-ads"></a>**Disable ads** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/disable-ads/)), <a name="disable-sync-for-lemmy-bottom-sheet"></a>**Disable Sync for Lemmy bottom sheet** — Removes the ads shown between
   posts, and the prompt to sign up to Sync for Lemmy at startup.
-- <a name="show-a-posted-comment-straight-away"></a>**Show a posted comment straight away** —
+- <a name="show-a-posted-comment-straight-away"></a>**Show a posted comment straight away** ([read more](https://rashkash103.github.io/sync-up/patches/essentials/show-a-posted-comment-straight-away/)) —
   Reddit answers some new comments and edits in a newer, compact shape, and the app read every
   one of those as a failure: the comment was posted, but it did not appear until the thread was
   refreshed, and the app's only word about it was a notification many phones never show. This
@@ -344,23 +347,23 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Media
 
-- <a name="fix-redgifs-api"></a>**Fix Redgifs API** — RedGifs refuses Sync's requests as they stand; this makes them
+- <a name="fix-redgifs-api"></a>**Fix Redgifs API** ([read more](https://rashkash103.github.io/sync-up/patches/media/fix-redgifs-api/)) — RedGifs refuses Sync's requests as they stand; this makes them
   acceptable again.
-- <a name="redirect-gfycat-links-to-redgifs"></a>**Redirect Gfycat links to RedGifs** — Gfycat shut down and its domains no longer resolve.
+- <a name="redirect-gfycat-links-to-redgifs"></a>**Redirect Gfycat links to RedGifs** ([read more](https://rashkash103.github.io/sync-up/patches/media/redirect-gfycat-links-to-redgifs/)) — Gfycat shut down and its domains no longer resolve.
   Much of its content moved to RedGifs, and Gfycat links are answered from there. Content
   that did not move stays broken.
-- <a name="fix-imgur-links"></a>**Fix Imgur links** — Sync resolves Imgur links through a proxy of its own that no longer
+- <a name="fix-imgur-links"></a>**Fix Imgur links** ([read more](https://rashkash103.github.io/sync-up/patches/media/fix-imgur-links/)) — Sync resolves Imgur links through a proxy of its own that no longer
   exists. Those requests are answered in the app instead. An album that still exists is read
   from its own page; one that has gone is looked for in the archive, where only albums
   captured while Imgur still rendered the list into the page can be recovered.
-- <a name="fix-post-thumbnails"></a>**Fix post thumbnails** — Corrects the thumbnail URLs Sync builds.
-- <a name="show-crossposted-galleries"></a>**Show crossposted galleries** — Reddit gives a crosspost
+- <a name="fix-post-thumbnails"></a>**Fix post thumbnails** ([read more](https://rashkash103.github.io/sync-up/patches/media/fix-post-thumbnails/)) — Corrects the thumbnail URLs Sync builds.
+- <a name="show-crossposted-galleries"></a>**Show crossposted galleries** ([read more](https://rashkash103.github.io/sync-up/patches/media/show-crossposted-galleries/)) — Reddit gives a crosspost
   of a gallery none of the pictures: they are only on the original, and Sync draws the crosspost
   as an album with no picture. This copies the original's gallery onto the crosspost, so it is
   drawn and opened like the original, with "xpost from" still shown. A crossposted picture or
   video already worked, since Reddit gives those a preview of their own.
-- <a name="fix-video-downloads"></a>**Fix video downloads** — Corrects Sync's MPD parser, which saved only the audio track.
-- <a name="fix-the-video-position-bar-falling-behind"></a>**Fix the video position bar falling behind** — The bar under a video stops where it is
+- <a name="fix-video-downloads"></a>**Fix video downloads** ([read more](https://rashkash103.github.io/sync-up/patches/media/fix-video-downloads/)) — Corrects Sync's MPD parser, which saved only the audio track.
+- <a name="fix-the-video-position-bar-falling-behind"></a>**Fix the video position bar falling behind** ([read more](https://rashkash103.github.io/sync-up/patches/media/fix-the-video-position-bar-falling-behind/)) — The bar under a video stops where it is
   while the video plays on and the clock beside it keeps counting, then jumps to catch up
   the seconds it sat out, though a touch anywhere brings it back sooner. The viewer asks for a new
   position about thirty times a second, and from Android 7 it asks for the move to be
@@ -369,7 +372,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   written straight to the bar instead, which is what Sync already does on Android 6 and
   below. Measured on a two and a half minute video: the bar sat still for up to two seconds
   at a time before, and not once after.
-- <a name="play-reddit-videos-that-have-no-hls-playlist"></a>**Play Reddit videos that have no HLS playlist** — Sync asks for every Reddit video at
+- <a name="play-reddit-videos-that-have-no-hls-playlist"></a>**Play Reddit videos that have no HLS playlist** ([read more](https://rashkash103.github.io/sync-up/patches/media/play-reddit-videos-that-have-no-hls-playlist/)) — Sync asks for every Reddit video at
   `v.redd.it/<id>/HLSPlaylist.m3u8`, and for a small share of videos that file is not there:
   Reddit answers it 403 while the DASH manifest beside it answers normally and lists the video's
   own files. The viewer then draws *COULD NOT LOAD VIDEO*, which is ExoPlayer giving up with the
@@ -380,11 +383,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   neither — posts whose media has been pulled — and one served the manifest and refused the
   playlist. None did the reverse. Sync's own player already builds a DASH source for an address
   ending `.mpd`, so nothing new is asked of it.
-- <a name="play-reddit-video-links-in-sync"></a>**Play Reddit video links in Sync** — A video
+- <a name="play-reddit-video-links-in-sync"></a>**Play Reddit video links in Sync** ([read more](https://rashkash103.github.io/sync-up/patches/media/play-reddit-video-links-in-sync/)) — A video
   uploaded into a post's text or a comment is written as a `reddit.com/link/…/video/…` address,
   which Sync opened in a browser. It is played in Sync's own player instead, as any other Reddit
   video is.
-- <a name="show-media-in-a-comment-where-it-sits"></a>**Show media in a comment where it sits** — Sync draws a link in a comment inline only
+- <a name="show-media-in-a-comment-where-it-sits"></a>**Show media in a comment where it sits** ([read more](https://rashkash103.github.io/sync-up/patches/media/show-media-in-a-comment-where-it-sits/)) — Sync draws a link in a comment inline only
   where the address ends in one of five extensions or names one of a handful of services;
   everything else becomes a chip naming where it goes. This widens that to everything Sync
   can draw, and draws the picture itself rather than a card beside the address. Sizes come
@@ -407,12 +410,12 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   A picture with a caption — written by Reddit as the link's words, such as `[3D map](…)` — has
   the caption written under it in smaller type. That includes the pictures Sync already draws
   in a post's text, where the caption was otherwise thrown away.
-- <a name="show-videos-posted-in-comments"></a>**Show videos posted in comments** — Reddit writes a video posted in a comment as a link
+- <a name="show-videos-posted-in-comments"></a>**Show videos posted in comments** ([read more](https://rashkash103.github.io/sync-up/patches/media/show-videos-posted-in-comments/)) — Reddit writes a video posted in a comment as a link
   to a player page on its own site, which opens in a browser and is answered with a banned
   notice. The link is pointed at the video itself, so it is drawn beside the comment like
   any other media and plays in Sync's own player. Whether it is drawn is governed by Sync's
   own *Inline image previews* setting.
-- <a name="play-a-youtube-video-where-syncs-player-cannot"></a>**Play a YouTube video where Sync's player cannot** — Sync plays YouTube through the
+- <a name="play-a-youtube-video-where-syncs-player-cannot"></a>**Play a YouTube video where Sync's player cannot** ([read more](https://rashkash103.github.io/sync-up/patches/media/play-a-youtube-video-where-syncs-player-cannot/)) — Sync plays YouTube through the
   YouTube Android Player API, a client library that plays nothing itself: it binds to a
   service inside the official YouTube app, and Google retired the API and took the service
   out. So the player cannot start on a current device, and what Sync does about that differs
@@ -427,7 +430,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   video was to occupy, which needs no YouTube app, no API key, and no service. The one thing
   deliberately not reproduced is Sync turning its link handling off, since that setting is how
   the reader asked for YouTube to open in the app in the first place.
-- <a name="upload-pictures-to-reddit"></a>**Upload pictures to Reddit** — Sync uploads a picture to Imgur with a key shared by every
+- <a name="upload-pictures-to-reddit"></a>**Upload pictures to Reddit** ([read more](https://rashkash103.github.io/sync-up/patches/media/upload-pictures-to-reddit/)) — Sync uploads a picture to Imgur with a key shared by every
   copy of the app and long since spent, so attaching one fails and nothing can be posted without
   registering a key of your own. Reddit hosts pictures itself and the account is already signed
   in, so this uploads there instead: a lease from `api/media/asset.json`, the picture to the
@@ -452,7 +455,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
   Where Reddit cannot be reached the app still tries Imgur exactly as before, so a reader who has
   set their own Imgur key loses nothing. See [Uploading pictures](#uploading-pictures).
-- <a name="repair-a-gallery-reddit-says-has-failed"></a>**Repair a gallery Reddit says has failed** — Reddit answers some galleries with nothing
+- <a name="repair-a-gallery-reddit-says-has-failed"></a>**Repair a gallery Reddit says has failed** ([read more](https://rashkash103.github.io/sync-up/patches/media/repair-a-gallery-reddit-says-has-failed/)) — Reddit answers some galleries with nothing
   but `{"status":"failed"}` for every picture: no address, no size, no preview. Sync does not
   treat that as an error. It writes an empty address for the picture and carries on, so the
   gallery opens on a spinner that never stops, which is what a reader sees as a gallery that
@@ -469,13 +472,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   goes to the [rif patches](https://github.com/MojiRS/revanced-rif-patches), where it was fixed
   first.
 
-- <a name="keep-transparency-in-a-picture"></a>**Keep transparency in a picture** — The zooming view Sync opens a picture in decodes in a
+- <a name="keep-transparency-in-a-picture"></a>**Keep transparency in a picture** ([read more](https://rashkash103.github.io/sync-up/patches/media/keep-transparency-in-a-picture/)) — The zooming view Sync opens a picture in decodes in a
   format with no alpha channel unless something says otherwise, so everything transparent
   arrived opaque, showing whatever the file was saved over (white, for most). The format to
   decode in is answered the library's own way, which every one of its decoders reads, and the
   color each tile is filled with before the picture is drawn over it is the background behind
   the viewer rather than opaque white. On, under *Images > Deepzoom*.
-- <a name="back-a-see-through-picture-with-gray"></a>**Back a see-through picture with gray** — A picture whose ink is dark and whose background is
+- <a name="back-a-see-through-picture-with-gray"></a>**Back a see-through picture with gray** ([read more](https://rashkash103.github.io/sync-up/patches/media/back-a-see-through-picture-with-gray/)) — A picture whose ink is dark and whose background is
   transparent is composited onto the viewer's black backdrop and disappears — not faintly, but
   exactly, since black over black is black. A gallery was reported whose second and third pictures
   measure an ink luminance of 0.0 out of 255 with 98% of each fully clear: line drawings that open
@@ -489,7 +492,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   how bright the ink is. A picture with no transparency, which is every photograph, is never looked at; one that
   is merely soft-edged is left alone; and ink bright enough to read against black is left alone
   too. The colored drawing in that same gallery keeps its black backdrop.
-- <a name="label-ai-pictures"></a>**Label AI pictures** — Checks each picture opened in the viewer
+- <a name="label-ai-pictures"></a>**Label AI pictures** ([read more](https://rashkash103.github.io/sync-up/patches/media/label-ai-pictures/)) — Checks each picture opened in the viewer
   for the faint, fixed pattern Google's and OpenAI's image tools (Gemini, Nano Banana, Imagen,
   ChatGPT, and GPT Image) leave in what they make, and shows *Likely AI Generated*, with the
   sparkle apps use for AI, over a picture that carries it. Tapping the label says what it means. The check runs on the phone, on the file
@@ -523,18 +526,18 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   backups like every other key here.
 
 - <a name="colorful-viewer-backgrounds-everywhere"></a>**Colorful viewer backgrounds
-  everywhere** — Sync's *Use colorful backgrounds* (Settings, Media) draws the viewer behind a
+  everywhere** ([read more](https://rashkash103.github.io/sync-up/patches/media/colorful-viewer-backgrounds-everywhere/)) — Sync's *Use colorful backgrounds* (Settings, Media) draws the viewer behind a
   picture in a color from it, but Sync only knew the color when the picture was opened from its
   post: opened from the feed, the same picture was drawn on black. Where Sync has no color, the
   picture on the screen is sampled instead, so both ways agree. With the setting off, the viewer
   stays black either way.
-- <a name="load-full-size-imgbb-pictures"></a>**Load full-size ImgBB pictures** — ImgBB answers a
+- <a name="load-full-size-imgbb-pictures"></a>**Load full-size ImgBB pictures** ([read more](https://rashkash103.github.io/sync-up/patches/media/load-full-size-imgbb-pictures/)) — ImgBB answers a
   picture's own address with a 176 pixel thumbnail unless the request says it came from ImgBB's
   site, so a post linking straight to a picture there opened blurry in the viewer, while Reddit's
   preview of it in the feed was sharp. Requests to ImgBB's pictures now say they came from its
   site, and the full picture loads. A picture already opened is kept by the app as it was loaded,
   so one seen blurry before stays blurry until the app's image cache is cleared.
-- <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
+- <a name="unblock-imgur"></a>**Unblock Imgur** ([read more](https://rashkash103.github.io/sync-up/patches/media/unblock-imgur/)) — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
   request is made to Imgur anyway, so a failure here leaves the app no worse off than without
   it, and leaves *Automatically undelete Imgur media* still able to find a picture that is
@@ -634,7 +637,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   looks in its own store before it asks for anything and would otherwise go on showing the
   refusal it kept the first time. That is why a feed could show blocked thumbnails while
   opening the same post worked.
-- <a name="choose-pictures-with-the-photo-picker"></a>**Choose pictures with the photo picker** —
+- <a name="choose-pictures-with-the-photo-picker"></a>**Choose pictures with the photo picker** ([read more](https://rashkash103.github.io/sync-up/patches/media/choose-pictures-with-the-photo-picker/)) —
   Choosing a picture for a picture post, or to upload into a post or comment, opens Android's
   photo picker instead of the file browser: recent photos and albums, cloud photos included, with
   no access to storage asked for. It is Android's own from Android 13, reaches back to Android 11
@@ -642,7 +645,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   is none, the file browser opens as before. A picture post is still limited to PNG and JPEG, as
   Sync limited it. From Android 15 the picker is drawn in Sync's accent color, and from Android
   17 its grid is of tall pictures, which shows more of a phone's photos, since most are tall.
-- <a name="show-downloads-as-a-live-update"></a>**Show downloads as a Live Update** — On Android
+- <a name="show-downloads-as-a-live-update"></a>**Show downloads as a Live Update** ([read more](https://rashkash103.github.io/sync-up/patches/media/show-downloads-as-a-live-update/)) — On Android
   16 and later, saving a picture, a video, or an album shows its progress as a Live Update: at
   the top of the notifications, on the lock screen, and as a chip in the status bar. An album's
   bar is split into one piece a picture and its chip reads *3/7*; a video's progress is not known
@@ -651,19 +654,19 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   so it carries a **Cancel** button instead. It goes away when the download finishes, fails, or
   is canceled. Android can turn Live Updates off per app, in which case the notification is
   shown as before.
-- <a name="fix-deleting-a-download"></a>**Fix deleting a download** — The **Delete** button on a
+- <a name="fix-deleting-a-download"></a>**Fix deleting a download** ([read more](https://rashkash103.github.io/sync-up/patches/media/fix-deleting-a-download/)) — The **Delete** button on a
   finished download said *Deleted!* and left the file where it was, because Sync asked to delete
   it in a way the address it had did not allow, and never checked the answer. It now deletes the
   file from the folder it was saved to, and says *Could not delete the file* when that fails,
   leaving the notification in place.
-- <a name="drag-pictures-into-other-apps"></a>**Drag pictures into other apps** — In the picture
+- <a name="drag-pictures-into-other-apps"></a>**Drag pictures into other apps** ([read more](https://rashkash103.github.io/sync-up/patches/media/drag-pictures-into-other-apps/)) — In the picture
   viewer, long-press a picture and then move your finger to pick it up and drop it into another
   app, such as a message being written in an app open beside Sync in split screen or on the
   other half of a foldable. A long press without moving still shows or hides the viewer's
   controls, as it always did. Still pictures only; a GIF or a video cannot be dragged. The app
   you drop into decides what it accepts: a message being written takes a picture, while the
   Files app takes only files from storage.
-- <a name="picture-in-picture-for-videos"></a>**Picture-in-picture for videos** — Adds **Keep
+- <a name="picture-in-picture-for-videos"></a>**Picture-in-picture for videos** ([read more](https://rashkash103.github.io/sync-up/patches/media/picture-in-picture-for-videos/)) — Adds **Keep
   videos playing in a small window** under Settings > Media, in a category of its own, **off**
   until you turn it on. With it on, leaving the viewer while a video plays, by going home or
   switching apps, keeps the video playing in a small window over everything else, shaped to the
@@ -672,7 +675,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   The viewer now handles turning the screen and opening a foldable itself, which it has to for the
   window to work, so a zoomed picture is fitted to the screen again afterwards, as before.
 
-- <a name="slide-through-a-gallery-while-peeking"></a>**Slide through a gallery while peeking** — Holding a
+- <a name="slide-through-a-gallery-while-peeking"></a>**Slide through a gallery while peeking** ([read more](https://rashkash103.github.io/sync-up/patches/media/slide-through-a-gallery-while-peeking/)) — Holding a
   Reddit gallery to peek at it shows its first picture, as Sync always has; sliding the held
   finger right then steps through the rest, and left goes back, with a small label over the top
   of the picture saying which one is showing. Where the finger has no room to the right, as with
@@ -681,7 +684,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   default, under *Settings → Media → Peeking at a gallery*. It needs Sync's own *Peek media*,
   since without it there is no peek to slide through.
 
-- <a name="media-badges"></a>**Media badges** — Sync marks a video, a GIF, an album, or an NSFW
+- <a name="media-badges"></a>**Media badges** ([read more](https://rashkash103.github.io/sync-up/patches/media/media-badges/)) — Sync marks a video, a GIF, an album, or an NSFW
   post with a round badge in the middle of its picture, which covers what the picture shows.
   *Settings > Media > Media badges* can move it into the bottom right corner, **in words**
   (*Reddit ▶*, *GIF*, *Album*, *NSFW*) or **as icons** where an icon says it plainly (a play
@@ -692,7 +695,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   them* is the default. A preview hidden for being a spoiler (see *Hidden previews*) is badged as
   a spoiler in every style.
 
-- <a name="say-why-media-is-missing"></a>**Say why media is missing** — Where a picture, GIF, or
+- <a name="say-why-media-is-missing"></a>**Say why media is missing** ([read more](https://rashkash103.github.io/sync-up/patches/media/say-why-media-is-missing/)) — Where a picture, GIF, or
   video will not load, Sync says something general, such as *Error connecting to Redgifs*,
   *Could not load video*, or *Glide failed to grab this image*. This asks the service once why,
   and says it instead: *Deleted from RedGifs*, *Gfycat shut down, and RedGifs doesn't have this
@@ -703,7 +706,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   connection itself keeps Sync's words. A deleted Imgur picture still shows Imgur's own
   placeholder, which already says so, and albums are not covered yet.
 
-- <a name="scrub-through-gifs"></a>**Scrub through GIFs** — A GIF Reddit hosts, such as one
+- <a name="scrub-through-gifs"></a>**Scrub through GIFs** ([read more](https://rashkash103.github.io/sync-up/patches/media/scrub-through-gifs/)) — A GIF Reddit hosts, such as one
   linked in a comment, opened in Sync's GIF decoder, which has no position bar. Reddit keeps an
   MP4 of every such GIF and sends its address beside the comment, so the viewer plays that
   instead, with the position bar, pausing, and the rest of the video controls. A GIF Reddit
@@ -711,7 +714,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Archives
 
-- <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** — Restores the text of removed posts and
+- <a name="automatically-undelete-reddit-content"></a>**Automatically undelete Reddit content** ([read more](https://rashkash103.github.io/sync-up/patches/archives/automatically-undelete-reddit-content/)) — Restores the text of removed posts and
   comments from Project Arctic Shift, and the name of an author whose account has since
   been deleted. A note under the author says why the content was taken down. Only text is
   recoverable, only where the archive holds it, and media in a removed post stays gone. The
@@ -722,19 +725,19 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     now refuses it and so stays hidden. Nothing has to be tapped: every removed post and comment
     in a thread is restored as it opens, where the archive holds it. It is on by default and has
     no switch in Sync's settings; leave the patch out to turn it off.
-- <a name="automatically-undelete-imgur-media"></a>**Automatically undelete Imgur media** — Imgur removed a large amount of older content.
+- <a name="automatically-undelete-imgur-media"></a>**Automatically undelete Imgur media** ([read more](https://rashkash103.github.io/sync-up/patches/archives/automatically-undelete-imgur-media/)) — Imgur removed a large amount of older content.
   Images and videos that no longer exist are loaded from the Wayback Machine, including the
   still shown for a video in a feed. Only what the archive happens to hold is recoverable.
-- <a name="recover-post-thumbnails-from-the-archive"></a>**Recover post thumbnails from the archive** — Reddit purges the preview it generated for
+- <a name="recover-post-thumbnails-from-the-archive"></a>**Recover post thumbnails from the archive** ([read more](https://rashkash103.github.io/sync-up/patches/archives/recover-post-thumbnails-from-the-archive/)) — Reddit purges the preview it generated for
   older posts, leaving a blank tile even where opening the post still works. The linked
   image is fetched from the Wayback Machine, and only once the preview has actually failed.
-- <a name="show-a-hidden-profile-from-the-archive"></a>**Show a hidden profile from the archive** — An account can hide its own posts and
+- <a name="show-a-hidden-profile-from-the-archive"></a>**Show a hidden profile from the archive** ([read more](https://rashkash103.github.io/sync-up/patches/archives/show-a-hidden-profile-from-the-archive/)) — An account can hide its own posts and
   comments from its profile, which Sync shows as a user with nothing to their name. Project
   Arctic Shift still serves what it recorded while those posts were public. Only a profile
   that comes back empty is filled in, and only its posts, comments, and overview tabs. When
   the archive is busy a page is asked for again, and a page it still will not give shows
   Sync's own *Retry* rather than ending the profile there.
-- <a name="show-posts-hidden-from-a-profile"></a>**Show posts hidden from a profile** — Reddit lets an author keep a post off their own
+- <a name="show-posts-hidden-from-a-profile"></a>**Show posts hidden from a profile** ([read more](https://rashkash103.github.io/sync-up/patches/archives/show-posts-hidden-from-a-profile/)) — Reddit lets an author keep a post off their own
   profile while leaving it readable at its link, so a profile can be missing its most recent
   entry with nothing to say so. A *Show hidden posts* chip on the profile fills those back in
   from Project Arctic Shift, and each one is marked *hidden* on the line under its author.
@@ -744,7 +747,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   sort the listing is left exactly as Reddit sent it and the chip says so. Where Reddit will
   not list a profile at all, so that everything shown came out of the archive, choosing Top or
   Hot is declined and says why rather than emptying the screen.
-- <a name="read-instagram-posts-in-sync"></a>**Read Instagram posts in Sync** — Opens an Instagram post as a thread, with its
+- <a name="read-instagram-posts-in-sync"></a>**Read Instagram posts in Sync** ([read more](https://rashkash103.github.io/sync-up/patches/media/instagram-and-x/read-instagram-posts-in-sync/)) — Opens an Instagram post as a thread, with its
   caption, its picture, and its comments, read from a
   [Kittygram](https://codeberg.org/irelephant/kittygram) instance you host yourself. The
   author's handle stands in for the subreddit, and tapping it shows their other posts. It is
@@ -765,7 +768,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   There are public Kittygram instances and this deliberately does not offer
   them: a public one sees every post you open, which is most of what a front end exists to
   avoid.
-- <a name="read-x-posts-in-sync"></a>**Read X posts in Sync** — Opens an X post as a thread, with its
+- <a name="read-x-posts-in-sync"></a>**Read X posts in Sync** ([read more](https://rashkash103.github.io/sync-up/patches/media/instagram-and-x/read-x-posts-in-sync/)) — Opens an X post as a thread, with its
   words, its pictures or its video, and the replies under it, read from a
   [Shitter](https://codeberg.org/shitter/shitter) instance you host yourself. The author's
   handle stands in for the subreddit. A post has no title on X, so its first paragraph stands
@@ -793,14 +796,14 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   write out, so a restored copy says at the top of the settings which of them has to be given
   again. Where X refuses a post because its account is suspended or has been deleted, the
   instance says which and so does this, rather than claiming nothing was there.
-- <a name="add-archive-links-to-menus"></a>**Add archive links to menus** — Adds Wayback Machine and archive.today options to the
+- <a name="add-archive-links-to-menus"></a>**Add archive links to menus** ([read more](https://rashkash103.github.io/sync-up/patches/archives/add-archive-links-to-menus/)) — Adds Wayback Machine and archive.today options to the
   menu behind a post's overflow button and to the one behind a link, next to *Open in
   browser*, for reading a page since taken down or put behind a paywall. Nothing is
   requested until one is tapped.
 
 #### Feed
 
-- <a name="views-per-feed"></a>**Views per feed** — Sync lets a feed have a view of its own
+- <a name="views-per-feed"></a>**Views per feed** ([read more](https://rashkash103.github.io/sync-up/patches/feed/views-per-feed/)) — Sync lets a feed have a view of its own
   (List, Compact, Smaller cards, Small cards, Cards, or Slides) beside the default, but its
   *Change view* sheet knew nothing of it: it showed the default as chosen even on a feed with a
   view of its own, and a pick there changed the default for every other feed. And *Customize
@@ -814,7 +817,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     every feed with a view of its own, each of which can be changed or reset from the list.
   - **The View type chips** on that page show any view's settings without making it the default.
   - Every change applies at once, to the feed underneath as well, with no restart.
-- <a name="fix-the-flair-list"></a>**Fix the flair list** — The list the *Flairs* chip above a
+- <a name="fix-the-flair-list"></a>**Fix the flair list** ([read more](https://rashkash103.github.io/sync-up/patches/feed/fix-the-flair-list/)) — The list the *Flairs* chip above a
   feed opens. Reddit writes a flair made of emoji and words as codes, `:cat3: CATS :cat1:`, and
   Sync drew the codes, still escaped (`Family &amp; Friends`). Each emoji is drawn as its picture
   now, whether the list is a sheet or a dropdown, and the words read as written. Where Reddit
@@ -822,13 +825,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   gathered from the subreddit's hot and new posts instead; where those carry none either, the
   list says the subreddit's posts carry no flairs, rather than that loading failed. Tapping a
   flair still searches the subreddit by it, as before.
-- <a name="keep-the-feeds-header-when-the-screen-changes"></a>**Keep the feed's header when the screen changes** — Sync saves whether
+- <a name="keep-the-feeds-header-when-the-screen-changes"></a>**Keep the feed's header when the screen changes** ([read more](https://rashkash103.github.io/sync-up/patches/feed/keep-the-feeds-header-when-the-screen-changes/)) — Sync saves whether
   the feed's header was collapsed and puts it back when the screen is rebuilt, as on a fold or a
   rotation, but it hands the state to the header before the rebuilt header has been laid out,
   when the part that takes it does not exist yet. The restore failed every time, Sync caught the
   error, and the header came back open. This waits for the header's first layout and restores
   it then. It is Sync's own, measured on a build carrying nothing but *Spoof client*.
-- <a name="keep-your-place-in-a-feed"></a>**Keep your place in a feed** — Sync writes down where a feed was as a row number and
+- <a name="keep-your-place-in-a-feed"></a>**Keep your place in a feed** ([read more](https://rashkash103.github.io/sync-up/patches/feed/keep-your-place-in-a-feed/)) — Sync writes down where a feed was as a row number and
   nothing else, which stops meaning the same post the moment the list it counts into changes.
   It does change: the app throws a cached post away two days after it was written, from inside
   the very insert that loads the next page, so somebody who has been working down one feed for
@@ -843,7 +846,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   done and the app behaves exactly as it did before. The note travels in the same saved state
   the app already keeps, so it survives the screen being rebuilt behind a post (which is when
   this goes wrong) and being rebuilt from scratch after the app is dropped from memory. On.
-- <a name="stack-a-link-posts-picture-over-its-title-in-columns"></a>**Stack a link post's picture over its title in columns** —
+- <a name="stack-a-link-posts-picture-over-its-title-in-columns"></a>**Stack a link post's picture over its title in columns** ([read more](https://rashkash103.github.io/sync-up/patches/feed/stack-a-link-posts-picture-over-its-title-in-columns/)) —
   A link post's card in *Cards* view puts its picture in an 80dp square against the right edge
   and gives the title whatever width is left. At one column that
   reads well. At two the card is about half the screen, the picture and its margins take a
@@ -854,7 +857,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   fetched at is raised to match, so a thumbnail meant for an 80dp square is not blown up across a
   card. The navigation rail's tablet mode is covered by the same rule, and the height follows
   whatever width the column turns out to have, so a rotation or a fold settles it again.
-- <a name="show-a-subreddits-banner-on-its-feed"></a>**Show a subreddit's banner on its feed** — Sync shows a subreddit's banner only on its
+- <a name="show-a-subreddits-banner-on-its-feed"></a>**Show a subreddit's banner on its feed** ([read more](https://rashkash103.github.io/sync-up/patches/feed/show-a-subreddits-banner-on-its-feed/)) — Sync shows a subreddit's banner only on its
   About page. This draws it in a strip above the posts, which scrolls away with them and opens
   as a picture when tapped. It is drawn only while the posts are what the screen is showing, so
   moving to the inbox or anywhere else takes it with them. What a subreddit's banner is comes from Reddit's own answer about it
@@ -863,7 +866,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   credentials off a request of Sync's own. A subreddit with no banner gets no strip, and neither
   does a front page or a multireddit, which have none of their own. A banner that cannot be
   fetched or drawn leaves the feed exactly as it was. On, under *Posts > View tweaks*.
-- <a name="show-the-feed-while-a-post-is-swiped-away"></a>**Show the feed while a post is swiped away** — Dragging a post aside is meant to carry the
+- <a name="show-the-feed-while-a-post-is-swiped-away"></a>**Show the feed while a post is swiped away** ([read more](https://rashkash103.github.io/sync-up/patches/feed/show-the-feed-while-a-post-is-swiped-away/)) — Dragging a post aside is meant to carry the
   feed in behind it. For the screen underneath to go on being drawn, the post has to tell the
   system it is translucent, and Sync asks for that through `Activity.convertToTranslucent`, which
   has never been part of the SDK. As the platform tightened up on non-SDK interfaces the call
@@ -885,7 +888,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   once it has finished sliding in, and is no longer made opaque just before it opens another
   screen or closes. Otherwise a post could arrive half-transparent over a feed sliding away, or
   the main feed could slide across a subreddit as a picture opened, every so often.
-- <a name="filter-comments"></a>**Filter comments** — Sync filters posts and can block a user,
+- <a name="filter-comments"></a>**Filter comments** ([read more](https://rashkash103.github.io/sync-up/patches/feed/filter-comments/)) — Sync filters posts and can block a user,
   but has nothing for comments short of blocking somebody. Settings > Filters gains *Comment
   filters*: comment keyword filters and comment user filters, kept in lists of the same kind as
   Sync's own, and a low and a high score limit, both off until set, each offering a few
@@ -898,7 +901,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   ignore case, as Sync's keywords do, and the lists travel in a backup. *How comment filters
   work*, at the top of the category, opens a help page with examples of each.
 
-- <a name="show-mature-content"></a>**Show mature content** — Reddit hides NSFW posts from
+- <a name="show-mature-content"></a>**Show mature content** ([read more](https://rashkash103.github.io/sync-up/patches/feed/show-mature-content/)) — Reddit hides NSFW posts from
   apps like Sync unless the account moderates a community: an NSFW subreddit comes back holding
   one post, telling the reader to go to Reddit's own app. This makes the account a private
   community named after it, seen only by it, and turns its mature content setting on, all in one
@@ -910,7 +913,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Interface
 
-- <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** — Collapsing or expanding a comment draws the
+- <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** ([read more](https://rashkash103.github.io/sync-up/patches/interface/stop-comments-ghosting-as-a-thread-folds/)) — Collapsing or expanding a comment draws the
   thread twice over for a moment. Folds the comments away into the space they occupy instead,
   so nothing is drawn over anything.
 
@@ -961,7 +964,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   untouched, and turning off Sync's *Animate comment collapse* still removes the animation
   entirely.
 
-- <a name="name-the-comment-sort-a-thread-is-in"></a>**Name the comment sort a thread is in** — With your
+- <a name="name-the-comment-sort-a-thread-is-in"></a>**Name the comment sort a thread is in** ([read more](https://rashkash103.github.io/sync-up/patches/interface/name-the-comment-sort-a-thread-is-in/)) — With your
   comment sort on *Suggested*, a thread is read in the sort its post suggests, which Reddit sets
   from the subreddit's own suggestion where the post has none of its own. Sync sorts it that way
   and then says something else: the toolbar showed Reddit's raw value, `new` or `confidence`, and
@@ -972,7 +975,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   capitalized, the sheet selects it, and *(Suggested)* sits on the sort the post suggests, written
   as the setting it stands for is. Which sort is asked
   for is not changed.
-- <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** — Signing in to an account Sync already has
+- <a name="sign-in-again-without-a-duplicate-account"></a>**Sign in again without a duplicate account** ([read more](https://rashkash103.github.io/sync-up/patches/interface/sign-in-again-without-a-duplicate-account/)) — Signing in to an account Sync already has
   replaces it instead of adding a second copy.
 
   Sync's account table has no constraint on the name and the login flow only ever *inserts*, so
@@ -989,7 +992,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   file named after the account and are picked straight back up when you sign in. What *does*
   overwrite them is the **Start setup** button on the *Account added* sheet, which re-runs the
   setup wizard. Tap **Skip** and nothing is touched.
-- <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** — The bottom navigation bar carries four items (Posts,
+- <a name="choose-what-the-bottom-bar-shows"></a>**Choose what the bottom bar shows** ([read more](https://rashkash103.github.io/sync-up/patches/interface/choose-what-the-bottom-bar-shows/)) — The bottom navigation bar carries four items (Posts,
   Actions, Explore, and Inbox), and Sync offers a choice about one of them, *Show actions*, kept
   in Experimental and off by default. This replaces that with two rows under
   *General > Navigation buttons*: **Bottom bar buttons** and **Side bar buttons**.
@@ -1033,7 +1036,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   restored into this one is read as it was meant.
 
   A change takes effect as it is made, without restarting the app.
-- <a name="floating-bottom-bar"></a>**Floating bottom bar** — Adds a *Bar style* category under
+- <a name="floating-bottom-bar"></a>**Floating bottom bar** ([read more](https://rashkash103.github.io/sync-up/patches/interface/floating-bottom-bar/)) — Adds a *Bar style* category under
   *Settings > General*, after the bar's buttons. The bar and its glass are off until turned on.
   - **Floating bar** draws the bottom bar as a rounded bar floating a little above the bottom of
     the screen, in the bar's own color, with a soft shadow. The feed runs on down behind it and
@@ -1089,7 +1092,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     *Smaller*, or *Smallest* of its own. Joined to the bar, it never outgrows the bar holding it.
 
   Every row takes effect as it is chosen, without restarting the app.
-- <a name="fonts"></a>**Fonts** — Adds an *App font* under Settings → General → *Font*: Sync's own,
+- <a name="fonts"></a>**Fonts** ([read more](https://rashkash103.github.io/sync-up/patches/interface/fonts/)) — Adds an *App font* under Settings → General → *Font*: Sync's own,
   which is what you start with, the phone's own System font, Roboto, Google Sans, Google Sans
   Flex (the one Material 3 Expressive is designed in, made for every size of text), Inter, Geist,
   Figtree, Manrope, Plus Jakarta Sans, Nunito (rounded), Lora (a serif for reading), Atkinson
@@ -1117,7 +1120,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   the exact weight; below Android 8 they are drawn regular and bold. A character a font does not
   have is drawn in the system's font, so no language shows boxes, though a font covering a
   language only partly can switch font partway through a sentence.
-- <a name="icon-sets"></a>**Icon sets** — On by default, and nothing changes until a set is
+- <a name="icon-sets"></a>**Icon sets** ([read more](https://rashkash103.github.io/sync-up/patches/interface/icon-sets/)) — On by default, and nothing changes until a set is
   chosen: it starts on Sync's own icons. Lets you choose the icons Sync draws, from Settings →
   General → *Icon set*, which shows each set's bar, toolbar, and post icons side by side so they
   can be told apart at a glance. There are ten: Sync's own, which is what you start with, and
@@ -1133,7 +1136,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Iconoir draw only as outlines are filled from the outline itself, with the door and the flap
   cut out. A bottom bar icon pops as it is chosen. Changing set redraws the screen you are on, and the rest as they
   are next opened.
-- <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** — Sync's floating button carries one of three things,
+- <a name="more-actions-on-the-floating-button"></a>**More actions on the floating button** ([read more](https://rashkash103.github.io/sync-up/patches/interface/more-actions-on-the-floating-button/)) — Sync's floating button carries one of three things,
   and everything else it can do is behind the *More actions* sheet. This puts up to five more of
   Sync's own actions beside it, chosen from the two dozen that sheet already offers, or
   *Sort posts* from above, with the button's own action last: six in all. **Floating button actions**
@@ -1159,7 +1162,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   in the same way (opening the search and tapping its field is enough), and the actions stay
   where they are through that rather than being left stranded in the middle of the feed. Where
   *Autohide FAB* is turned off and Sync then never shows its button at all, it is shown.
-- <a name="gestures-for-the-video-player"></a>**Gestures for the video player** — In a video or GIF: double tap to play or pause rather
+- <a name="gestures-for-the-video-player"></a>**Gestures for the video player** ([read more](https://rashkash103.github.io/sync-up/patches/interface/gestures-for-the-video-player/)) — In a video or GIF: double tap to play or pause rather
   than zoom, drag sideways to seek, and drag up or down after a double tap to change the
   volume. Each is read as the gesture is made, so anything here can be turned on or off under
   *Gestures* in Sync's settings without repatching, and with all of them off the viewer
@@ -1175,7 +1178,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     screen where a stray drag would be unwelcome.
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
-- <a name="more-theme-colors"></a>**More theme colors** — Sync's *Theme management* lets you
+- <a name="more-theme-colors"></a>**More theme colors** ([read more](https://rashkash103.github.io/sync-up/patches/interface/more-theme-colors/)) — Sync's *Theme management* lets you
   choose a highlight color, a primary text color, and a secondary text color. This adds eleven
   more, each set separately for dark mode and for light mode. They are under *Settings > Theme
   management*, in *Dark tweaks* and *Light tweaks*, after Sync's own three. *Settings > Sync Up*
@@ -1222,7 +1225,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     theme looks the way it did for whoever shared it.
   - *Reset* at the top of *Theme management* returns all of them to automatic, along with
     Sync's own.
-- <a name="lists-of-painted-and-tagged-users"></a>**Lists of painted and tagged users** — See
+- <a name="lists-of-painted-and-tagged-users"></a>**Lists of painted and tagged users** ([read more](https://rashkash103.github.io/sync-up/patches/interface/lists-of-painted-and-tagged-users/)) — See
   everyone you have painted or tagged, and change or remove any of them. Sync has always kept
   these lists, but only offered them from its Ultra screen, which is hidden because the rest of
   it needs Sync's servers, and from a long press on a profile's *Paint user* or *Tag user* chip,
@@ -1243,7 +1246,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     never drawn on names, so the *Painted users* row is not shown.
   - Paints and tags are kept per account, so each account has its own lists, and both travel in
     Sync's *Backup* and come back with *Restore from backup*.
-- <a name="open-links-from-search"></a>**Open links from search** — Paste a link into the search
+- <a name="open-links-from-search"></a>**Open links from search** ([read more](https://rashkash103.github.io/sync-up/patches/interface/open-links-from-search/)) — Paste a link into the search
   panel and it opens, the way it would if it had been tapped in a comment. The button above the
   results says **Open URL** while what is typed is a link, and the keyboard's search key does
   the same.
@@ -1263,7 +1266,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   *Open links typed into search*, under *Settings → History* and on the *Sync Up* screen, turns
   it off, and the panel then behaves exactly as Sync's own: only an address beginning
   `https://` is offered as a row, and the button and the search key search for what was typed.
-- <a name="report-a-sync-problem"></a>**Report a Sync problem** — Adds a way to report something
+- <a name="report-a-sync-problem"></a>**Report a Sync problem** ([read more](https://rashkash103.github.io/sync-up/patches/interface/report-a-sync-problem/)) — Adds a way to report something
   wrong with Sync, or with the patches, from where it went wrong. A post's menu, a comment's
   menu, a subreddit's menu, and a row at the bottom of *Settings* each offer the handful of
   things that commonly go wrong in that place, or a box to describe anything else. The answer
@@ -1289,20 +1292,20 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   crash is offered the next time Sync opens. It can also open Developer options at *Animator
   duration scale* and *Show taps*, for glitches too quick to see.
 - <a name="pick-colors-from-the-screen-or-a-picture"></a>**Pick colors from the screen or a
-  picture** — Sync's color picker, which every theme color opens, has a picture button beside the
+  picture** ([read more](https://rashkash103.github.io/sync-up/patches/interface/pick-colors-from-the-screen-or-a-picture/)) — Sync's color picker, which every theme color opens, has a picture button beside the
   color's hex value. Choose a picture with Android's photo picker, such as a screenshot of another
   app, drag the magnifier to the pixel you want, and tap *Use*. On Android 17 and later, an
   eyedropper beside it picks any pixel on the screen with Android's own eyedropper. That only
   reaches what is showing while Sync is open, which is what the picture is for. Either way the
   color is written into the picker, sliders and all, ready to be kept with *Select*. Under the
   color, a row of sixteen preset colors does the same with a tap.
-- <a name="continue-on-another-device"></a>**Continue on another device** — On Android 17 and
+- <a name="continue-on-another-device"></a>**Continue on another device** ([read more](https://rashkash103.github.io/sync-up/patches/interface/continue-on-another-device/)) — On Android 17 and
   later, the post, subreddit, or picture open in Sync is offered to your other nearby devices
   with Android's Handoff, which shows Sync's icon in their launcher or taskbar. Picking it there
   opens the same thing in Sync, at the same address, or in a browser where Sync is not installed.
   A subreddit is known by name where *Show the subreddit's banner* is applied; otherwise the
   feed itself is offered.
-- <a name="haptic-feedback-experimental"></a>**Haptic feedback (Experimental)** — Light taps
+- <a name="haptic-feedback-experimental"></a>**Haptic feedback (Experimental)** ([read more](https://rashkash103.github.io/sync-up/patches/interface/haptic-feedback-experimental/)) — Light taps
   for the things a finger does in Sync, following Google's haptics guidance. The patch is
   applied by default, and the haptics are off until turned on under Settings > General >
   Haptic feedback (Experimental). *Advanced haptics* beside it has a switch for each thing in
@@ -1341,13 +1344,13 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   | A message saying something went wrong, such as *Error loading album* | Two knocks |
 
 - <a name="unlock-90-or-120-hz-where-sync-is-held-at-60"></a>**Unlock 90 or 120 Hz where Sync
-  is held at 60** — Some phones keep an app at 60 Hz unless the app asks for more, and Sync never
+  is held at 60** ([read more](https://rashkash103.github.io/sync-up/patches/interface/unlock-90-or-120-hz-where-sync-is-held-at-60/)) — Some phones keep an app at 60 Hz unless the app asks for more, and Sync never
   asks, so scrolling there is less smooth than elsewhere on the phone. Each window asks for the
   highest refresh rate the screen offers at its current resolution. Most recent phones already
   speed Sync up while it scrolls, and on those nothing changes: a Galaxy Fold on Android 17
   showed 120 Hz with and without it. The system still decides, and lowers it for battery saver
   or heat as it would for any app.
-- <a name="predictive-back-gesture"></a>**Predictive back gesture** — Adds *Swiping back from a
+- <a name="predictive-back-gesture"></a>**Predictive back gesture** ([read more](https://rashkash103.github.io/sync-up/patches/interface/predictive-back-gesture/)) — Adds *Swiping back from a
   post* under Settings > General, set to **Slide** until you choose otherwise. On Android 14 and
   later, everything that back closes shows what is beneath as you swipe, whether or not Sync's own
   *Swipe to dismiss* is on:
@@ -1383,17 +1386,17 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   cannot be dismissed, and anything covering the whole screen such as the PIN lock, is never drawn
   moving. On Android 13, back does all the same things with nothing drawn.
 
-- <a name="let-android-say-what-was-copied"></a>**Let Android say what was copied** — From
+- <a name="let-android-say-what-was-copied"></a>**Let Android say what was copied** ([read more](https://rashkash103.github.io/sync-up/patches/interface/let-android-say-what-was-copied/)) — From
   Android 13, Android shows its own preview whenever an app puts something on the clipboard, so
   Sync's *Text copied to clipboard* or *URL copied to clipboard* message said the same thing a
   second time, over the top of it. Those are left out on Android 13 and later and kept on older
   versions. Messages that something could not be copied are always shown.
-- <a name="syncs-actions-in-the-share-sheet"></a>**Sync's actions in the share sheet** — On
+- <a name="syncs-actions-in-the-share-sheet"></a>**Sync's actions in the share sheet** ([read more](https://rashkash103.github.io/sync-up/patches/interface/syncs-actions-in-the-share-sheet/)) — On
   Android 14 and later, sharing from Sync puts three actions at the top of Android's share sheet:
   **Open in browser**, **Copy title**, and **Copy as Markdown**, which copies
   `[the title](the link)`. Each appears only where it has something to work on: a comment has no
   title, so it gets only *Open in browser*. Android's own *Copy* for the link is still there.
-- <a name="navigation-pill"></a>**Navigation pill** — Adds a *Navigation pill* category under
+- <a name="navigation-pill"></a>**Navigation pill** ([read more](https://rashkash103.github.io/sync-up/patches/interface/navigation-pill/)) — Adds a *Navigation pill* category under
   Settings > General, and a page of its own on the Sync Up screen, off until you turn on *Show
   the navigation pill*. A preview at the top shows the pill as it is set up on each kind of
   screen: the main feed, a subreddit, a post, an album, and a picture or video. It puts a floating
@@ -1460,7 +1463,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   from the moment they open. Keeping one pill still over both would take permission to
   draw over other apps.
 
-- <a name="customize-the-comment-navigation-bar"></a>**Customize the comment navigation bar** —
+- <a name="customize-the-comment-navigation-bar"></a>**Customize the comment navigation bar** ([read more](https://rashkash103.github.io/sync-up/patches/interface/customize-the-comment-navigation-bar/)) —
   Sync's navigation bar along the foot of a thread (Settings → Comment options → *Display
   navigation bar*) gets a category of its own, *Comment navigation bar*, under Sync's
   *Navigation* on the same screen:
@@ -1495,7 +1498,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     column.
 
   Left as they are, the bar is Sync's own.
-- <a name="resizable-panes"></a>**Resizable panes** — In tablet mode, three dots mark what can
+- <a name="resizable-panes"></a>**Resizable panes** ([read more](https://rashkash103.github.io/sync-up/patches/interface/resizable-panes/)) — In tablet mode, three dots mark what can
   be dragged. They are faint at rest, brighten while held, and fade back a moment after they are
   let go. With two panes, a narrow gap opens between them with the dots in it: drag them to make
   the feed or the post wider. The edge follows the finger on a tight spring, catching up with a
@@ -1525,7 +1528,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   not drag, and a double tap does not put Sync's size back, until it is held again and
   *Unlock size* is chosen. Each of the two handles is locked on its own.
 
-- <a name="choose-the-post-menus-rows"></a>**Choose the post menu's rows** — *Settings → Posts →
+- <a name="choose-the-post-menus-rows"></a>**Choose the post menu's rows** ([read more](https://rashkash103.github.io/sync-up/patches/interface/choose-the-post-menus-rows/)) — *Settings → Posts →
   Post menu* opens the same sheet the bars use, listing every row of a post's `⋮` menu: drag one
   by its handle, and turn one on or off with its switch. Rows this bundle adds (the archives and
   *Report a Sync problem*) are listed beside Sync's. A row Sync leaves out because it does not
@@ -1536,14 +1539,14 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   you like with *Add a divider*, and take one out with its ×. Two let go side by side merge into
   one, and a divider with nothing shown after it is not drawn.
 
-- <a name="choose-swipe-actions-in-one-sheet"></a>**Choose swipe actions in one sheet** — A
+- <a name="choose-swipe-actions-in-one-sheet"></a>**Choose swipe actions in one sheet** ([read more](https://rashkash103.github.io/sync-up/patches/interface/choose-swipe-actions-in-one-sheet/)) — A
   long swipe on a post or a comment steps through three actions, which Sync asks for as three
   separate lists. *Settings → Posts* and *Settings → Comments* each have one row in their
   place, *Swipe actions for posts* or *for comments*, opening the same sheet the bars use: the
   three in order, each chosen once.
   It writes Sync's own three settings, so a backup reads exactly as before.
 
-- <a name="fix-open-in-browser"></a>**Fix Open in browser** — *Open in browser* on a text
+- <a name="fix-open-in-browser"></a>**Fix Open in browser** ([read more](https://rashkash103.github.io/sync-up/patches/interface/fix-open-in-browser/)) — *Open in browser* on a text
   post or a comment, the viewer's open button, and the poll and video links Sync sends out of
   the app all opened in Sync again for anyone who lets Sync open Reddit links. Sync hands the
   address to Android without naming a browser, and Android gives a `reddit.com`, `redd.it`, or
@@ -1551,7 +1554,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   Sync, the request now names the default browser, and a Custom Tab stays a Custom Tab. With
   several browsers and none set as the default, Android's chooser offers each of them, without
   Sync. Any other address is sent exactly as before.
-- <a name="open-new-wiki-pages-in-the-browser"></a>**Open new wiki pages in the browser** —
+- <a name="open-new-wiki-pages-in-the-browser"></a>**Open new wiki pages in the browser** ([read more](https://rashkash103.github.io/sync-up/patches/interface/open-new-wiki-pages-in-the-browser/)) —
   Since May 2025 a subreddit can have pages on Reddit's new wiki that its old wiki does not have,
   and apps can only read the old one. Sync said *Error loading wiki* for those pages, even when the
   subreddit links to them from its own posts. Where Reddit says it does not have a page, or will
@@ -1562,7 +1565,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   page is still kept up. A dropped connection is
   left to Sync's own message, and a page Sync can load opens in its own wiki sheet as before.
 
-- <a name="sync-up-in-syncs-setup"></a>**Sync Up in Sync's setup** — Sync's own setup, shown on
+- <a name="sync-up-in-syncs-setup"></a>**Sync Up in Sync's setup** ([read more](https://rashkash103.github.io/sync-up/patches/interface/sync-up-in-syncs-setup/)) — Sync's own setup, shown on
   the first start and from *Start setup* after signing in, gains pages drawn as Sync's own, each
   marked *Sync Up*: **Style** (with a picture of each style), **Menus** (sheets or dropdowns),
   **Media badges**, **Mature content**, and **Sync Up** (who made it, where it lives, the version,
@@ -1574,7 +1577,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Styles
 
-- <a name="glass-look"></a>**Glass look** — Adds styles: Sync is drawn in its own *Stock* style
+- <a name="glass-look"></a>**Glass look** ([read more](https://rashkash103.github.io/sync-up/patches/styles/glass-look/)) — Adds styles: Sync is drawn in its own *Stock* style
   until *Glass* is chosen under *Settings > Style*, which takes the place of Theme management on
   the root of the settings. The Style page leads to each style's own settings: *Stock* to Sync's
   own Theme management, unchanged, and *Glass* to a page of its own. In the Glass style, Sync is
@@ -1661,7 +1664,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   works out from it from Android 12 on, and below that it is Sync's own. They are Sync's own
   color rows, and they travel in a backup. Stock's colors, set in Theme management, are not
   touched, so switching back to Stock gives Sync's own theme exactly as it was.
-- <a name="expressive-look"></a>**Expressive look** — Adds a choice under
+- <a name="expressive-look"></a>**Expressive look** ([read more](https://rashkash103.github.io/sync-up/patches/styles/expressive-look/)) — Adds a choice under
   *Settings > Style*: *Expressive*, which is Sync's own look given Material 3 Expressive's
   shapes, sizes, colors, and motion. Nothing is see-through and nothing of Sync's is replaced.
   The style's page, reached from *Customize* on the Style page, turns each part on or off:
@@ -1789,20 +1792,20 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Text
 
-- <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** — Sync renders the body shown under a post in
+- <a name="keep-the-links-in-the-text-of-a-post"></a>**Keep the links in the text of a post** ([read more](https://rashkash103.github.io/sync-up/patches/text/keep-the-links-in-the-text-of-a-post/)) — Sync renders the body shown under a post in
   full and then discards the result, drawing bare characters. Keeping it means quotes,
   emphasis, and links appear. Images are still discarded, so a feed loads no more than it
   did. A link in a post body in a feed becomes tappable, so tapping directly on one opens
   the link rather than the post.
-- <a name="copy-the-text-of-any-post"></a>**Copy the text of any post** — A picture or link post
+- <a name="copy-the-text-of-any-post"></a>**Copy the text of any post** ([read more](https://rashkash103.github.io/sync-up/patches/text/copy-the-text-of-any-post/)) — A picture or link post
   can have text written under it, and Sync's *Copy...* menu offered *Copy selftext* only on a
   text post, so that text could not be copied at all. It is offered on any post that has text,
   beside *Copy link*.
-- <a name="make-an-address-in-a-post-tappable"></a>**Make an address in a post tappable** — Sync turns a bare address into a link only where
+- <a name="make-an-address-in-a-post-tappable"></a>**Make an address in a post tappable** ([read more](https://rashkash103.github.io/sync-up/patches/text/make-an-address-in-a-post-tappable/)) — Sync turns a bare address into a link only where
   it recognizes the host, which is Reddit, Imgur and a couple besides. Any address in a
   post body is written as a link instead. An address already written as a link is left
   alone.
-- <a name="fix-a-superscript-holding-brackets"></a>**Fix a superscript holding brackets** — Sync's markdown reads a backslash escape correctly
+- <a name="fix-a-superscript-holding-brackets"></a>**Fix a superscript holding brackets** ([read more](https://rashkash103.github.io/sync-up/patches/text/fix-a-superscript-holding-brackets/)) — Sync's markdown reads a backslash escape correctly
   everywhere except inside a superscript, where `^(\[2\])` comes out as `\2])`: the bracket
   eaten, its backslash kept, and the superscript's own closing parenthesis left among the words.
   Wikipedia's citation markers are written exactly that way and carry a link besides, so a post
@@ -1812,7 +1815,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   escape is left exactly as written: letting an asterisk out would ask for emphasis where the
   writer asked for an asterisk.
 
-- <a name="show-polls"></a>**Show polls** — Reddit answers a poll post with the options, what each has been given,
+- <a name="show-polls"></a>**Show polls** ([read more](https://rashkash103.github.io/sync-up/patches/text/show-polls/)) — Reddit answers a poll post with the options, what each has been given,
   when voting closes, and which one you chose. Sync has never read any of it, so a poll arrives
   as a post with an empty body and is drawn as nothing at all. The options are written under the
   body instead, each with a bar across the width of the post showing its share, its percentage
@@ -1844,7 +1847,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   routes that one link out to the browser; it is left exactly where it was, and a poll that
   arrives without one is given a link of the same shape. Tapping it opens the real poll, where
   you can vote.
-- <a name="tidy-interactive-posts"></a>**Tidy interactive posts** — A game or another
+- <a name="tidy-interactive-posts"></a>**Tidy interactive posts** ([read more](https://rashkash103.github.io/sync-up/patches/text/tidy-interactive-posts/)) — A game or another
   interactive post is a program that runs inside Reddit's own app, and none of it reaches the
   API: the post carries no media and no data of any kind. What does arrive is the *text
   fallback*, which the developer writes themselves to say how the post should read where it
@@ -1852,7 +1855,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   them, two lines about old Reddit not supporting the post, is replaced by one line saying what
   it is, with a link that opens the post in a browser.
 
-- <a name="translate-posts-and-comments"></a>**Translate posts and comments** — Translates a post or a comment where it stands, in place
+- <a name="translate-posts-and-comments"></a>**Translate posts and comments** ([read more](https://rashkash103.github.io/sync-up/patches/text/translate-posts-and-comments/)) — Translates a post or a comment where it stands, in place
   of the text rather than under it. Everything about it is set up under *Translation* in Sync's
   own settings, and nothing is translated until asked for.
   - **Where it is offered.** Sync's own translation is a paid feature that also waits on a flag
@@ -1901,7 +1904,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Privacy
 
-- <a name="lock-an-account-with-a-pin"></a>**Lock an account with a PIN** — Sync locks an account with a fingerprint and nothing else,
+- <a name="lock-an-account-with-a-pin"></a>**Lock an account with a PIN** ([read more](https://rashkash103.github.io/sync-up/patches/privacy/lock-an-account-with-a-pin/)) — Sync locks an account with a fingerprint and nothing else,
   which is of no use where someone else's finger opens the same phone. This adds a PIN to the
   Security settings, asked for at the two places Sync asks for a fingerprint: choosing an account
   and acting on one. It is another thing to pass rather than a replacement, so the two settings
@@ -1931,7 +1934,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   round is that a lock which cannot be drawn leaves the app open rather than shut, which is the
   right way round for something that can otherwise brick it.
 
-- <a name="hidden-previews"></a>**Hidden previews** — Where Sync's *Hide all NSFW previews* or
+- <a name="hidden-previews"></a>**Hidden previews** ([read more](https://rashkash103.github.io/sync-up/patches/privacy/hidden-previews/)) — Where Sync's *Hide all NSFW previews* or
   *Selectively hide NSFW previews* is on, Sync covers the preview with a solid color.
   *Settings > Filters > Hidden previews* can draw a blur of the picture instead (Android 12 and
   later), so the post still reads as a picture, and **Hide spoiler previews too** hides a post
@@ -1943,7 +1946,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Advanced
 
-- <a name="back-up-every-setting"></a>**Back up every setting** — Applied by default. A backup Sync writes
+- <a name="back-up-every-setting"></a>**Back up every setting** ([read more](https://rashkash103.github.io/sync-up/patches/advanced/backups/back-up-every-setting/)) — Applied by default. A backup Sync writes
   holds only the settings you have changed: one left at its default was never written down, so
   it is not in the file. Sync's *Restore from backup* then adds what the file holds to what is
   already there, so a setting the backup does not mention keeps whatever the copy being restored
@@ -1965,7 +1968,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   before, once you have set them. Hints that say whether something has been shown yet are not
   settings and are not written. And what Sync's own backup keeps out (your account name, the
   token you are signed in with, and the rest) stays out.
-- <a name="back-up-settings-automatically"></a>**Back up settings automatically** — Applied by default, and **off until you turn
+- <a name="back-up-settings-automatically"></a>**Back up settings automatically** ([read more](https://rashkash103.github.io/sync-up/patches/advanced/backups/back-up-settings-automatically/)) — Applied by default, and **off until you turn
   it on** under Settings > Backup. Sync already writes a backup of your settings when you tap
   *Backup now*: a dated file in a folder you chose, which its own *Restore from backup* reads
   back. The one thing it has never had is anything to press that button for you, which is all
@@ -1993,7 +1996,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   *How many to keep* defaults to keeping them all, and nothing is ever deleted until you say
   otherwise: the folder is yours and may hold other things. Where you do name a number, only
   files named exactly as Sync names a backup are considered, and the oldest go first.
-- <a name="back-up-settings-to-s3"></a>**Back up settings to S3** — Applied by default, and does
+- <a name="back-up-settings-to-s3"></a>**Back up settings to S3** ([read more](https://rashkash103.github.io/sync-up/patches/advanced/backups/back-up-settings-to-s3/)) — Applied by default, and does
   nothing until it is set up. Sends Sync's settings backup to a bucket in S3-compatible storage
   (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, a [Garage](https://garagehq.deuxfleurs.fr)
   server you run, or anything else that speaks S3) and restores from there, on this phone or
@@ -2034,7 +2037,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   **Anything given while patching is written into the APK**, where anyone with the file can read
   it, and into the options file used to patch it. Use a key that can only reach this one bucket,
   as the guide shows for each provider, and do not share the APK.
-- <a name="clone-sync-app"></a>**Clone Sync app** — Off by default. Changes the package name so the app can be installed
+- <a name="clone-sync-app"></a>**Clone Sync app** ([read more](https://rashkash103.github.io/sync-up/patches/advanced/clone-sync-app/)) — Off by default. Changes the package name so the app can be installed
   more than once, with `.morphe` appended unless the `Package name` option says otherwise, and
   optionally gives the clone a name of its own through `App name` so the two can be told apart on
   the home screen. Use this rather than the universal `Clone app` patch, and select only one of
@@ -2054,7 +2057,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   With `Update providers` off the app's code is left untouched, byte for byte, and the clone is
   the same as one made by any other clone patch: installable only where nothing else already
   holds Sync's provider.
-- <a name="enable-android-debugging"></a>**Enable Android debugging** — Inherited from upstream, off by default, and applies to any
+- <a name="enable-android-debugging"></a>**Enable Android debugging** ([read more](https://rashkash103.github.io/sync-up/patches/advanced/enable-android-debugging/)) — Inherited from upstream, off by default, and applies to any
   app rather than to Sync alone. It slows the app down and is only useful when debugging it.
 
 ## 🚀 Getting started
