@@ -334,6 +334,19 @@ public final class GlassLook {
         return Palette.edge(dark);
     }
 
+    /** A pane's corner, the room at its sides, and the room between two, as the reader chose. */
+    public static float paneCornerDp() {
+        return GlassConfig.cornerDp;
+    }
+
+    public static float paneSideDp() {
+        return GlassConfig.sideDp;
+    }
+
+    public static float paneGapDp() {
+        return GlassConfig.gapDp;
+    }
+
     /** The light edge's color, or nothing where it is turned off. */
     static int edgeColor(boolean dark) {
         return Palette.edge(dark);

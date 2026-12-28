@@ -3503,6 +3503,56 @@ characters came off the wire. Wait it out rather than looking for a patch to bla
 - `raw.githubusercontent.com/laurencedawson/reddit-sync-development`, `api.streamable.com`,
   `reddit.statuspage.io`, `syncapps.io`, `api.redgifs.com` itself — all answering.
 
+### A profile's tabs, menu, and pages: how Sync's profile is put together
+
+**A profile is one feed switched by a sheet, and the switch is one event.** The *Overview* chip
+opens `Lt9/l1;` (`ProfileSectionSelectionDialogBottomSheet`), whose tap posts
+`new h7.d0("user###<section>###<name>###null", false)` on Sync's bus (`j9.a.a().i(...)`), and
+the feed answers by loading the section and dressing the chip row again
+(`ProfileChipGroup.y`). The sections are `Overview`, `Comments`, and `Submitted`, plus
+`Upvoted`, `Downvoted`, `Saved`, and `Hidden` on the reader's own. `profileTabsPatch` posts the
+same event, so the feed's loading stays Sync's. Three patches inject at index 0 of `y`.
+
+**A child added to Sync's app bar scrolls away unless told otherwise.** `PostsAppBarLayout`
+holds the toolbar (flags `scroll|enterAlways`) and the large header (`scroll|enterAlways|
+enterAlwaysCollapsed`). Material converts the `LinearLayout.LayoutParams` a view is added with
+into its own, and those start at `SCROLL_FLAG_SCROLL`; its setter is renamed, so the one
+instance `int` field of `AppBarLayout$LayoutParams` is written to 0, and the strip is then pinned
+below the header. **Pinned at the very end, it is pinned under the status bar**, since the app
+bar runs to the top of the window. A negative margin and a matching padding moves it up by the
+same amount in both states and fixes nothing. What works is padding the strip, each frame, by
+however far it is under the status bar (`getLocationInWindow` against the window's top inset);
+where the strip sits depends only on what is above it, so the padding cannot feed back.
+
+**A page drawn over the feed goes in the feed's own frame.** `PostsFragmentFrameLayout` carries
+the app bar's scrolling behavior, so a framework `ScrollView` with nested scrolling on, added to
+it, collapses the header exactly as the feed does. Hide the feed rather than covering it, so
+Glass's wash shows through a page with no background.
+
+**The profile's chips can be reached and pressed from anywhere.** `ProfileChipGroup`'s
+ButterKnife fields keep their names (`chipSection`, `chipAbout`, `chipMessage`, `chipFollow`,
+`chipFriend`, `chipTag`, `chipPaint`, `chipShare`, `chipBlock`); the trophies chip has no field
+and is found by its words. `profileMenuPatch` hides them and offers each in ⋮ as a
+`performClick()` on the hidden chip, so Sync's own checks, wording, and selected state go on
+deciding what each does. A chip Sync hid itself (Follow on your own profile, Paint where it is
+locked) is left out because only the chips this hid are offered. ⋮ on a profile is answered at
+index 0 of `PostsAppBarLayout.onMenuItemClick`, before Sync opens *More actions*.
+
+**A selection sheet of ours is a subclass of Sync's.** `s9.g.k(Class, manager, name)` builds a
+sheet by class name with the name under the key `Y3()` reads, and a subclass of
+`AbstractSelectionDialogBottomSheet` overriding `A4()`, `getTitle()`, and `r0(h)` is drawn as
+Sync's own list, in every style, as a dropdown in Expressive. It must be public with a public
+constructor, which the patch checks.
+
+**Sync's search links leave the app; its search feed does not.** A tapped
+`reddit.com/search?q=` goes to the browser. `CasualActivity.h1(context, query, null)` is what the
+search panel calls, and opens Sync's own search results.
+
+**Sync's sort sheet already gives each sort a picture** (`outline_new_24`,
+`outline_whatshot_24`, `outline_bar_chart_24`, `outline_trending_down_24`) and marks the chosen
+one, and the sort chip draws it too. The toolbar's sort button is the one place it was missing;
+the new icon is tinted with the color read off the pixels of the one it replaces.
+
 ### The flair list: two endpoints, a 403, and a cache
 
 **The Flairs chip's list asks `/r/<name>/api/link_flair.json` and reads `text` alone**

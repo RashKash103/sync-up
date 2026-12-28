@@ -748,7 +748,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   only be read newest first and Reddit's Top is ranked over the whole profile; on any other
   sort the listing is left exactly as Reddit sent it and the chip says so. Where Reddit will
   not list a profile at all, so that everything shown came out of the archive, choosing Top or
-  Hot is declined and says why rather than emptying the screen.
+  Hot is declined and says why rather than emptying the screen. *Always show hidden posts*,
+  under Settings → Post options → Profiles, fills them in on every profile without the tap.
 - <a name="read-instagram-posts-in-sync"></a>**Read Instagram posts in Sync** ([read more](https://rashkash103.github.io/sync-up/patches/media/instagram-and-x/read-instagram-posts-in-sync/)) — Opens an Instagram post as a thread, with its
   caption, its picture, and its comments, read from a
   [Kittygram](https://codeberg.org/irelephant/kittygram) instance you host yourself. The
@@ -915,6 +916,21 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Interface
 
+- <a name="profile-tabs"></a>**Profile tabs** ([read more](https://rashkash103.github.io/sync-up/patches/interface/profile-tabs/)) — Puts tabs across the top of a profile, which stay
+  there once its header has scrolled away and are drawn as each style draws its own buttons:
+  Overview, About, Posts, Comments, and Communities,
+  plus Saved, Upvoted, Downvoted, and Hidden on your own. About shows the account's bio with
+  its `u/`, `r/`, and named handles (`ig @name`) tappable, its age, last activity, karma, and
+  trophies, and your private note about it. Communities lists where it posts and comments, from
+  Project Arctic Shift's record of everything it has written, or from its latest few hundred
+  posts and comments when the archive is not answering, which the page says. An optional
+  Messages tab, under Settings → Post options → Profiles, finds the messages you have exchanged
+  with the account by reading your inbox and sent messages 500 at a time.
+- <a name="tidy-the-profile-page"></a>**Tidy the profile page** ([read more](https://rashkash103.github.io/sync-up/patches/interface/tidy-the-profile-page/)) — Moves Message, Follow, Friend, Tag user,
+  Paint user, Trophies, Share, and Block from the row under a profile's name to the top of its
+  ⋮ menu, with a search of the account's posts and Sync's own *More actions* last. The line with
+  the karma also says the account's age, when it was last active, and how many trophies it
+  has, and the toolbar's sort button shows the picture of the sort in use.
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** ([read more](https://rashkash103.github.io/sync-up/patches/interface/stop-comments-ghosting-as-a-thread-folds/)) — Collapsing or expanding a comment draws the
   thread twice over for a moment. Folds the comments away into the space they occupy instead,
   so nothing is drawn over anything.

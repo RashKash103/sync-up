@@ -491,12 +491,23 @@ def posts_listing(worlds: dict, subreddit: str | None) -> dict:
     return listing([{"kind": "t3", "data": post_data(p, worlds)} for p in posts])
 
 
+def message_thing(index: int, message: dict) -> dict:
+    return {"kind": "t4", "data": {
+        "id": f"msg{index}", "name": f"t4_msg{index}", "author": message["from"],
+        "dest": message["to"], "subject": message["subject"], "body": message["body"],
+        "body_html": None, "created_utc": created(message["hours"]),
+        "created": created(message["hours"]), "new": False, "was_comment": False,
+        "first_message_name": None, "parent_id": None, "context": "", "distinguished": None,
+        "replies": "", "subreddit": None}}
+
+
 def user_data(name: str, user: dict) -> dict:
     return {"name": name, "id": name, "link_karma": user["karma"] // 3,
             "comment_karma": user["karma"] - user["karma"] // 3, "total_karma": user["karma"],
             "created_utc": created(24 * user["age_days"]), "is_gold": False, "is_mod": False,
             "has_verified_email": True, "icon_img": "", "is_employee": False,
-            "subreddit": {"display_name_prefixed": f"u/{name}", "public_description": "",
+            "subreddit": {"display_name_prefixed": f"u/{name}",
+                          "public_description": user.get("bio", ""),
                           "banner_img": "", "icon_img": "", "title": name}}
 
 
@@ -543,8 +554,17 @@ def answer_reddit(flow: http.HTTPFlow) -> bool:
     if path == "/api/v1/me/karma":
         answer(flow, {"kind": "KarmaList", "data": []})
         return True
-    if path == "/api/v1/me/trophies" or re.fullmatch(r"/api/v1/user/[^/]+/trophies", path):
-        answer(flow, {"kind": "TrophyList", "data": {"trophies": []}})
+    match = re.fullmatch(r"/api/v1/user/([^/]+)/trophies", path)
+    if path == "/api/v1/me/trophies" or match:
+        whose = worlds["users"].get(match.group(1) if match else reader, {})
+        answer(flow, {"kind": "TrophyList", "data": {"trophies": [
+            {"kind": "t6", "data": {"name": name, "description": None, "icon_70": ""}}
+            for name in whose.get("trophies", [])]}})
+        return True
+    if path in ("/message/inbox", "/message/sent", "/message/messages"):
+        answer(flow, listing([message_thing(i, m) for i, m in reversed(list(enumerate(
+            worlds.get("messages", [])))) if (m["from"] if path == "/message/sent" else m["to"])
+            == reader]))
         return True
     if path in ("/api/multi/mine", "/api/v1/me/friends", "/prefs/friends", "/prefs/blocked"):
         answer(flow, [])
@@ -986,6 +1006,20 @@ def answer_any(flow: http.HTTPFlow) -> None:
         kept = [p for p in kept if not before or p["created_utc"] < before]
         kept.sort(key=lambda p: -p["created_utc"])
         answer(flow, {"data": kept})
+        handled = True
+    elif host == "arctic-shift.photon-reddit.com" and "/users/interactions/subreddits" in \
+            flow.request.path:
+        # Where an account has written, over everything the world holds of it.
+        author = flow.request.query.get("author", "").lower()
+        counts: dict[str, int] = {}
+        for post in world()["posts"] + (world().get("archive") or []):
+            if post["author"].lower() == author:
+                counts[post["subreddit"]] = counts.get(post["subreddit"], 0) + 1
+            for comment in walk(post.get("comments", [])):
+                if comment.get("author", "").lower() == author:
+                    counts[post["subreddit"]] = counts.get(post["subreddit"], 0) + 1
+        answer(flow, {"data": [{"subreddit": name, "count": count} for name, count in
+                               sorted(counts.items(), key=lambda item: -item[1])]})
         handled = True
     elif host in ("arctic-shift.photon-reddit.com", "web.archive.org", "archive.org"):
         # Nothing else is archived about a world that never was.

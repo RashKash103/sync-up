@@ -189,6 +189,25 @@ are in `glass/GlassLookPatch.kt` unless said otherwise.
 | The wash's tilt | `GlassTilt`, from gravity, read by `Aurora.draw` | Off unless chosen. The pools drift against the tilt and turn up to about 40° about the middle; drift alone moved such broad pools too little to see. **Side to side is measured from level, and only forward and back from a baseline**, which follows over about twenty seconds: the first version's baseline followed in two seconds on both axes and took back any tilt that was held, so on a phone the wash seemed not to move at all. The sensor is only on while a screen is in front with Glass and Tilt both chosen. On the emulator, `adb emu sensor set acceleration x:y:z` drives it (the gravity sensor follows), and a switch written as a string rather than a boolean reads as off |
 | The pull-to-refresh spinner | `REFRESHING` layouts: their one `ImageView` child | androidx's circle. Sync's `MonetSwipeRefreshLayout.K()` recolors it with `setBackgroundColor`, which only reaches androidx's own oval, so a style's drawable stays. The arc is drawn at 8.75dp, 2.5dp wide. Take its elevation away on glass and give it back |
 
+### A profile's tabs and pages
+
+`ui/profile/TabRow` draws the tabs and `ProfilePages` the pages behind them, both ours, so a style
+has to say how each is drawn:
+
+- **Tabs.** Sync's own tabs (`zb.a`, along the foot of a tablet's second pane) are its chips in a
+  row that scrolls, with the chosen one selected. Stock and Glass use the same chips, so whatever
+  a style does to a `ContentChip` reaches them. Expressive draws a connected button group through
+  `ui/expressive/ProfileParts`.
+- **Sections.** Flat and across the screen in Stock, as a feed is; a pane at the reader's own
+  corner, side, and gap in Glass; a heading over a group of segments in Expressive. The rows in
+  them are Sync's `MaterialRow` in every style.
+- **Pinned under the status bar.** The row takes the color of the strip Sync paints there
+  (`CustomCoordinatorLayout`'s two paints, whatever a style has made of them), and keeps it raised,
+  since in its plain color Stock's chips cannot be told from it. A tab's fill has to show on that
+  color as well as on the page.
+- **The mode and the style can change under an open profile.** The row notes what it was drawn
+  for, and it and its pages are made again on the next frame.
+
 ### Settings
 
 | Part | How | Notes |

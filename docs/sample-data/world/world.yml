@@ -62,7 +62,11 @@ subreddits:
     banner: {scene: mountains, seed: 14}
 
 users:
-  sample_hiker: {karma: 15230, age_days: 1840}
+  sample_hiker:
+    karma: 15230
+    age_days: 1840
+    bio: "Weekend walker, slow climber. Photos from the ridge and the tarns. Also on ig @sample_hiker_photos, and my old account is u/sample_wanderer."
+    trophies: ["Five-Year Club", "Verified Email"]
   sample_baker: {karma: 4410, age_days: 920}
   sample_gardener: {karma: 860, age_days: 310}
   sample_tinkerer: {karma: 30544, age_days: 2650}
@@ -71,6 +75,14 @@ users:
   sample_viajera: {karma: 930, age_days: 410}
   # Has hidden their posts and comments, so Reddit lists nothing; only the archive has them.
   sample_quiet: {karma: 5120, age_days: 1300, hidden: true}
+
+# Messages between the reader and other accounts, newest last. `from` or `to` is always the
+# reader, who is the account the copy is signed in as.
+messages:
+  - {from: sample_hiker, to: sample_reader, hours: 50, subject: "The ridge route", body: "Saw your question about the north ridge. Start from the lower car park, it saves an hour."}
+  - {from: sample_reader, to: sample_hiker, hours: 48, subject: "re: The ridge route", body: "Thanks! Is the path clear this time of year?"}
+  - {from: sample_hiker, to: sample_reader, hours: 47, subject: "re: The ridge route", body: "Mostly. Bring spikes for the last stretch, it stays icy until noon."}
+  - {from: sample_baker, to: sample_reader, hours: 30, subject: "Starter", body: "Happy to send you some of my starter if you want it."}
 
 posts:
   - id: smp001

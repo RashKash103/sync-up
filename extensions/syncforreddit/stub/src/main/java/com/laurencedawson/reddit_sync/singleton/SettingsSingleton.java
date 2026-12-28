@@ -49,6 +49,8 @@ public class SettingsSingleton {
         /** Back asks to be pressed again before leaving the app. */
         public boolean exitConfirmation;
         /** {@code Navigation bar position} under Comments: 0 left, 1 center, 2 right. */
+        public boolean transparentStatus;
+
         public int commentNavigationPosition;
 
         /** {@code Autohide FAB}, which is the one that hides it as a feed scrolls. */

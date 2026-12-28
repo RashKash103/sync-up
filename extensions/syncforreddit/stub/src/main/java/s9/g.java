@@ -27,4 +27,9 @@ public class g {
     public static void g(Class<?> what, FragmentManager manager, String about) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** Shows a sheet about a user, whose name it reads back with {@code Y3()}. */
+    public static void k(Class<?> what, FragmentManager manager, String user) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

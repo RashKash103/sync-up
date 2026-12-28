@@ -75,4 +75,9 @@ public class i {
     public static int h() {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** The box chips, code, and a post's text are drawn in, on a card. */
+    public static int i(boolean dark) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

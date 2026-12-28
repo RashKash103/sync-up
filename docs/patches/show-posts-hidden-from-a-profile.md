@@ -1,5 +1,8 @@
 ---
 patch: Show posts hidden from a profile
+settings:
+  - key: sync_up_hidden_posts_always
+    where: Settings > Post options
 capture:
   hidden-posts-shown:
     settings: {ui_mode_new: 1}
@@ -22,7 +25,10 @@ keeps off it from Project Arctic Shift.
 - **A whole thread's worth at once.** Reddit hides the comments an author left on a hidden post
   as well, so a day's conversation can come back from one tap.
 - **Nothing is asked until the chip is tapped**, so a profile with nothing hidden costs the
-  archive nothing.
+  archive nothing, unless *Always show hidden posts* is on, which fills them in on every profile
+  you open.
+
+<!-- settings -->
 
 ## Limits
 
