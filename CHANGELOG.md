@@ -1,3 +1,17 @@
+## [1.22.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.3...v1.22.0-dev.4) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Choose actions opens Sync's menu where Customize actions is off ([7a654ad](https://github.com/RashKash103/sync-up/commit/7a654add8333d06b26c0c149405ebe520287221f))
+* Draw the PIN lock's buttons as the app's own ([4b33c27](https://github.com/RashKash103/sync-up/commit/4b33c27b86c90a180379e9502fef41dbff5ff17e))
+* Open a searched setting at its row however deep it is ([bbaf9bd](https://github.com/RashKash103/sync-up/commit/bbaf9bde2f4aac01ad692d88e6a64aad29d7d7bf))
+* Round the highlight of a searched setting in Glass and Expressive ([ab5bb3a](https://github.com/RashKash103/sync-up/commit/ab5bb3a0203e12f44853c54ff60bc1c9dcbcc940))
+* Translate through DeepL or Google where the phone cannot tell the language ([4143490](https://github.com/RashKash103/sync-up/commit/4143490980f47186e9402a2d266ca770cd0d2e30))
+
+### ✨ New Features
+
+* Link the documentation site from Sync's settings and the help pages ([4c3525d](https://github.com/RashKash103/sync-up/commit/4c3525df4e786ce754369572fe7ca8993a457ef8))
+
 ## [1.22.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.2...v1.22.0-dev.3) (2026-12-27)
 
 ### 🐛 Bug Fixes
