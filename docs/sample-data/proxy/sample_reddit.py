@@ -24,6 +24,8 @@ import logging
 import random
 import re
 import subprocess
+import asyncio
+import os
 import time
 from pathlib import Path
 
@@ -34,6 +36,10 @@ from PIL import Image, ImageDraw, ImageFilter
 WORLD = Path(__file__).resolve().parents[1] / "world" / "world.yml"
 #: Every request nothing here answered, one per line, for a capture run to report.
 UNANSWERED = Path(__file__).resolve().parents[1] / "build" / "unanswered.log"
+
+#: Touched on every request, so capture.py can tell when Sync has stopped asking for things: a
+#: screen still loading is still asking, and a shot taken then shows a spinner or a blank.
+ASKED = Path(__file__).resolve().parents[1] / "build" / "last-request"
 NOW = time.time()
 
 
@@ -910,10 +916,20 @@ def answer_translation(flow: http.HTTPFlow) -> bool:
     return True
 
 
-def request(flow: http.HTTPFlow) -> None:
+async def request(flow: http.HTTPFlow) -> None:
     """Answers every request, and never lets one through: where answering it goes wrong, the
     request is refused here, since mitmproxy otherwise sends a request the script failed on to
     the real server."""
+    try:
+        ASKED.parent.mkdir(parents=True, exist_ok=True)
+        ASKED.touch()
+    except OSError:
+        pass
+    # SAMPLE_PROXY_DELAY slows every answer by that many seconds, to try the shots against a
+    # world as slow as CI's emulator makes it.
+    delay = float(os.environ.get("SAMPLE_PROXY_DELAY") or 0)
+    if delay:
+        await asyncio.sleep(delay)
     try:
         answer_any(flow)
     except Exception:

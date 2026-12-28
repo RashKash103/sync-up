@@ -7,7 +7,9 @@ capture:
   picture-in-picture:
     open: "https://www.reddit.com/r/SampleClips/"
     settings: {ui_mode_new: 3, sync_up_picture_in_picture: true}
-    then: ["input tap 1123 828", "sleep 4", "input swipe 624 1960 624 700 200", "sleep 3"]
+    # Home, which enters the small window by the same path as a swipe home. A swipe sent on a
+    # slow emulator was read as the start of Recents.
+    then: ["input tap 1123 828", "sleep 4", "input keyevent HOME", "sleep 4"]
     anywhere: true
     after: ["input keyevent HOME"]
 pictures:

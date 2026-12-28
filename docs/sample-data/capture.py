@@ -181,6 +181,11 @@ def write_settings(values: dict, files: dict | None = None, signed_in: bool = Tr
     shell(f"run-as {PACKAGE} sh -c 'rm -rf databases/db_reddit_sync databases/db_reddit_sync-* "
           f"databases/exoplayer_internal.db* cache/* files/sync-up-translated "
           f"shared_prefs/sync-up-translated.xml'")
+    # Morphe's debug logging, which is what has the copy say in its log when it has finished
+    # loading a screen (`loading: idle`), for `ready()` to wait for.
+    debug = ET.Element("map")
+    element_for(debug, "morphe_debug", True)
+    put_file("shared_prefs/morphe_prefs.xml", debug)
     for name in FILES:
         shell(f"run-as {PACKAGE} rm -f shared_prefs/{name}.xml")
     for name, held in (files or {}).items():
@@ -200,10 +205,74 @@ def screen(dark: bool, tablet: bool) -> None:
     else:
         shell("wm size reset")
         shell("wm density reset")
+    # Sync decides whether it has room for two panes from the display as its screen is built,
+    # and a slow emulator takes a moment to apply a new size: started too soon, a tablet shot
+    # came out as a phone's, with the post in a window of its own.
+    if tablet:
+        wanted = "2076x2152"
+    else:
+        wanted = shell("wm size").split("Physical size:")[-1].split()[0]
+    for _ in range(40):
+        if f"cur={wanted}" in shell("dumpsys window displays | grep -m1 -oE 'cur=[0-9]+x[0-9]+'"):
+            break
+        time.sleep(0.5)
+    time.sleep(1)
 
 
 def grab() -> Image.Image:
     return Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
+
+
+#: What the sample proxy touches on every request it answers.
+ASKED = ROOT / "docs/sample-data/build/last-request"
+
+
+def quiet(most: float = 30, still: float = 2.0) -> None:
+    """Waits until Sync has asked the proxy for nothing for `still` seconds, at most `most`.
+    A screen still fetching its posts, its pictures, or a preview is still asking, and a shot
+    taken then shows a spinner or a blank where they go. A playing video asks for ever, so
+    there is a limit."""
+    began = time.monotonic()
+    while time.monotonic() - began < most:
+        try:
+            since = time.time() - ASKED.stat().st_mtime
+        except OSError:
+            return
+        if since >= still:
+            return
+        time.sleep(max(0.2, still - since))
+
+
+def asked_at() -> float:
+    """When the sample proxy was last asked for anything."""
+    try:
+        return ASKED.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def mark() -> None:
+    """Forgets what the log has said so far, so `ready()` reads only what comes after."""
+    adb("logcat", "-c")
+
+
+def ready(most: float = 30) -> None:
+    """Waits until the copy has finished loading what is on the screen: the proxy has been
+    asked for nothing for a moment, and the copy's own log, in debug mode, says it is idle (no
+    request of Sync's waiting and no spinner showing for a second) rather than busy. Where the
+    copy says nothing at all, it has stayed idle since the mark."""
+    began = time.monotonic()
+    quiet(most)
+    while time.monotonic() - began < most:
+        said = [line for line in adb("logcat", "-d", "-s", "morphe:D").splitlines()
+                if "loading: " in line]
+        if said and "loading: busy" in said[-1]:
+            time.sleep(0.5)
+            continue
+        if said or time.monotonic() - began > 2:
+            return
+        time.sleep(0.5)
+    print(f"  still loading after {most:.0f}s")
 
 
 def settle(most: float, least: float = 5) -> None:
@@ -299,13 +368,34 @@ def take(shot: dict) -> Image.Image:
     settings.setdefault("tablet_mode", bool(shot.get("tablet")))
     write_settings(settings, shot.get("files"), not shot.get("signed_out"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
+    mark()
     open_target(shot.get("open", "feed"))
+    ready()
     settle(float(shot.get("wait", 8)) + 4)
     for command in shot.get("then") or []:
+        # Nothing is tapped on a screen still filling in, where a tap lands on whatever happens
+        # to be at that place for the moment.
+        # Only around steps that start something. A held gesture's moves go straight after
+        # one another: anything slow between them has Sync read the touch as a long press.
+        starts = command.startswith(("tap", "input tap", "input swipe",
+                                     "input motionevent DOWN"))
+        if starts:
+            ready(most=15)
+            mark()
         step(command)
         time.sleep(float(shot.get("between", 1.5)))
     if shot.get("then"):
+        ready(most=15)
         settle(6, least=0.5)
+    # A picture can be asked for only once the screen has been laid out, which on a slow
+    # emulator is after it has already looked still for a moment. Anything asked for while it
+    # was settling is waited for, and the screen settled again.
+    for _ in range(3):
+        before = asked_at()
+        ready(most=20)
+        settle(4, least=0.5)
+        if asked_at() == before:
+            break
     front = adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity")
     # `anywhere: true` is for a shot of Sync over something else, such as a video in a
     # small window over the home screen.
@@ -339,6 +429,7 @@ def record(shot: dict, out: Path) -> None:
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
     time.sleep(float(shot.get("wait", 8)))
+    ready()
     # Steps that set the scene, before anything is recorded.
     for command in shot.get("then") or []:
         step(command)

@@ -26,7 +26,7 @@ capture:
   predictive-back:
     # Two gestures let go of part way, which put the post back, then one carried through.
     open: "https://www.reddit.com/r/SampleTrails/"
-    then: ["input tap 400 826", "sleep 3"]
+    then: ["tap: Sunrise from the ridge after a cold night up top", "sleep 3"]
     record:
       slowdown: 2
       between: 0.08
@@ -38,7 +38,9 @@ compare:
   sync_up_predictive_back_style:
     open: "https://www.reddit.com/r/SampleTrails/"
     between: 0.3
-    then: ["input tap 400 826", "sleep 3", "input motionevent DOWN 3 1000", "input motionevent MOVE 100 1000", "input motionevent MOVE 250 1005", "input motionevent MOVE 400 1010", "input motionevent MOVE 480 1010"]
+    # Long enough after the post opens for its window to be made see-through, or Android
+    # draws its own slide for Off rather than nothing but its arrow.
+    then: ["tap: Sunrise from the ridge after a cold night up top", "sleep 6", "input motionevent DOWN 3 1000", "input motionevent MOVE 100 1000", "input motionevent MOVE 250 1005", "input motionevent MOVE 400 1010", "input motionevent MOVE 480 1010"]
     after: ["input motionevent UP 480 1010"]
 ---
 On Android 14 and later, everything that back closes shows what is beneath as you swipe:

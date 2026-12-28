@@ -1919,6 +1919,20 @@ address Sync claims, so Android hands it to Chrome (use `open: feed`); the first
 proxy just started are slow (a warm-up opening comes first); and a shot inherited the last
 shot's settings until every key any shot sets was cleared before each.
 
+**A shot is taken when the screen has finished loading, not on a timer.** CI's emulator renders in
+software and is several times slower, and timed shots came out with spinners, blank pictures, and
+taps landing on whatever was there for the moment. The sample proxy touches
+`docs/sample-data/build/last-request` on every request; the extension's `LoadingState`, the
+outermost interceptor, logs `loading: idle` and `loading: busy` in debug mode only (nothing waiting
+on an answer and no refresh or viewer spinner for a second), and `capture.py` turns debug logging
+on and waits for both after opening a screen, before every tap, swipe, or gesture, and again
+before the picture if anything was asked for while it settled. **Never wait between the moves of
+a held gesture**: a gap after `DOWN` is read as a long press and opens the post's menu. Prefer
+`tap: <words>` or `tap-id:` to coordinates, which shift as pictures arrive. Tablet shots wait until
+`dumpsys window displays` reports the new size, since Sync decides on two panes as its screen is
+built. `SAMPLE_PROXY_DELAY=<seconds>` slows every answer, to try a shot against a world as slow as
+CI's.
+
 **The screenshot copy is signed in as `sample_reader`, without signing in.** Sync counts an
 account as signed in where the app-wide settings hold a `refresh_token`
 (`AccountSingleton.j(Context)`), and `PlainSubredditChipGroup` hides its *Join* and *Flairs*

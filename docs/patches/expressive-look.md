@@ -47,13 +47,13 @@ compare:
     # Expressive turns menus into dropdowns, so Explore's panel is the sheet to show.
     settings: {sync_up_style: expressive}
     open: feed
-    then: [sleep 2, input tap 621 1810, sleep 2]
+    then: [sleep 2, "tap: Explore", sleep 2]
     crop: [0, 0.35, 1, 1]
   sync_up_expressive_actions_editor:
     # More actions from the floating button, then its Choose actions.
     settings: {sync_up_style: expressive, main_fab_hide: false}
     open: feed
-    then: [sleep 2, input tap 1126 1650, sleep 2, input tap 796 1526, sleep 3]
+    then: [sleep 2, input tap 1126 1650, sleep 2, "tap: Choose actions", sleep 3]
     crop: [0, 0.15, 1, 1]
   sync_up_expressive_dialogs:
     # The account switcher is one of Sync's dialogs.
