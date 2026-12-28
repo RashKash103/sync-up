@@ -167,6 +167,12 @@ def write_settings(values: dict, files: dict | None = None, signed_in: bool = Tr
         name = element.get("name") or ""
         if name in TOUCHED or name in SIGNED_IN or name.startswith(FORGOTTEN):
             root.remove(element)
+    # YAML reads an unquoted off, on, yes, or no as true or false. Written into a list
+    # setting, that is a value of the wrong kind, and Sync crashes opening the screen it is on.
+    for key, value in values.items():
+        row = SETTINGS.get(key)
+        if isinstance(value, bool) and row and row.get("kind") not in (None, "switch"):
+            raise SystemExit(f"{key} is a list, so its value has to be quoted: {value!r}")
     account = SIGNED_IN if signed_in else {}
     for key, value in {**account, **{k: v for k, v in RESTING.items() if k in TOUCHED},
                        **values}.items():
