@@ -4754,8 +4754,9 @@ as an ordinary page there:
   its steps. It stays visible as text on GitHub, which is the point.
 
 Links to another `docs/help/*.md` open that page in the app; anything on the web opens in the
-browser. The footer links the page on GitHub **at the bundle's own tag**, `blob/v<version>/`,
-which 404s for a local build that has not been released.
+browser. The footer links the page on the documentation site (`help/<page>/`), as does a help
+row whose page cannot be read; the site is published from the same file. The Sync Up screen
+opens with a row leading to the site, and *Everything else* has one beside the credits.
 
 **Two theme readings that were wrong first.** `android:colorAccent` is not set in Sync's theme and
 its Material `colorPrimary` is grey in the light theme, so the window drew every accent grey.
