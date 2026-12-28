@@ -212,6 +212,14 @@ jobs:
           path: docs/site/shots/
           if-no-files-found: ignore
 
+      - name: Keep what the screen showed when a shot failed
+        if: always() && steps.pages.outputs.any == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-shots
+          path: docs/site/failed-shots/
+          if-no-files-found: ignore
+
       - name: Keep the emulator's log
         if: failure()
         uses: actions/upload-artifact@v7

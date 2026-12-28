@@ -260,8 +260,11 @@ def open_target(target: str) -> None:
 def step(command: str) -> None:
     """One of a shot's `then:` steps: a shell command, or `tap: <words>`, which taps the middle
     of whatever on the screen says exactly those words (or, failing that, starts with them),
-    scrolling down to find it."""
-    if not command.startswith("tap: "):
+    scrolling down to find it. `tap-id: <id>|<id>` taps the first view with one of those
+    resource ids instead, for a button with no words whose place depends on what loaded above
+    it."""
+    ids = command[8:].split("|") if command.startswith("tap-id: ") else None
+    if not ids and not command.startswith("tap: "):
         shell(command)
         return
     words = command[5:]
@@ -275,13 +278,20 @@ def step(command: str) -> None:
         if "<hierarchy" in dump:
             nodes = list(ET.fromstring(dump[dump.index("<?xml") if "<?xml" in dump else 0:]
                          .encode()).iter("node"))
-            for match in (lambda t: t == words, lambda t: t.startswith(words)):
+            if ids:
+                tests = [lambda n: (n.get("resource-id") or "").split(":id/")[-1] in ids]
+            else:
+                tests = [lambda n: (n.get("text") or n.get("content-desc") or "") == words,
+                         lambda n: (n.get("text") or n.get("content-desc") or "")
+                         .startswith(words)]
+            for match in tests:
                 for node in nodes:
-                    if match(node.get("text") or node.get("content-desc") or ""):
+                    if match(node):
                         a, b, c, d = map(int, re.findall(r"\d+", node.get("bounds")))
                         shell(f"input tap {(a + c) // 2} {(b + d) // 2}")
                         return
-    raise RuntimeError(f"nothing on the screen says {words!r}")
+    raise RuntimeError(f"nothing on the screen has the id {' or '.join(ids)}" if ids
+                       else f"nothing on the screen says {words!r}")
 
 
 def take(shot: dict) -> Image.Image:
@@ -527,6 +537,12 @@ def main() -> int:
             except Exception as error:
                 failed.append(name)
                 print(f"FAILED {name} ({shot['page']}): {error}")
+                # What was on the screen, so a failure in CI can be read from its artifacts.
+                try:
+                    (out.parent / "failed-shots").mkdir(exist_ok=True)
+                    grab().save(out.parent / "failed-shots" / f"{name}.png")
+                except Exception:
+                    pass
         if failed:
             print(f"{len(failed)} failed: {', '.join(failed)}")
     finally:

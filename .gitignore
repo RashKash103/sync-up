@@ -136,3 +136,4 @@ sync-logcat.txt
 # The documentation site, as generated (docs/site/generate.py) and built.
 docs/site/build/
 __pycache__/
+docs/site/failed-shots/
