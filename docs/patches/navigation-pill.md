@@ -46,7 +46,9 @@ compare:
     open: "https://www.reddit.com/r/SampleTrails/"
     crop: [0.3, 0.45, 1, 0.75]
   sync_up_pill_opacity:
-    settings: {sync_up_pill: true}
+    # Without its fade, which would draw every opacity at 60% of itself by the time it is shot,
+    # and without frosting, which keeps it see-through whatever the opacity.
+    settings: {sync_up_pill: true, sync_up_pill_fade: false, sync_up_pill_frost: false}
     open: "https://www.reddit.com/r/SampleTrails/"
     crop: [0.3, 0.45, 1, 0.75]
   sync_up_pill_colors:

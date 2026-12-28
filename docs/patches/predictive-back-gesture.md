@@ -22,6 +22,18 @@ notes:
   sync_up_predictive_back_inside: >-
     Going back to the Posts tab, or to your home feed after opening a subreddit in its place.
     What was there before grows in once it has loaded.
+capture:
+  predictive-back:
+    # Two gestures let go of part way, which put the post back, then one carried through.
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input tap 400 826", "sleep 3"]
+    record:
+      slowdown: 2
+      between: 0.08
+      seconds: 2
+      steps: ["input motionevent DOWN 3 1000", "input motionevent MOVE 60 1001", "input motionevent MOVE 140 1003", "input motionevent MOVE 230 1005", "input motionevent MOVE 320 1008", "input motionevent MOVE 400 1010", "input motionevent MOVE 470 1011", "input motionevent MOVE 520 1013", "input motionevent MOVE 380 1009", "input motionevent MOVE 280 1007", "input motionevent MOVE 180 1004", "input motionevent MOVE 90 1002", "input motionevent MOVE 20 1000", "input motionevent MOVE 4 1000", "input motionevent UP 4 1000", "sleep 1", "input motionevent DOWN 3 1000", "input motionevent MOVE 60 1001", "input motionevent MOVE 140 1003", "input motionevent MOVE 230 1005", "input motionevent MOVE 320 1008", "input motionevent MOVE 400 1010", "input motionevent MOVE 470 1011", "input motionevent MOVE 520 1013", "input motionevent MOVE 380 1009", "input motionevent MOVE 280 1007", "input motionevent MOVE 180 1004", "input motionevent MOVE 90 1002", "input motionevent MOVE 20 1000", "input motionevent MOVE 4 1000", "input motionevent UP 4 1000", "sleep 1", "input motionevent DOWN 3 1000", "input motionevent MOVE 60 1001", "input motionevent MOVE 140 1003", "input motionevent MOVE 230 1005", "input motionevent MOVE 320 1008", "input motionevent MOVE 400 1010", "input motionevent MOVE 470 1011", "input motionevent MOVE 520 1013", "input motionevent MOVE 620 1018", "input motionevent MOVE 760 1018", "input motionevent UP 760 1018"]
+pictures:
+  - {shot: predictive-back.mp4, caption: "Swiping back part way and letting go twice, then going back all the way"}
 compare:
   sync_up_predictive_back_style:
     open: "https://www.reddit.com/r/SampleTrails/"

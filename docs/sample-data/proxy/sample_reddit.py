@@ -105,6 +105,15 @@ def draw_sketch(seed: int, w: int, h: int) -> bytes:
 def draw_scene(scene: str, seed: int, w: int, h: int) -> bytes:
     if scene == "sketch":
         return draw_sketch(seed, w, h)
+    # A scene of PNGs is pictures with see-through parts, served whole and as PNGs so the
+    # transparency survives: fitted inside the size asked for, never cropped.
+    drawings = sorted((MEDIA / scene).glob("*.png"))
+    if drawings:
+        drawing = Image.open(drawings[seed % len(drawings)]).convert("RGBA")
+        drawing.thumbnail((w, h), Image.LANCZOS)
+        out = io.BytesIO()
+        drawing.save(out, "PNG")
+        return out.getvalue()
     real = photo(scene, seed, w, h)
     if real is not None:
         out = io.BytesIO()

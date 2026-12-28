@@ -308,6 +308,20 @@ posts:
     picture: {scene: generated, seed: 0}
     score: 96
     hours: 46
+  - id: smp025
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: Found the drawing my weather station's wind gauge is copied from, in an old encyclopedia
+    picture: {scene: engraving, seed: 0}
+    score: 74
+    hours: 47
+  - id: smp026
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: The icon the weather display shows for a few clouds
+    picture: {scene: icon, seed: 0}
+    score: 58
+    hours: 48
   - id: smp016
     subreddit: SampleClips
     author: sample_gardener

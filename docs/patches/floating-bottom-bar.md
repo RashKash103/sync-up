@@ -42,6 +42,13 @@ compare:
     settings: {sync_up_bar_floating: true}
     open: feed
     crop: [0, 0.74, 1, 1]
+  sync_up_bar_button_rail_order:
+    # The floating button's actions, in the side bar on the unfolded screen.
+    tablet: true
+    settings: {sync_up_bar_floating: true, sync_up_bar_button_rail: true, main_fab_hide: false, main_fab_display: true, main_fab_action: "2", sync_up_fab_slot_1: "18", sync_up_fab_slot_2: "3", sync_up_fab_slot_3: "5"}
+    open: "https://www.reddit.com/r/SampleTrails/"
+    crop: [0, 0, 0.16, 0.62]
+    wait: 12
 notes:
   sync_up_bar_button: >-
     *Beside the bar* is a round button 8dp from its end. *Joined to the bar* is one pill holding

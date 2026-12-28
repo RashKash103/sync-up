@@ -5,13 +5,13 @@ capture:
     settings: {sync_up_translate_service: google, sync_up_translate_language: en}
     files: {sync_up_translate_keys: {sync_up_translate_google_key: sample-key}}
     open: https://www.reddit.com/r/SampleTrails/comments/smp023/_/
+    # The Spanish reply's action bar is left open, so the button it was translated with shows.
     then: ["input swipe 624 1500 624 700 400", "tap: Die zweite", "tap: Translate this comment",
-           "sleep 3", "tap: ¡Qué", "tap: Translate this comment", "sleep 3",
-           "tap: Adding this route", "sleep 1", "tap: Adding this route"]
-    crop: [0, 0.41, 1, 0.65]
+           "sleep 3", "tap: ¡Qué", "tap: Translate this comment", "sleep 3"]
+    crop: [0, 0.41, 1, 0.71]
     wait: 4
 pictures:
-  - {shot: translate-comments.webp, caption: "Two comments translated through Google Cloud, each saying the language it was in"}
+  - {shot: translate-comments.webp, caption: "Two comments translated through Google Cloud with the button under them, each naming the language it was in"}
 settings:
   - screen: Translation
     where: Settings > Translation

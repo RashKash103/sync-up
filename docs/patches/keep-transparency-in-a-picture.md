@@ -5,7 +5,7 @@ settings:
     where: Settings > Media
 compare:
   sync_up_lightbox_alpha:
-    open: "https://www.reddit.com/r/TinkerBench/comments/smp019/"
+    open: "https://www.reddit.com/r/TinkerBench/comments/smp026/"
     then: ["input tap 624 560", "sleep 3"]
 ---
 

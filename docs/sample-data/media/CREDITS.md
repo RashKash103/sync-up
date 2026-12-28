@@ -1,7 +1,8 @@
 # Sample media
 
 Real photos and video for the sample world, every one in the public domain or under CC0, so they can be
-used for anything without credit, and one generated picture, listed at the end. They were found through Openverse and come from Wikimedia
+used for anything without credit, and one generated picture, listed at the end. Two have see-through
+parts and are kept as PNGs, which the proxy serves whole. They were found through Openverse and come from Wikimedia
 Commons, scaled to 1024 pixels on the longer side. The proxy picks one by a picture's `scene`,
 and its `seed` chooses which.
 
@@ -43,6 +44,17 @@ and its `seed` chooses which.
 
 Each clip is scaled to 540 pixels high with its sound taken out. A video post names its clip
 (`clip: hood`), and the clip's own frame is its picture (`scene: hood`).
+
+
+## See-through
+
+Pictures with transparent parts, for the viewer's transparency to be shown with. Kept as PNGs and
+served whole, never cropped.
+
+| File | Title | By | License | Source |
+| --- | --- | --- | --- | --- |
+| engraving/0.png | Anemometer, anemobarometer (its white made transparent, and widened) | Nordisk familjebok | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=5826613) |
+| icon/0.png | Weather-few-clouds | The Tango! Desktop Project | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?curid=675003) |
 
 ## Generated
 

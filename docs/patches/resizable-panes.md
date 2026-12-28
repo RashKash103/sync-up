@@ -3,6 +3,22 @@ patch: Resizable panes
 settings:
   - screen: Tablet
     where: Settings > Tablet
+capture:
+  panes-resize:
+    # The split dragged narrower and then wider, then the side bar widened until its names show.
+    tablet: true
+    open: "https://www.reddit.com/r/SampleTrails/"
+    then: ["input tap 598 861", "sleep 6"]
+    # The unfolded layout is fitted inside the emulator's taller screen, so the bands above and
+    # below it are cropped off.
+    crop: [0, 0.172, 1, 0.828]
+    record:
+      slowdown: 2
+      between: 0.08
+      seconds: 2
+      steps: ["input motionevent DOWN 1051 1076", "input motionevent MOVE 1000 1076", "input motionevent MOVE 940 1076", "input motionevent MOVE 880 1076", "input motionevent MOVE 820 1076", "input motionevent MOVE 780 1076", "input motionevent MOVE 820 1076", "input motionevent MOVE 900 1076", "input motionevent MOVE 1000 1076", "input motionevent MOVE 1100 1076", "input motionevent MOVE 1200 1076", "input motionevent MOVE 1300 1076", "input motionevent MOVE 1380 1076", "input motionevent UP 1380 1076", "sleep 1.5", "input motionevent DOWN 192 1076", "input motionevent MOVE 230 1076", "input motionevent MOVE 280 1076", "input motionevent MOVE 330 1076", "input motionevent MOVE 380 1076", "input motionevent MOVE 430 1076", "input motionevent MOVE 470 1076", "input motionevent UP 470 1076", "sleep 1.5"]
+pictures:
+  - {shot: panes-resize.mp4, caption: "Dragging the split between the panes, then widening the side bar"}
 compare:
   sync_up_panes_handles_shown:
     tablet: true

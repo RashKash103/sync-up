@@ -33,6 +33,7 @@ import io
 import os
 import re
 import socket
+import shutil
 import subprocess
 import sys
 import time
@@ -40,7 +41,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "docs" / "site" / "shots"
@@ -121,8 +122,10 @@ SIGNED_IN: dict = {"username": "sample_reader", "refresh_token": "sample-refresh
 #: every shot so the change is not carried into the next: the bars' lists, set in their sheet.
 #: Sync's fingerprint locks are cleared as well, whatever any shot says: the emulator has no
 #: fingerprint, so a lock left on by a trial shot closes Sync as it opens, and every shot after
-#: it captures the home screen.
-FORGOTTEN = ("sync_up_nav_", "biometric")
+#: it captures the home screen. So are where the panes and the side bar were dragged to, which
+#: a recording of the handles changes for every shot after it.
+FORGOTTEN = ("sync_up_nav_", "biometric", "sync_up_panes_share_", "sync_up_panes_rail",
+             "sync_up_panes_locked")
 
 
 #: Settings files of ours any shot fills, by name. Each shot starts with every one of them
@@ -336,16 +339,22 @@ def record(shot: dict, out: Path) -> None:
         raise RuntimeError(f"something else is in front of Sync Docs: {front.strip()}")
     spec = shot["record"]
     slowdown = int(spec.get("slowdown", 5))
+    touches: list[tuple[float, str, int, int]] = []
+    # The emulator records its own screen whatever size the layout is given: the unfolded one is
+    # fitted inside it, centered, so the touches are placed by that fit.
+    screen_size = TABLET if shot.get("tablet") else SCREEN
     raw = out.with_suffix(".raw.webm")
     raw.unlink(missing_ok=True)
     shell("settings put system show_touches 1")
     for scale in SCALES:
         shell(f"settings put global {scale} {slowdown}")
     try:
-        adb("emu", "screenrecord", "start", "--fps", "60", "--size", "720x1138",
+        adb("emu", "screenrecord", "start", "--fps", "60", "--size", "x".join(map(str, RECORDED)),
             "--bit-rate", "16M", str(raw))
+        started = time.monotonic()
         time.sleep(1)
         for command in spec.get("steps") or []:
+            touches.extend(touched(command, time.monotonic() - started))
             step(command)
             time.sleep(float(spec.get("between", 1)) * slowdown)
         time.sleep(float(spec.get("seconds", 2)) * slowdown)
@@ -356,12 +365,101 @@ def record(shot: dict, out: Path) -> None:
             shell(f"settings put global {scale} 1")
         shell("settings put system show_touches 0")
     crop = shot.get("crop") or [0, 0, 1, 1]
-    vf = (f"setpts=PTS/{slowdown},fps=30,crop=iw*{crop[2] - crop[0]}:ih*{crop[3] - crop[1]}:"
-          f"iw*{crop[0]}:ih*{crop[1]},scale=trunc(iw/2)*2:trunc(ih/2)*2")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-vf", vf, "-an",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "28", "-movflags",
-                    "+faststart", str(out)], check=True)
+    cut = (f"crop=iw*{crop[2] - crop[0]}:ih*{crop[3] - crop[1]}:"
+           f"iw*{crop[0]}:ih*{crop[1]},scale=trunc(iw/2)*2:trunc(ih/2)*2")
+    dots = out.parent / f".{out.stem}-touches"
+    frames = draw_touches(touches, slowdown, dots, screen_size)
+    if frames:
+        # Show taps draws nothing for a touch injected from the shell, so the touches are drawn
+        # here, from where and when each step touched, over the frames before they are cropped.
+        command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-framerate", "30",
+                   "-i", str(dots / "%05d.png"), "-filter_complex",
+                   f"[0:v]setpts=PTS/{slowdown},fps=30[v];[v][1:v]overlay=eof_action=pass,{cut}"]
+    else:
+        command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-vf",
+                   f"setpts=PTS/{slowdown},fps=30,{cut}"]
+    subprocess.run(command + ["-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "28",
+                              "-movflags", "+faststart", str(out)], check=True)
+    shutil.rmtree(dots, ignore_errors=True)
     raw.unlink(missing_ok=True)
+
+
+#: The emulator's own screen, the layout given for the unfolded screen, and the size the
+#: recorder keeps the emulator's screen at.
+SCREEN = (1248, 1972)
+TABLET = (2076, 2152)
+RECORDED = (720, 1138)
+
+
+def touched(command: str, at: float) -> list[tuple[float, str, int, int]]:
+    """What a step does with a finger, as (seconds into the recording, what, x, y): `down`,
+    `move` and `up` for a touch held across steps, or a tap's or a swipe's whole course."""
+    found = []
+    for part in command.split(";"):
+        words = part.split()
+        if words[:2] == ["input", "motionevent"] and len(words) >= 5:
+            found.append((at, words[2].lower(), int(words[3]), int(words[4])))
+        elif words[:2] == ["input", "tap"] and len(words) >= 4:
+            x, y = int(words[2]), int(words[3])
+            found += [(at, "down", x, y), (at + 0.12, "up", x, y)]
+        elif words[:2] == ["input", "swipe"] and len(words) >= 6:
+            x1, y1, x2, y2 = map(int, words[2:6])
+            lasts = int(words[6]) / 1000 if len(words) > 6 else 0.3
+            found.append((at, "down", x1, y1))
+            for share in (0.25, 0.5, 0.75):
+                found.append((at + lasts * share, "move", round(x1 + (x2 - x1) * share),
+                              round(y1 + (y2 - y1) * share)))
+            found.append((at + lasts, "up", x2, y2))
+    return found
+
+
+def draw_touches(touches: list, slowdown: int, folder: Path, screen_size: tuple[int, int]) -> int:
+    """Writes a transparent frame for each thirtieth of a second of the finished video, with a
+    dot wherever a finger was down, and a fading ring where it lifted. Returns how many."""
+    if not touches:
+        return 0
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    # Where the layout sits on the emulator's screen, then where that is on the recording.
+    fit = min(SCREEN[0] / screen_size[0], SCREEN[1] / screen_size[1])
+    ox, oy = (SCREEN[0] - screen_size[0] * fit) / 2, (SCREEN[1] - screen_size[1] * fit) / 2
+    rx, ry = RECORDED[0] / SCREEN[0], RECORDED[1] / SCREEN[1]
+    # Times on the video: the recording is sped back up by the slowdown.
+    events = sorted((t / slowdown, what, (ox + x * fit) * rx, (oy + y * fit) * ry)
+                    for t, what, x, y in touches)
+    ends = events[-1][0] + 0.5
+    radius, linger = 30, 0.3
+    for frame in range(int(ends * 30) + 1):
+        now = frame / 30
+        image = Image.new("RGBA", RECORDED, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        down, last, lifted = False, None, None
+        for t, what, x, y in events:
+            if t > now:
+                if down and last is not None and what in ("move", "up"):
+                    # Between two points of a drag, the finger is somewhere in between.
+                    t0, x0, y0 = last
+                    share = (now - t0) / max(t - t0, 1e-6)
+                    last = (now, x0 + (x - x0) * share, y0 + (y - y0) * share)
+                break
+            if what == "down":
+                down, last, lifted = True, (t, x, y), None
+            elif what == "move" and down:
+                last = (t, x, y)
+            elif what == "up":
+                down, lifted, last = False, (t, x, y), (t, x, y)
+        if down and last:
+            _, x, y = last
+            draw.ellipse([x - radius, y - radius, x + radius, y + radius],
+                         fill=(255, 255, 255, 200), outline=(0, 0, 0, 150), width=3)
+        elif lifted and now - lifted[0] < linger:
+            _, x, y = lifted
+            fade = 1 - (now - lifted[0]) / linger
+            grow = radius + 10 * (1 - fade)
+            draw.ellipse([x - grow, y - grow, x + grow, y + grow],
+                         outline=(255, 255, 255, int(220 * fade)), width=5)
+        image.save(folder / f"{frame:05d}.png")
+    return int(ends * 30) + 1
 
 
 def main() -> int:

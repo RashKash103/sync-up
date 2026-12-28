@@ -43,6 +43,63 @@ compare:
     settings: {sync_up_style: expressive}
     open: feed
     crop: [0, 0.8, 1, 1]
+  sync_up_expressive_fab:
+    settings: {sync_up_style: expressive, main_fab_hide: false}
+    open: feed
+    crop: [0.55, 0.72, 1, 0.92]
+  sync_up_expressive_sheets:
+    settings: {sync_up_style: expressive}
+    open: https://www.reddit.com/r/SampleTrails/
+    then: [sleep 3, input swipe 624 1150 624 1150 800, sleep 2]
+    crop: [0, 0.12, 1, 1]
+  sync_up_expressive_actions_editor:
+    settings: {sync_up_style: expressive}
+    open: sync-settings://5-sync_up_fab_buttons
+    # Expressive's settings are still moving when uiautomator is asked, so the highlighted row
+    # is tapped where a link opens it.
+    then: ['sleep 4', 'input tap 624 712']
+    crop: [0, 0.17, 1, 0.985]
+    wait: 5
+  sync_up_expressive_dialogs:
+    settings: {sync_up_style: expressive}
+    open: sync-settings://5-swipe_sens
+    # Tapped where a link opens the row, as above.
+    then: ['sleep 4', 'input tap 624 712', sleep 2]
+    crop: [0, 0.2, 1, 0.8]
+  sync_up_expressive_joined_replies:
+    settings: {sync_up_style: expressive}
+    open: https://www.reddit.com/r/SampleTrails/comments/smp001/_/
+    then: [input swipe 624 1500 624 900 400]
+    crop: [0, 0.2, 1, 0.8]
+  sync_up_expressive_settings:
+    settings: {sync_up_style: expressive}
+    open: sync-settings://5-x
+    crop: [0, 0, 1, 0.7]
+    wait: 5
+  sync_up_expressive_panes:
+    settings: {sync_up_style: expressive}
+    tablet: true
+    open: https://www.reddit.com/r/SampleTrails/
+    then: [input tap 598 861, sleep 4]
+    crop: [0.3, 0.3, 0.7, 0.7]
+    wait: 12
+  sync_up_expressive_round_slides:
+    settings: {sync_up_style: expressive, ui_mode_new: 5}
+    open: https://www.reddit.com/r/SampleTrails/
+    then: [input swipe 600 1500 600 900 600]
+    crop: [0, 0.3, 1, 0.86]
+  sync_up_expressive_thread_post:
+    settings: {sync_up_style: expressive}
+    open: https://www.reddit.com/r/SampleTrails/comments/smp001/_/
+    crop: [0, 0, 1, 0.6]
+  sync_up_expressive_toolbar:
+    settings: {sync_up_style: expressive, sync_up_bar_floating: true}
+    open: feed
+    crop: [0, 0.8, 1, 1]
+  sync_up_expressive_matching:
+    settings: {sync_up_style: expressive, ui_mode_new: 3}
+    open: https://www.reddit.com/r/SampleTrails/
+    crop: [0, 0.25, 1, 0.75]
 notes:
   sync_up_expressive_locks: >-
     While it holds, the rows it sets are faded and say the style sets them. Nothing is written

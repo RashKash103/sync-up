@@ -21,6 +21,21 @@ compare:
     open: "https://www.reddit.com/r/HomeBakingLab/comments/smp002/_/c007/"
     crop: [0, 0.04, 1, 0.7]
     wait: 12
+  sync_up_inline_media_max_width:
+    settings: {sync_up_inline_comment_media: true, sync_up_inline_media_size: "0"}
+    open: "https://www.reddit.com/r/HomeBakingLab/comments/smp002/_/c007/"
+    crop: [0, 0.04, 1, 0.7]
+    wait: 12
+  sync_up_inline_media_width:
+    settings: {sync_up_inline_comment_media: true, sync_up_inline_media_size: "1"}
+    open: "https://www.reddit.com/r/HomeBakingLab/comments/smp002/_/c007/"
+    crop: [0, 0.04, 1, 0.7]
+    wait: 12
+  sync_up_inline_media_height:
+    settings: {sync_up_inline_comment_media: true, sync_up_inline_media_size: "2"}
+    open: "https://www.reddit.com/r/HomeBakingLab/comments/smp002/_/c007/"
+    crop: [0, 0.04, 1, 0.7]
+    wait: 12
 notes:
   sync_up_inline_media_size: >-
     *Its own size* draws a picture at the pixels it really has, so a small picture stays small.

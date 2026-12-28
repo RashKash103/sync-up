@@ -44,6 +44,36 @@ compare:
     open: "https://www.reddit.com/r/SampleTrails/"
     crop: [0, 0.1, 1, 0.62]
     record: {steps: ["input tap 900 826"], seconds: 2}
+  sync_up_look_settings:
+    settings: {sync_up_style: glass}
+    open: sync-settings://5-x
+    crop: [0, 0, 1, 0.6]
+    wait: 5
+  sync_up_look_media:
+    settings: {sync_up_style: glass}
+    open: https://www.reddit.com/r/SampleTrails/comments/smp001/_/
+    then: [input tap 624 650, sleep 3]
+    crop: [0, 0, 1, 1]
+  sync_up_look_media_panes:
+    settings: {sync_up_style: glass, sync_up_look_media: true}
+    open: https://www.reddit.com/r/SampleTrails/comments/smp001/_/
+    then: [input tap 624 650, sleep 3]
+    crop: [0, 0, 1, 1]
+  sync_up_look_sheets:
+    settings: {sync_up_style: glass}
+    open: https://www.reddit.com/r/SampleTrails/
+    then: [sleep 3, input swipe 624 820 624 820 800, sleep 2]
+    crop: [0, 0.12, 1, 1]
+  sync_up_look_sheet_position:
+    settings: {sync_up_style: glass, sync_up_look_sheets: true}
+    open: https://www.reddit.com/r/SampleTrails/
+    then: [sleep 3, input swipe 624 820 624 820 800, sleep 2]
+    crop: [0, 0, 1, 1]
+  sync_up_look_dialogs:
+    settings: {sync_up_style: glass}
+    open: sync-settings://5-swipe_sens
+    then: ['tap: Swipe to return sensitivity', sleep 2]
+    crop: [0, 0.2, 1, 0.8]
 shots:
   sync_up_look_feed: {On: glass-feed-on.webp, Off: glass-feed-off.webp}
 notes:
