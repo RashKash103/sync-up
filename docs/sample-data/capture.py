@@ -369,9 +369,22 @@ def step(command: str) -> None:
                        else f"nothing on the screen says {words!r}")
 
 
-def take(shot: dict) -> Image.Image:
+def layout(shot: dict) -> dict:
+    """The shot's settings, with tablet mode on or off as it asks. The unfolded size is very
+    nearly square, and Sync, which targets API 33, is handed the height left once the status
+    and navigation bars are taken off: 900dp against 923dp wide on one emulator, so it reads
+    as landscape and draws two panes, while CI's emulator leaves enough height that it reads
+    as portrait, where Sync draws one pane unless *Dual pane (portrait)* is on. So that is
+    turned on as well, and a tablet shot has two panes whichever way the display is read."""
     settings = dict(shot.get("settings") or {})
-    settings.setdefault("tablet_mode", bool(shot.get("tablet")))
+    tablet = bool(shot.get("tablet"))
+    settings.setdefault("tablet_mode", tablet)
+    settings.setdefault("tablet_dual_pane_portrait", tablet)
+    return settings
+
+
+def take(shot: dict) -> Image.Image:
+    settings = layout(shot)
     write_settings(settings, shot.get("files"), not shot.get("signed_out"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     mark()
@@ -429,8 +442,7 @@ def record(shot: dict, out: Path) -> None:
     a second, so the animations are slowed `slowdown` times, the emulator's own recorder takes
     60 frames a second from the host, and the clip is sped back up to real time.
     """
-    settings = dict(shot.get("settings") or {})
-    settings.setdefault("tablet_mode", bool(shot.get("tablet")))
+    settings = layout(shot)
     write_settings(settings, shot.get("files"), not shot.get("signed_out"))
     screen(bool(shot.get("dark")), bool(shot.get("tablet")))
     open_target(shot.get("open", "feed"))
@@ -579,7 +591,7 @@ def main() -> int:
     args = parser.parse_args()
     every = wanted(None)
     TOUCHED.update(key for shot in every.values() for key in (shot.get("settings") or {}))
-    TOUCHED.add("tablet_mode")
+    TOUCHED.update(("tablet_mode", "tablet_dual_pane_portrait"))
     FILES.update(name for shot in every.values() for name in (shot.get("files") or {}))
     shots = wanted(args.page)
     if args.spec:

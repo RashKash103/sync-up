@@ -1930,7 +1930,10 @@ before the picture if anything was asked for while it settled. **Never wait betw
 a held gesture**: a gap after `DOWN` is read as a long press and opens the post's menu. Prefer
 `tap: <words>` or `tap-id:` to coordinates, which shift as pictures arrive. Tablet shots wait until
 `dumpsys window displays` reports the new size, since Sync decides on two panes as its screen is
-built. `SAMPLE_PROXY_DELAY=<seconds>` slows every answer, to try a shot against a world as slow as
+built. **The unfolded size is all but square**, and Sync (targeting API 33) is handed the height
+left after the system bars, so one emulator reads it as landscape and CI's as portrait, where
+Sync draws one pane; tablet shots turn on *Dual pane (portrait)* so they have two either way.
+`SAMPLE_PROXY_DELAY=<seconds>` slows every answer, to try a shot against a world as slow as
 CI's.
 
 **The screenshot copy is signed in as `sample_reader`, without signing in.** Sync counts an
