@@ -1,3 +1,9 @@
+## [1.22.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.4...v1.22.0-dev.5) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Show each setting once on the Sync Up page, and name settings so they can be told apart ([19330ed](https://github.com/RashKash103/sync-up/commit/19330ed337e6acab6770afce4702ea32fe144a91)), closes [#97](https://github.com/RashKash103/sync-up/issues/97)
+
 ## [1.22.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.3...v1.22.0-dev.4) (2026-12-28)
 
 ### 🐛 Bug Fixes
