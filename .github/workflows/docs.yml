@@ -137,13 +137,25 @@ jobs:
         if: steps.pages.outputs.any == 'true'
         run: |
           # The runner's own tools predate this image's metadata, so the newest are fetched first.
-          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdk" --install 'cmdline-tools;latest' > /dev/null
-          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
-          yes | "$tools/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" > /dev/null
+          # sdkmanager will not write over the copy it runs from, so the new one lands in
+          # latest-2 and is moved into place; the old avdmanager cannot read the image at all.
+          cmdline="$ANDROID_HOME/cmdline-tools"
+          yes | "$cmdline/latest/bin/sdkmanager" --install 'cmdline-tools;latest' > /dev/null || true
+          if [ -d "$cmdline/latest-2" ]; then
+            rm -rf "$cmdline/latest"
+            mv "$cmdline/latest-2" "$cmdline/latest"
+          fi
+          tools="$cmdline/latest/bin"
+          yes | "$tools/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" > /dev/null || true
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           echo no | "$tools/avdmanager" create avd -n "$AVD" -k "$SYSTEM_IMAGE" --force
           # The same screen as the emulator the shots were first taken on.
-          config="$HOME/.android/avd/$AVD.avd/config.ini"
+          config="$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+          if [ ! -f "$config" ]; then
+            echo "::error::avdmanager made no AVD at $config"
+            exit 1
+          fi
           {
             echo 'hw.lcd.width=1248'
             echo 'hw.lcd.height=1972'
