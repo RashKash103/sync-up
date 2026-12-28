@@ -15,7 +15,7 @@ notes:
     Sync shipped this row hidden, with nothing to reveal it, while the app still read the
     setting.
   sync_up_website_preview_size: >-
-    Takes effect where *Show website previews*, beside it, is on. The two rows keep the whole
+    Takes effect where *Preview cards under links*, beside it, is on. The two rows keep the whole
     width with a square picture at the left and the address beside it; *Just the pictures* runs
     them together at the end of the body, each numbered to match the superscript beside its link.
 defaults:
@@ -42,7 +42,7 @@ offers to buy what can no longer be had.
 - **Website previews** in a post or a comment, with the picture beside them. Sync asked its own
   proxy for that picture, which now refuses everything; the page itself is read instead, for the
   picture it names for being quoted, and each page is asked only once.
-- **A switch for website previews**, *Show website previews*, under Settings > Link handling >
+- **A switch for website previews**, *Preview cards under links*, under Settings > Link handling >
   Link styles. Sync kept it on a screen nobody could open. The row writes no default of its own,
   so upgrading changes nothing about when a preview is drawn.
 - **A choice of preview shapes.** Sync's own card, a row with a large picture, a row with a small

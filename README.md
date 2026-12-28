@@ -520,7 +520,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   It can also ask an online service on your own account: OpenAI's content provenance check
   (an API key), which finds OpenAI's SynthID watermark and content credentials, or Google
   Cloud's Verify AI (a service account's JSON key, and a project Google has allowed onto it),
-  which rates how likely a picture is to be AI. *Check online* is *Only when I ask* by
+  which rates how likely a picture is to be AI. *When to check online* is *Only when I ask* by
   default, from a second row in the panel; choosing *Every picture I open* warns that every
   picture is uploaded, using your quota and possibly costing money. The keys are kept out of
   backups like every other key here.
@@ -1053,11 +1053,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     down behind the gesture handle, as the feed does beside the floating bar, with the rail and
     the open post's tabs kept clear of it.
   - **Floating button with the bar**, on unless turned off, draws Sync's floating button as part
-    of the floating bar, where *How the button sits* says, and it goes away and comes back with
+    of the floating bar, where *Where the floating button sits* says, and it goes away and comes back with
     the bar. The button and its actions are made as tall as the bar and drawn in the bar's own
     color, icon color, glass, and shadow, so the two read as one set, in every style. The button
     keeps that look on every screen, the inbox included.
-  - **How the button sits** is one of three:
+  - **Where the floating button sits** is one of three:
     - *Beside the bar*: a round sibling 8dp from its end, level with it. The bar gives the button
       its room while the button is showing and grows into that room while Sync has hidden it.
       Any extra actions rise from it in the same glass, rounded at both ends.
@@ -1074,11 +1074,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     button's height apart, the pill ends as far below the last button as it starts above the
     avatar, and the side bar grows to hold them. On a foldable that is the
     unfolded screen; a tablet always has it. Turned off, the button stays in the feed.
-    - **Order in the side bar** is *Same as the floating button* unless changed: the button's
+    - **Floating button's place in the side bar** is *Same as the floating button* unless changed: the button's
       actions read down the side bar in the order they read down its stack on a phone, the
       button's own action at the foot. *Reversed* turns the column over, with the button's own
       action at the top and the action nearest it on a phone just under it.
-  - **Bar background** is *Solid*, *See-through*, or *Frosted*, for the bar and the floating
+  - **Floating bar background** is *Solid*, *See-through*, or *Frosted*, for the bar and the floating
     button. See-through lets the feed show through both. Frosted blurs it as well, on Android 17
     QPR2 and later, and is see-through on anything older. It applies to the ordinary bar too,
     without the floating one. In the Glass style, how see-through the bar and the button are
@@ -1088,7 +1088,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     while its icons keep their size. A bar showing labels under its icons keeps its own height,
     since Material's spacing around them would push each label into its icon. The floating
     button's extra actions draw their icons at the bar's own icon size.
-  - **Floating button size** is *Same as the bar*, which it is unless changed, or *Regular*,
+  - **Size of the button beside the bar** is *Same as the bar*, which it is unless changed, or *Regular*,
     *Smaller*, or *Smallest* of its own. Joined to the bar, it never outgrows the bar holding it.
 
   Every row takes effect as it is chosen, without restarting the app.
@@ -1105,7 +1105,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   *Base font size* sits beside it in the same category and applies to every family. Both are on
   the *Fonts* page of the Sync Up screen too.
   Everything Sync draws in its own fonts follows it at the weight it already had, so a title stays
-  medium and a description regular. *Everywhere*, on by default, does the same for the text Sync
+  medium and a description regular. *Use the font everywhere*, on by default, does the same for the text Sync
   leaves to the system: menus, sheets, dialogs, and the settings' own words. Monospace and serif
   text is left alone.
 
@@ -1430,7 +1430,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   up your place. A screen where every
   button that would appear is turned off has no pill.
 
-  *Colors* chooses whose colors the pill wears. *Follow the style* draws it as the floating
+  *Pill colors* chooses whose colors the pill wears. *Follow the style* draws it as the floating
   button in Expressive, as a pane of glass in Glass, and in Sync's own colors in Stock. *The
   floating button's* draws it as the floating button is drawn in every style, so on opening a
   post the button reads as having turned into the pill. *Sync's theme* keeps Sync's colors
@@ -1468,9 +1468,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   navigation bar*) gets a category of its own, *Comment navigation bar*, under Sync's
   *Navigation* on the same screen:
 
-  - **Style**: *Shape* is Sync's separate pieces or one pill holding every button;
-    *Direction* is horizontal, as Sync draws it, or vertical, a column; *Size* is smaller,
-    regular, or larger, a pill as thick as the floating button's 64dp; and *Colors* follows the
+  - **Style**: *Comment bar shape* is Sync's separate pieces or one pill holding every button;
+    *Comment bar direction* is horizontal, as Sync draws it, or vertical, a column; *Comment bar
+    size* is smaller,
+    regular, or larger, a pill as thick as the floating button's 64dp; and *Comment bar colors* follows the
     style (the floating button's in Expressive, a pane of glass in Glass, and Sync's own in
     Stock), the floating button's in every style, as see-through as the button where the
     floating bar's glass clears it, so opening a post reads as the button turning into the bar,
@@ -1610,7 +1611,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     sheet is a rounded pane floating above the bottom of the screen, rounded all round wherever
     the sheet stands, the
     buttons over a video and the album's own buttons are round bubbles, and the album's grid is
-    rounded tiles. *Viewer panes* is *Buttons only* unless changed, which is nearest to Sync's own
+    rounded tiles. *Panes behind the viewer's buttons* is *Buttons only* unless changed, which is nearest to Sync's own
     viewer, and can make the panes solid, glass, or nearly clear instead; the details sheet goes back to glass as it is pulled open, so
     what is in it can be read over the picture. The scrub bar is etched into the glass, a faint
     groove for what is yet to play, a brighter band for what has loaded, and a bright fill for what
@@ -1915,7 +1916,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   should not be sitting there in the open either, and it is kept out of Sync's Backup file for
   the same reason.
 
-  Two rows sit beside it. **PIN login lock** asks for the PIN when the app is opened, not only
+  Two rows sit beside it. **Ask for the PIN whenever Sync opens** asks for the PIN when the app is opened, not only
   when accounts change. Without it, the account already open when you launch Sync is not behind
   the PIN at all, which is the hole Sync's own login lock fills for fingerprints. **When a PIN
   and a fingerprint are both set** chooses between asking for both, which is the default, and

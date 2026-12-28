@@ -24,7 +24,7 @@ import app.morphe.extension.syncforreddit.ui.fab.ExtraFabActions;
 /**
  * The feed's floating button joined to the floating side bar, at its top below the avatar, the
  * way Material puts a rail's button, wherever there is a side bar (tablet mode) and <i>Floating
- * button in the side bar</i> is on. <i>How the button sits</i> is about the bottom bar alone.
+ * button in the side bar</i> is on. <i>Where the floating button sits</i> is about the bottom bar alone.
  *
  * <p>Sync's button is not moved: it lives in the feed's own layout, which is clipped well short
  * of the side bar, and Sync's behaviors place and hide it there. It is left where it is, drawn

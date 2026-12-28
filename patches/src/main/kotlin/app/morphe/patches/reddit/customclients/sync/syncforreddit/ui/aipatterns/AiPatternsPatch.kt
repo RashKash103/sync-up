@@ -149,7 +149,7 @@ private val aiPatternsResourcesPatch = resourcePatch(
                 LIST,
                 mapOf(
                     "android:key" to ONLINE_WHEN,
-                    "android:title" to "Check online",
+                    "android:title" to "When to check online",
                     "android:entries" to "@array/${ONLINE_WHEN}_entries",
                     "android:entryValues" to "@array/${ONLINE_WHEN}_values",
                     "android:defaultValue" to ONLINE_WHEN_CHOICES.first().first,

@@ -156,6 +156,14 @@ internal val syncUpSettingsPatch = resourcePatch(
                         if (GatheredSettings.isNeverGathered(key)) {
                             return@filter false
                         }
+                        // **Once only.** A row can be copied onto a second screen of Sync's --
+                        // the setup's Settings page offers three of ours -- and a page holding
+                        // two rows with one key is a page Android warns about and draws the
+                        // row twice on (issue #97). Screens are read in order of their names,
+                        // so the copy kept is the row's own home, not the setup's.
+                        if (key in found) {
+                            return@filter false
+                        }
                         // A row the page is the home of is drawn just above the row that
                         // leads to it, rather than in a group of its own at the other end of
                         // the screen — see below.
@@ -172,6 +180,7 @@ internal val syncUpSettingsPatch = resourcePatch(
                         // written that way — so skipping a hidden row skipped exactly those.
                         key.startsWith(OURS) || key in wanted
                     }
+                    .distinctBy { it.getAttribute(KEY) }
                     .forEach { row ->
                         val key = row.getAttribute(KEY)
                         found += key

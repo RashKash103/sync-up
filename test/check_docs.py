@@ -122,8 +122,9 @@ def settings_coverage(pages: set[str]) -> tuple[int, list[dict]]:
                 print(f"wrong: {page} has a note on {key}, "
                       f"which the page does not cover")
                 broken += 1
-    # Rows that say who made the bundle rather than change anything.
-    credits = {"sync_up_credit", "sync_up_repository", "sync_up_version"}
+    # Rows that lead somewhere rather than set anything: the credits and the documentation.
+    credits = {"sync_up_credit", "sync_up_repository", "sync_up_version",
+               "sync_up_documentation", "sync_up_documentation_page"}
     undescribed = [row for row in settings if row["key"] not in covered | credits]
     print(f"settings: {len(settings) - len(undescribed)} of {len(settings)} described "
           f"on a patch's page")

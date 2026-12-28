@@ -52,7 +52,7 @@ stays medium and a description regular.
   Caveat, Pixelify Sans, Playpen Sans, and Patrick Hand.
 - **Same size, different letters.** The families are scaled to draw at the size Sync's own fonts
   do, so changing font changes the letters and not the size.
-- **Everything Sync draws** in its own fonts follows it. *Everywhere* does the same for the text
+- **Everything Sync draws** in its own fonts follows it. *Use the font everywhere* does the same for the text
   Sync leaves to the system: menus, sheets, dialogs, and the settings' own words.
 - **Also on the Sync Up screen**, on its *Fonts* page.
 

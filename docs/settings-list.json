@@ -198,7 +198,7 @@
  },
  {
   "key": "sync_up_comment_bar_shape",
-  "title": "Shape",
+  "title": "Comment bar shape",
   "kind": "list",
   "screen": "Comment options",
   "category": "Comment navigation bar",
@@ -215,7 +215,7 @@
  },
  {
   "key": "sync_up_comment_bar_direction",
-  "title": "Direction",
+  "title": "Comment bar direction",
   "kind": "list",
   "screen": "Comment options",
   "category": "Comment navigation bar",
@@ -232,7 +232,7 @@
  },
  {
   "key": "sync_up_comment_bar_size",
-  "title": "Size",
+  "title": "Comment bar size",
   "kind": "list",
   "screen": "Comment options",
   "category": "Comment navigation bar",
@@ -251,7 +251,7 @@
  },
  {
   "key": "sync_up_comment_bar_colors",
-  "title": "Colors",
+  "title": "Comment bar colors",
   "kind": "list",
   "screen": "Comment options",
   "category": "Comment navigation bar",
@@ -306,11 +306,11 @@
  },
  {
   "key": "sync_up_inline_comment_media",
-  "title": "Show media in comments where it sits",
+  "title": "Show pictures and videos inline in comments",
   "kind": "switch",
   "screen": "Comment options",
   "category": "General",
-  "summary": "Draw every picture and video linked in a comment rather than a chip",
+  "summary": "Draw each picture and video linked in a comment where the link is, rather than a chip. Links to websites are Preview cards under links",
   "default": "Off",
   "link": "sync-settings://3-sync_up_inline_comment_media"
  },
@@ -571,7 +571,7 @@
  },
  {
   "key": "sync_up_bar_glass",
-  "title": "Bar background",
+  "title": "Floating bar background",
   "kind": "list",
   "screen": "General",
   "category": "Bar style",
@@ -636,7 +636,7 @@
  },
  {
   "key": "sync_up_bar_button_size",
-  "title": "Floating button size",
+  "title": "Size of the button beside the bar",
   "kind": "list",
   "screen": "General",
   "category": "Bar style",
@@ -657,7 +657,7 @@
  },
  {
   "key": "sync_up_bar_button",
-  "title": "How the button sits",
+  "title": "Where the floating button sits",
   "kind": "list",
   "screen": "General",
   "category": "Bar style",
@@ -686,7 +686,7 @@
  },
  {
   "key": "sync_up_bar_button_rail_order",
-  "title": "Order in the side bar",
+  "title": "Floating button's place in the side bar",
   "kind": "list",
   "screen": "General",
   "category": "Bar style",
@@ -874,7 +874,7 @@
  },
  {
   "key": "sync_up_predictive_back_sheets",
-  "title": "Sheets",
+  "title": "Back from sheets",
   "kind": "list",
   "screen": "General",
   "category": "Predictive back",
@@ -891,7 +891,7 @@
  },
  {
   "key": "sync_up_predictive_back_menus",
-  "title": "Menus and popups",
+  "title": "Back from menus and pop-ups",
   "kind": "list",
   "screen": "General",
   "category": "Predictive back",
@@ -908,7 +908,7 @@
  },
  {
   "key": "sync_up_predictive_back_dialogs",
-  "title": "Dialogs",
+  "title": "Back from dialogs",
   "kind": "list",
   "screen": "General",
   "category": "Predictive back",
@@ -925,7 +925,7 @@
  },
  {
   "key": "sync_up_predictive_back_viewer",
-  "title": "The picture viewer",
+  "title": "Back from the picture viewer",
   "kind": "list",
   "screen": "General",
   "category": "Predictive back",
@@ -961,7 +961,7 @@
  },
  {
   "key": "sync_up_pill_style",
-  "title": "Style",
+  "title": "Pill style",
   "kind": "list",
   "screen": "General",
   "category": "Navigation pill",
@@ -978,7 +978,7 @@
  },
  {
   "key": "sync_up_pill_size",
-  "title": "Size",
+  "title": "Pill size",
   "kind": "list",
   "screen": "General",
   "category": "Navigation pill",
@@ -997,7 +997,7 @@
  },
  {
   "key": "sync_up_pill_direction",
-  "title": "Direction",
+  "title": "Pill direction",
   "kind": "list",
   "screen": "General",
   "category": "Navigation pill",
@@ -1014,7 +1014,7 @@
  },
  {
   "key": "sync_up_pill_opacity",
-  "title": "Opacity",
+  "title": "Pill opacity",
   "kind": "list",
   "screen": "General",
   "category": "Navigation pill",
@@ -1035,7 +1035,7 @@
  },
  {
   "key": "sync_up_pill_colors",
-  "title": "Colors",
+  "title": "Pill colors",
   "kind": "list",
   "screen": "General",
   "category": "Navigation pill",
@@ -1152,7 +1152,7 @@
  },
  {
   "key": "sync_up_font_everywhere",
-  "title": "Everywhere",
+  "title": "Use the font everywhere",
   "kind": "switch",
   "screen": "General",
   "category": "Font",
@@ -1259,7 +1259,7 @@
  },
  {
   "key": "sync_up_ai_online_when",
-  "title": "Check online",
+  "title": "When to check online",
   "kind": "list",
   "screen": "Media",
   "category": "AI pictures",
@@ -1594,12 +1594,21 @@
   "link": "sync-settings://2-sync_up_repository"
  },
  {
+  "key": "sync_up_documentation",
+  "title": "Sync Up documentation",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Credits",
+  "summary": "What each patch does, with pictures, and every setting it adds",
+  "link": "sync-settings://2-sync_up_documentation"
+ },
+ {
   "key": "sync_up_version",
   "title": "Sync Up version",
   "kind": "row",
   "screen": "Everything else",
   "category": "Credits",
-  "summary": "1.21.0-dev.6, a prerelease that may still have problems",
+  "summary": "1.22.0-dev.4, a prerelease that may still have problems",
   "link": "sync-settings://2-sync_up_version"
  },
  {
@@ -1614,11 +1623,11 @@
  },
  {
   "key": "sync_up_view_editing",
-  "title": "Customizing",
+  "title": "Which view to customize",
   "kind": "row",
   "screen": "View type",
   "category": "View",
-  "summary": "Which view's settings are below",
+  "summary": "Its settings are below",
   "link": "sync-settings://14-sync_up_view_editing"
  },
  {
@@ -1687,7 +1696,7 @@
  },
  {
   "key": "sync_up_pin",
-  "title": "PIN account lock",
+  "title": "Lock this account with a PIN",
   "kind": "row",
   "screen": "Security",
   "category": "Locks",
@@ -1696,11 +1705,11 @@
  },
  {
   "key": "sync_up_pin_start",
-  "title": "PIN login lock",
+  "title": "Ask for the PIN whenever Sync opens",
   "kind": "switch",
   "screen": "Security",
   "category": "Locks",
-  "summary": "Ask for the PIN when opening the app",
+  "summary": "Not only when this account is opened",
   "default": "Off",
   "link": "sync-settings://20-sync_up_pin_start"
  },
@@ -2049,7 +2058,7 @@
  },
  {
   "key": "sync_up_expressive_fab_size",
-  "title": "Floating button size",
+  "title": "Floating button size, when not beside the floating bar",
   "kind": "list",
   "screen": "Expressive",
   "category": "Colors and sizes",
@@ -2222,7 +2231,7 @@
  },
  {
   "key": "sync_up_look_media_panes",
-  "title": "Viewer panes",
+  "title": "Panes behind the viewer's buttons",
   "kind": "list",
   "screen": "Glass",
   "category": "What is glass",
@@ -2290,7 +2299,7 @@
  },
  {
   "key": "sync_up_look_corners",
-  "title": "Corners",
+  "title": "Glass corners",
   "kind": "list",
   "screen": "Glass",
   "category": "Glass",
@@ -2311,7 +2320,7 @@
  },
  {
   "key": "sync_up_look_spacing",
-  "title": "Spacing",
+  "title": "Glass spacing",
   "kind": "list",
   "screen": "Glass",
   "category": "Glass",
@@ -2391,7 +2400,7 @@
  },
  {
   "key": "sync_up_look_speed",
-  "title": "Speed",
+  "title": "Motion speed",
   "kind": "list",
   "screen": "Glass",
   "category": "Motion",
@@ -2469,7 +2478,7 @@
  },
  {
   "key": "sync_up_look_wash_amount",
-  "title": "Strength",
+  "title": "Wash strength",
   "kind": "row",
   "screen": "Glass colors",
   "category": "Wash",
@@ -3241,7 +3250,7 @@
  },
  {
   "key": "sync_up_redirect_imgur_proxy_kind",
-  "title": "Kind",
+  "title": "Proxy type",
   "kind": "list",
   "screen": "Proxy",
   "category": "Proxy",
@@ -3652,7 +3661,7 @@
  },
  {
   "key": "sync_up_translate_deepl_instructions_on",
-  "title": "Use custom instructions",
+  "title": "Send custom instructions",
   "kind": "switch",
   "screen": "Translation",
   "category": "DeepL",
@@ -3716,6 +3725,14 @@
   "summary": "If you like the Sync Up patches, please consider supporting them"
  },
  {
+  "key": "sync_up_documentation_page",
+  "title": "What these patches do",
+  "kind": "row",
+  "screen": "Sync Up",
+  "category": "Documentation",
+  "summary": "Each patch and every setting it adds, with pictures, on the documentation site"
+ },
+ {
   "key": "ultra_default_to_logged_out",
   "title": "Log out on exit",
   "kind": "switch",
@@ -3728,11 +3745,11 @@
  },
  {
   "key": "ultra_website_previews",
-  "title": "Show website previews",
+  "title": "Preview cards under links",
   "kind": "switch",
   "screen": "Link handling",
   "category": "Link styles",
-  "summary": "Draw a card with a picture and a description under a link in a post or a comment",
+  "summary": "A card with a website's picture and description under each link to it, in a post or a comment. Pictures and videos are Show pictures and videos inline in comments",
   "sync": true,
   "link": "sync-settings://7-ultra_website_previews"
  }
