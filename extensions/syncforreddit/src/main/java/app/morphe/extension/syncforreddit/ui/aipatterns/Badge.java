@@ -26,6 +26,7 @@ import android.widget.TextView;
 
 import java.util.Map;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.ScreenMap;
 
 /**
@@ -130,7 +131,7 @@ final class Badge {
 
     /** One of the app's drawings, white and the size of the others, or null. */
     private static Drawable icon(Context context, String name, int side) {
-        int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+        int id = Ids.drawable(name);
         Drawable icon = id == 0 ? null : context.getDrawable(id);
         if (icon == null) return null;
         icon = icon.mutate();
@@ -212,6 +213,7 @@ final class Badge {
     /** The sparkle that has come to mean AI leads, and the i at the end says it can be tapped. */
     void found(View.OnClickListener tapped) {
         show(FOUND, sparkle != null ? sparkle : info, sparkle != null ? info : null, tapped);
+        pill.post(() -> reachThroughTheToolbar(pill));
         pill.setContentDescription(FOUND + ". Tap for more.");
     }
 
@@ -433,8 +435,7 @@ final class Badge {
 
     /** The page the picture is drawn on: Sync's `image_content`, or the view's parent. */
     static ViewGroup pageOf(View view) {
-        int content = view.getResources().getIdentifier("image_content", "id",
-                view.getContext().getPackageName());
+        int content = Ids.id("image_content");
         for (View at = view; at != null; ) {
             if (at.getId() == content && content != 0 && at instanceof ViewGroup) {
                 return (ViewGroup) at;
@@ -475,6 +476,68 @@ final class Badge {
                 v.getViewTreeObserver().removeOnPreDrawListener(listener);
             }
         });
+    }
+
+    /** Album toolbars that already hand on a touch meant for a pill beneath them. */
+    private static final Map<View, Boolean> handedOn = new ScreenMap<>();
+
+    /**
+     * Has an album's toolbar hand a touch on a pill to the pill. The toolbar is clear and lies
+     * across the top of every page, over the corner the pill sits in, and a toolbar keeps every
+     * touch on it, so the pill could be seen there and not tapped. The toolbar's own buttons are
+     * asked first and answer as they always have.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private static void reachThroughTheToolbar(View pill) {
+        int id = Ids.id("toolbar");
+        View toolbar = id == 0 ? null : pill.getRootView().findViewById(id);
+        if (toolbar == null || handedOn.put(toolbar, Boolean.TRUE) != null) return;
+        toolbar.setOnTouchListener(new View.OnTouchListener() {
+            private View touched;
+
+            @Override
+            public boolean onTouch(View bar, android.view.MotionEvent event) {
+                if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    touched = pillAt(bar, event);
+                }
+                View pill = touched;
+                if (pill == null) return false;
+                int[] from = new int[2];
+                int[] to = new int[2];
+                bar.getLocationInWindow(from);
+                pill.getLocationInWindow(to);
+                android.view.MotionEvent theirs = android.view.MotionEvent.obtain(event);
+                theirs.offsetLocation(from[0] - to[0], from[1] - to[1]);
+                pill.dispatchTouchEvent(theirs);
+                theirs.recycle();
+                int action = event.getActionMasked();
+                if (action == android.view.MotionEvent.ACTION_UP
+                        || action == android.view.MotionEvent.ACTION_CANCEL) {
+                    touched = null;
+                }
+                return true;
+            }
+        });
+    }
+
+    /** The pill that can be tapped under this touch on the toolbar, on the page being shown. */
+    private static View pillAt(View bar, android.view.MotionEvent event) {
+        int[] at = new int[2];
+        bar.getLocationInWindow(at);
+        float x = at[0] + event.getX();
+        float y = at[1] + event.getY();
+        for (Badge badge : badges.values()) {
+            View pill = badge.pill;
+            if (!pill.isClickable() || !pill.isShown() || pill.getRootView() != bar.getRootView()) {
+                continue;
+            }
+            pill.getLocationInWindow(at);
+            if (x >= at[0] && x < at[0] + pill.getWidth()
+                    && y >= at[1] && y < at[1] + pill.getHeight()) {
+                return pill;
+            }
+        }
+        return null;
     }
 
     /**
