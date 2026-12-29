@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.api.Browsers;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.feedback.Problems;
 import com.laurencedawson.reddit_sync.ui.views.responsive.chips.ContentChip;
 
@@ -100,8 +101,7 @@ public final class WikiPages {
             chip.setText("Open the new wiki");
             chip.setContentDescription("Open this page on Reddit's new wiki, in the browser");
             try {
-                int icon = content.getResources().getIdentifier("outline_open_in_browser_24",
-                        "drawable", content.getContext().getPackageName());
+                int icon = Ids.drawable("outline_open_in_browser_24");
                 if (icon != 0) chip.Q(icon);
             } catch (Throwable ignored) {
                 // The words say it on their own.

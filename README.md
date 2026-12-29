@@ -513,9 +513,11 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   and resized or cropped pictures. That takes a minute or more on a phone, so it only runs when
   asked, with its progress shown. Only the picture on the screen is checked, one at a time: an
   album's other pages wait until they are swiped to, and a check still running when something
-  else is opened is given up on. The first time a picture would be checked by itself, a
-  built-in test picture is timed once, and a phone that takes longer than five seconds over it
-  is put to *Only when I ask*. With Battery Saver on, nothing is checked until asked.
+  else is opened is given up on. To save battery, a picture is checked by itself only once it has
+  been on the screen for a second, and only as a whole; asked for, pieces of it are checked too.
+  The first time a picture would be checked by itself, a
+  built-in test picture is timed once, and a phone that takes longer than five seconds
+  over it is put to *Only when I ask*. With Battery Saver on, nothing is checked until asked.
 
   It can also ask an online service on your own account: OpenAI's content provenance check
   (an API key), which finds OpenAI's SynthID watermark and content credentials, or Google

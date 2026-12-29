@@ -25,14 +25,21 @@ public final class RoundedHighlight {
 
     /** The color of Sync's highlight on each row whose highlight was given a shape. */
     private static final Map<View, Integer> highlights = new ScreenMap<>();
+    /**
+     * The style that shaped each one. A style that is off gives back only what it shaped itself:
+     * taking back the other's had the two undo each other on every frame, for as long as the
+     * screen was open, once a style had been changed without a restart.
+     */
+    private static final Map<View, String> shapedBy = new ScreenMap<>();
 
     /**
+     * @param style The style asking.
      * @param row   A settings row the style has drawn as a rounded piece.
      * @param top   The radius of its top corners.
      * @param foot  The radius of its bottom corners.
      * @param inset How far in from the row's top and bottom the piece is drawn.
      */
-    public static void round(View row, float top, float foot, int inset) {
+    public static void round(String style, View row, float top, float foot, int inset) {
         if (Build.VERSION.SDK_INT < 23) return;
         Drawable over = row.getForeground();
         if (over == null || over.getClass() != ColorDrawable.class) return;
@@ -42,11 +49,14 @@ public final class RoundedHighlight {
         shape.setColor(color);
         shape.setCornerRadii(new float[] {top, top, top, top, foot, foot, foot, foot});
         highlights.put(row, color);
+        shapedBy.put(row, style);
         row.setForeground(new Shaped(shape, inset));
     }
 
-    /** Hands the row back Sync's rectangle, where it was given a shape and the style is off. */
-    public static void giveBack(View row) {
+    /** Hands the row back Sync's rectangle, where this style gave it a shape and is now off. */
+    public static void giveBack(String style, View row) {
+        if (!style.equals(shapedBy.get(row))) return;
+        shapedBy.remove(row);
         Integer color = highlights.remove(row);
         if (color == null || Build.VERSION.SDK_INT < 23) return;
         if (row.getForeground() instanceof Shaped) row.setForeground(new ColorDrawable(color));

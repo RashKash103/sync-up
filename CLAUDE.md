@@ -345,6 +345,26 @@ typed reference, both of which have happened here.
   and the screen. Shutting it down is not enough, since the service lets go when it chooses, so
   `releaseSpeechPatch` makes it with the application's context and a listener that forgets
   Sync's once used, and shuts it down as the screen is destroyed.
+- **A pre-draw listener that writes to a view on every frame never lets the screen rest.** Any
+  write that invalidates asks for the next frame, which runs the listener again.
+  `setClipToOutline(false)` does so even where it is already false, and so do `invalidateSelf`,
+  `setColorFilter`, and a tint. The picture viewer looped at the display's full rate this way for
+  as long as a picture was open, in every style, from one unguarded line in `GlassMedia` and one
+  in `MorphIcon`. Ask first, then write. **`gfxinfo` can say 0 frames while it loops**, where nothing drawn is
+  damaged, so read the main thread's wakeups (`voluntary_ctxt_switches`) and CPU too.
+  Two more looped the same way: every open Glass sheet, from asking for its outline again each
+  frame, and a settings page after a style was changed without a restart, from the style that was
+  off taking back the highlight the other had just shaped. **A style gives back only what it put
+  there itself** (`RoundedHighlight` notes whose it is). `uiautomator dump` answering *could not
+  get idle state* on a still screen is the cheapest sign of a loop. Measure idle with a sheet
+  open, and after switching styles both ways, not only on a screen freshly opened.
+- **What a frame costs is the lookups, not the drawing.** `Resources.getIdentifier` searches every
+  name in the table, `getSimpleName` works the name out afresh, and a walk of the window per id
+  is dozens of walks. Use `Ids.id`, `Ids.drawable`, `Ids.className`, and the styles' `all`, which
+  answers from one walk a frame (`ViewIndex`). `Tones` and `SyncUpSettings.store` are cached.
+  To see it, patch without *Enable Android debugging*, `cmd package compile -m speed -f <pkg>`,
+  `adb root`, and `simpleperf record -p <pid> -g`; `report-sample --show-callchain` names our
+  classes.
 - **Measure a leak with a heap dump, not with memory figures.** `dumpsys meminfo <pkg>` counts
   `Activities:`; open and close a screen a few times, then `am dumpheap -g <pkg> <file>` (the
   `-g` collects first) and count again. A build carrying `Enable Android debugging` can be dumped.

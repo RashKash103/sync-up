@@ -181,7 +181,7 @@ final class Parts {
             ExpressiveLook.wear(child, () -> segment(Colors.segment(dark), top, foot,
                     Math.round(density), dark));
             // Sync's highlight of a searched row, in the segment's shape rather than square.
-            app.morphe.extension.syncforreddit.ui.RoundedHighlight.round(child, top, foot,
+            app.morphe.extension.syncforreddit.ui.RoundedHighlight.round("expressive", child, top, foot,
                     Math.round(density));
         }
     }
@@ -260,7 +260,7 @@ final class Parts {
 
     private static void unsegment(View child) {
         ExpressiveLook.giveBack(child);
-        app.morphe.extension.syncforreddit.ui.RoundedHighlight.giveBack(child);
+        app.morphe.extension.syncforreddit.ui.RoundedHighlight.giveBack("expressive", child);
         int[] was = paddings.remove(child);
         if (was != null) {
             child.setPadding(child.getPaddingLeft(), was[0], child.getPaddingRight(), was[1]);

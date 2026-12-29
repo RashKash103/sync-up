@@ -1,5 +1,6 @@
 package app.morphe.extension.syncforreddit.ui.expressive;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -238,7 +239,7 @@ final class Viewer {
     @SuppressWarnings("deprecation")
     private static void footInTheGround(Activity activity, View root, boolean shown) {
         android.view.Window window = activity.getWindow();
-        if (window == null || !activity.getClass().getSimpleName().startsWith("MultiImage")) return;
+        if (window == null || !Ids.className(activity).startsWith("MultiImage")) return;
         View decor = window.getDecorView();
         if (!shown) {
             Integer was = bars.remove(decor);

@@ -42,6 +42,12 @@ Tick an item off only once you have checked it, not when you believe it holds.
 - [ ] **A weak map keyed by a view, a screen, or a window is a `ScreenMap`**, and a
       `SyncUpSettings.whenChanged` listener that holds a view passes the view as its owner.
       Otherwise a value that leads back to its key keeps the screen in memory for good.
+- [ ] **Nothing keeps the screen drawing or the phone awake.** A pre-draw listener only writes to
+  a view what the view does not already have, `setClipToOutline` and an icon's tint included,
+  finds resource ids through `Ids`, and does nothing where its feature is off. A timer that
+  repeats stops when its feature is off and when its screen is left. Check with
+  `dumpsys gfxinfo <pkg>` before and after twenty untouched seconds: the frame count must not
+  move.
 - [ ] **`./gradlew :extensions:syncforreddit:lintRelease` passes.** The app runs from API 23, and
   only lint catches a call that does not exist there.
 

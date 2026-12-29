@@ -26,7 +26,8 @@ settings:
     where: Settings > Media > AI pictures
 notes:
   sync_up_ai_check: >-
-    A phone that takes longer than five seconds over a test picture before its first check is
+    A phone that takes longer than five seconds over a test picture before its first
+    check is
     moved to *Only when I ask*.
   sync_up_ai_online_when: >-
     Choosing *Every picture I open* warns first that every picture is uploaded and uses your
@@ -54,6 +55,10 @@ you choose an online service.
       so it only runs when tapped, with its progress shown.
 - **Only the picture on the screen is checked, one at a time.** An album's other pages wait
   until they're swiped to, and a check still running when something else is opened is given up.
+- **It waits a second, and does less by itself.** A picture is only checked automatically once
+  it has been on the screen for a second, and only as a whole. Tapping *Check if AI generated*
+  or *Look harder* also checks pieces of it, for a picture cut out of a larger one. That is more
+  than half the work, and never found anything the whole picture hadn't in testing.
 - **Slow phones are asked first.** Before the first automatic check, a built-in test picture is
   timed once. A phone that takes longer than five seconds is set to *Only when I ask*.
 - **Online services, on your own account.** OpenAI's content provenance check finds OpenAI's

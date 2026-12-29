@@ -80,6 +80,12 @@ public final class AiPatterns {
     /** A test check slower than this makes a phone one that is only checked when asked. */
     private static final long SLOW_MS = 5000;
 
+    /**
+     * How long a picture is looked at before it is checked by itself. A check keeps several cores
+     * busy for a second or more, which a picture only swiped past or glanced at is not worth.
+     */
+    private static final long SETTLED_MS = 1000;
+
     /** How long the patterns' spectra are kept once nothing has been checked. */
     private static final long KEEP_FOR = 90_000;
 
@@ -127,6 +133,8 @@ public final class AiPatterns {
     /** What is known of one picture. */
     private static final class Known {
         PatternMatch.Result quick, deep;
+        /** Whether pieces of it have been looked at, not only the whole. */
+        boolean thorough;
         OnlineCheck.Verdict online;
         String onlineFrom;
     }
@@ -323,12 +331,17 @@ public final class AiPatterns {
         Rect seen = new Rect();
         ViewTreeObserver.OnPreDrawListener onScreen = () -> {
             Shown picture = current(view);
-            if (picture != null && picture.parked && view.isShown()
-                    && view.getGlobalVisibleRect(seen)
-                    && seen.width() * 2 >= view.getWidth()
-                    && seen.height() * 2 >= view.getHeight()) {
+            if (picture != null && picture.parked && mostlyOnScreen(view, seen)) {
                 picture.parked = false;
-                startByItself(view, picture);
+                view.postDelayed(() -> {
+                    if (current(view) != picture) return;
+                    if (mostlyOnScreen(view, seen)) {
+                        startByItself(view, picture);
+                    } else {
+                        // Swiped past: checked if it is come back to.
+                        picture.parked = true;
+                    }
+                }, SETTLED_MS);
             }
             return true;
         };
@@ -345,6 +358,12 @@ public final class AiPatterns {
                 stopFor(v);
             }
         });
+    }
+
+    private static boolean mostlyOnScreen(View view, Rect seen) {
+        return view.isShown() && view.getGlobalVisibleRect(seen)
+                && seen.width() * 2 >= view.getWidth()
+                && seen.height() * 2 >= view.getHeight();
     }
 
     /** The checks that run by themselves, once the picture is on the screen. */
@@ -515,7 +534,13 @@ public final class AiPatterns {
                 return;
             }
             opened = picture.opener.open();
-            PatternMatch.Result result = job.deep
+            // By itself, only the whole picture is looked at, which is less than half the work.
+            // Tapped for, its pieces are too, and looking harder starts with them.
+            PatternMatch.Result quick = job.deep && picture.known().thorough ? null
+                    : engine.check(opened.width, opened.height, opened.rows,
+                    () -> !job.wanted(), job.deep || job.tapped);
+            if (job.deep || job.tapped) picture.known().thorough = true;
+            PatternMatch.Result result = job.deep && (quick == null || quick.found == null)
                     ? engine.deep(opened.width, opened.height, opened.rows, () -> !job.wanted(),
                     done -> {
                         // Redrawn only when the line would move by a visible step, not for every size tried.
@@ -523,8 +548,7 @@ public final class AiPatterns {
                         picture.deepAt = done;
                         if (moved) rerender(job.view, picture);
                     })
-                    : engine.check(opened.width, opened.height, opened.rows,
-                    () -> !job.wanted());
+                    : quick;
             long took = (System.nanoTime() - started) / 1_000_000;
             Logger.printInfo(() -> "ai patterns: " + (job.deep ? "looked harder at " : "")
                     + nameOf(picture.id) + " " + result + " in " + took + "ms ("
@@ -592,7 +616,7 @@ public final class AiPatterns {
         if (took < 0) {
             engine.prepare();
             long started = System.nanoTime();
-            engine.check(TEST_SIDE, TEST_SIDE, AiPatterns::testRows);
+            engine.check(TEST_SIDE, TEST_SIDE, AiPatterns::testRows, () -> false, false);
             took = (System.nanoTime() - started) / 1_000_000;
             device.edit().putLong(SPEED, took).apply();
             long measured = took;

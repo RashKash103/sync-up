@@ -1,5 +1,6 @@
 package app.morphe.extension.syncforreddit.ui.expressive;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -586,7 +587,7 @@ public final class Threads {
             }
             return left;
         }
-        if (row instanceof TextView && row.getClass().getSimpleName().equals("LoadingTextView")) {
+        if (row instanceof TextView && Ids.className(row).equals("LoadingTextView")) {
             return ((TextView) row).getTotalPaddingLeft();
         }
         return -1;

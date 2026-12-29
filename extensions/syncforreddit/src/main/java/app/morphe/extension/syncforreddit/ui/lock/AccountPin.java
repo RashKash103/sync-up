@@ -42,6 +42,7 @@ import java.security.SecureRandom;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * A PIN asked for before an account is opened, beside or instead of the fingerprint Sync asks
@@ -1008,8 +1009,7 @@ public final class AccountPin {
     @Nullable
     private static Drawable glyph(Context context, String named) {
         try {
-            int found = context.getResources()
-                    .getIdentifier(named, "drawable", context.getPackageName());
+            int found = Ids.drawable(named);
             if (found == 0) {
                 return null;
             }

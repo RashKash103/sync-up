@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import java.util.Map;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.ScreenMap;
 
 /**
@@ -81,8 +82,7 @@ final class CheckRow {
     /** A copy of the *Extract text* row, put in after it, or after the device row. */
     private static Row make(View picture, int slot, Row[] both) {
         Context context = picture.getContext();
-        int extract = context.getResources().getIdentifier("image_options_extract_text", "id",
-                context.getPackageName());
+        int extract = Ids.id("image_options_extract_text");
         if (extract == 0) return null;
         View template = null;
         for (View at = picture; at != null && template == null; ) {
@@ -117,11 +117,9 @@ final class CheckRow {
 
         ImageView icon = new ImageView(context);
         String drawing = slot == DEVICE ? "sync_up_ai_sparkle" : "sync_up_ai_cloud";
-        int id = context.getResources().getIdentifier(drawing, "drawable",
-                context.getPackageName());
+        int id = Ids.drawable(drawing);
         if (id == 0) {
-            id = context.getResources().getIdentifier("outline_info_24", "drawable",
-                    context.getPackageName());
+            id = Ids.drawable("outline_info_24");
         }
         if (id != 0) icon.setImageResource(id);
         icon.setScaleType(likeIcon.getScaleType());

@@ -299,6 +299,15 @@ A style may pick defaults for these, but it must not take them over.
   second for as long as it was open, measured with `dumpsys gfxinfo`. The feed's cards name their
   pictures otherwise, which is why only threads did it. Ask only when what the outline is worked
   out from has changed. Count idle frames on every screen a change touches, not only the feed.
+- **So does any other write, off as well as on.** `setClipToOutline(false)` redraws the view even
+  where it is already false, and an icon handed the color it already has redraws too. The viewer
+  ran at the display's full rate this way for as long as a picture was open, in Stock as much as in
+  Glass, because the branch giving things back ran every frame. Ask before writing, on both
+  branches, and return early where the style has worn nothing (`GlassLook.everWorn`,
+  `Parts.nothingWorn`).
+- **`all(root, name)` answers from one walk of the window a frame** (`ViewIndex`), so ask for as
+  many ids as a part needs, and do not walk the window by hand. A view added part of the way
+  through a frame is found on the next.
 
 Each of these cost a round, most of them several.
 

@@ -245,6 +245,16 @@ public final class PatternMatch {
 
     /** Whole picture, then unscaled crops, giving up as soon as `stop` says so. */
     public Result check(int width, int height, Rows rows, Stop stop) throws IOException {
+        return check(width, height, rows, stop, true);
+    }
+
+    /**
+     * @param crops Whether pieces of the picture are looked at as well as the whole of it, for one
+     *              cut out of a larger picture. That is more than half the work, and over 318
+     *              pictures from Reddit it found nothing the whole had not.
+     */
+    public Result check(int width, int height, Rows rows, Stop stop, boolean crops)
+            throws IOException {
         if (Math.min(width, height) < MIN_SIDE) {
             return new Result(null, 0, 0, null, true);
         }
@@ -279,16 +289,16 @@ public final class PatternMatch {
         if (decided.found != null) return decided;
 
         List<double[]> originals = new ArrayList<>();
-        for (int[] size : nativeCrops(height, width)) {
+        for (int[] size : crops ? nativeCrops(height, width) : new ArrayList<int[]>()) {
             originals.add(new double[]{
                     size[0] * (double) planes.h / height, size[1] * (double) planes.w / width});
         }
         if (!originals.isEmpty()) {
-            double[] crops = nativeView(new Map[]{
+            double[] pieces = nativeView(new Map[]{
                     new Map(maps[0], mh, mw), new Map(maps[1], mh / 2, mw / 2),
                     new Map(maps[2], mh / 2, mw / 2)}, planes.h, planes.w, originals, patterns, stop);
             took += ", " + originals.size() + " crops " + ms(System.nanoTime() - t4);
-            Result native_ = strongest(crops, NATIVE, "native");
+            Result native_ = strongest(pieces, NATIVE, "native");
             native_.whole = whole;
             native_.took = took;
             if (native_.found != null) return native_;
