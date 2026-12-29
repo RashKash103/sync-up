@@ -1,3 +1,10 @@
+## [1.22.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.5...v1.22.0-dev.6) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Let the AI label be tapped in an album ([4314731](https://github.com/RashKash103/sync-up/commit/4314731aa89a60f7e01e0a2198a68b70dd9db188))
+* Use far less battery, above all with a picture or a Glass menu open ([85389d0](https://github.com/RashKash103/sync-up/commit/85389d01ddffc81fc324d6c2be8834519a126e9d))
+
 ## [1.22.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.4...v1.22.0-dev.5) (2026-12-28)
 
 ### 🐛 Bug Fixes

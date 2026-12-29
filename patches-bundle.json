@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T21:11:44",
-  "description": "## [1.22.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.4...v1.22.0-dev.5) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* Show each setting once on the Sync Up page, and name settings so they can be told apart ([19330ed](https://github.com/RashKash103/sync-up/commit/19330ed337e6acab6770afce4702ea32fe144a91)), closes [#97](https://github.com/RashKash103/sync-up/issues/97)",
-  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.22.0-dev.5/patches-1.22.0-dev.5.mpp",
+  "created_at": "2026-12-29T18:38:49",
+  "description": "## [1.22.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.22.0-dev.5...v1.22.0-dev.6) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* Let the AI label be tapped in an album ([4314731](https://github.com/RashKash103/sync-up/commit/4314731aa89a60f7e01e0a2198a68b70dd9db188))\n* Use far less battery, above all with a picture or a Glass menu open ([85389d0](https://github.com/RashKash103/sync-up/commit/85389d01ddffc81fc324d6c2be8834519a126e9d))",
+  "download_url": "https://github.com/RashKash103/sync-up/releases/download/v1.22.0-dev.6/patches-1.22.0-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.22.0-dev.5"
+  "version": "1.22.0-dev.6"
 }
