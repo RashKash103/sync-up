@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.syncforreddit.mirrored.MirroredToolbar;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 import app.morphe.extension.syncforreddit.ui.Ids;
@@ -467,16 +468,10 @@ public final class GlassLook {
             }
         }
         for (String name : BUBBLES) {
-            for (View view : all(root, name)) {
-                if (header) {
-                    Palette inUse = palette;
-                    wear(view, () -> inUse.bubble(density));
-                    GlassMotion.pressable(view);
-                } else {
-                    giveBack(view);
-                    GlassMotion.unpressable(view);
-                }
-            }
+            for (View view : all(root, name)) bubble(view, header, palette, density);
+        }
+        for (View view : index.all(root, MirroredToolbar.BUTTON)) {
+            bubble(view, header, palette, density);
         }
         for (String name : BAR_BUTTONS) {
             for (View view : all(root, name)) {
@@ -568,6 +563,17 @@ public final class GlassLook {
      */
     static java.util.List<View> all(View root, String name) {
         return index.all(root, id(name));
+    }
+
+    /** Gives a button in the header its bubble, or takes it back. */
+    private static void bubble(View view, boolean on, Palette palette, float density) {
+        if (on) {
+            wear(view, () -> palette.bubble(density));
+            GlassMotion.pressable(view);
+        } else {
+            giveBack(view);
+            GlassMotion.unpressable(view);
+        }
     }
 
     /**

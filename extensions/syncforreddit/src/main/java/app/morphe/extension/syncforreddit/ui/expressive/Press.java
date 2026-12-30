@@ -3,7 +3,8 @@ package app.morphe.extension.syncforreddit.ui.expressive;
 import android.view.View;
 
 import java.util.Map;
-import java.util.WeakHashMap;
+
+import app.morphe.extension.syncforreddit.mirrored.MirroredToolbar;
 
 /**
  * Icon buttons that change shape as they are pressed: a round state layer that squeezes toward a
@@ -39,6 +40,9 @@ final class Press {
                 }
                 press(button, on, dark, density);
             }
+        }
+        for (View button : ExpressiveLook.all(root, MirroredToolbar.BUTTON)) {
+            press(button, on, dark, density);
         }
         boolean votesAlone = on && !ExpressiveConfig.votes;
         for (String name : VOTES) {
