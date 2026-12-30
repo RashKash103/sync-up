@@ -234,8 +234,9 @@ public final class HiddenPosts {
             try {
                 Bundle arguments = (Bundle) each.invoke(sheet);
                 String feed = arguments == null ? null : arguments.getString("subreddit");
-                // Only a profile's, since the same sheet serves subreddits and search.
-                if (feed != null && authorOf(feed) != null) {
+                // Whatever it is about, a profile or not: the same sheet serves subreddits and
+                // search, and the window may have shown a profile before this.
+                if (feed != null) {
                     return feed;
                 }
             } catch (Throwable ignored) {

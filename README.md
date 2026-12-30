@@ -923,14 +923,19 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   its `u/`, `r/`, and named handles (`ig @name`) tappable, its age, last activity, karma, and
   trophies, and your private note about it. Communities lists where it posts and comments, from
   Project Arctic Shift's record of everything it has written, or from its latest few hundred
-  posts and comments when the archive is not answering, which the page says. An optional
-  Messages tab, under Settings → Post options → Profiles, finds the messages you have exchanged
-  with the account by reading your inbox and sent messages 500 at a time.
+  posts and comments when the archive is not answering, which the page says. Messages
+  finds the messages you have exchanged with the account by reading your inbox and sent messages
+  500 at a time, once you open it. *Swipe between tabs*,
+  off until you turn it on, changes tabs with a swipe: swiping right goes back only from the
+  first tab, and a post's own swipe actions come first where they are on. X and Instagram accounts
+  read through a mirror have tabs too, with an About page of what the mirror knows, X's replies
+  and media, and Instagram's reels.
 - <a name="tidy-the-profile-page"></a>**Tidy the profile page** ([read more](https://rashkash103.github.io/sync-up/patches/interface/tidy-the-profile-page/)) — Moves Message, Follow, Friend, Tag user,
   Paint user, Trophies, Share, and Block from the row under a profile's name to the top of its
   ⋮ menu, with a search of the account's posts and Sync's own *More actions* last. The line with
   the karma also says the account's age, when it was last active, and how many trophies it
-  has, and the toolbar's sort button shows the picture of the sort in use.
+  has, and the toolbar's sort button shows the picture of the sort in use. It can be turned off
+  under Settings → Post options → Profiles.
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** ([read more](https://rashkash103.github.io/sync-up/patches/interface/stop-comments-ghosting-as-a-thread-folds/)) — Collapsing or expanding a comment draws the
   thread twice over for a moment. Folds the comments away into the space they occupy instead,
   so nothing is drawn over anything.

@@ -166,7 +166,13 @@ public final class Instagram {
 
     /** @return Where to ask that instance for an author's own posts. */
     public static String timelineAt(String instance, String handle, @Nullable String cursor) {
-        String where = instance + "/" + Uri.encode(handle) + "?json=true";
+        return timelineAt(instance, handle, false, cursor);
+    }
+
+    /** @param reels Whether the account's reels alone are wanted, rather than everything. */
+    public static String timelineAt(String instance, String handle, boolean reels,
+                                    @Nullable String cursor) {
+        String where = instance + "/" + Uri.encode(handle) + (reels ? "/reels" : "") + "?json=true";
         return cursor == null || cursor.isEmpty()
                 ? where
                 : where + "&cursor=" + Uri.encode(cursor);

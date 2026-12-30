@@ -29,7 +29,10 @@ public final class ProfileMenuSheet extends AbstractSelectionDialogBottomSheet {
             name = Y3();
         } catch (Throwable ignored) {
         }
-        return name == null ? "Profile" : "u/" + name;
+        if (name == null) {
+            return "Profile";
+        }
+        return ProfileTabs.isMirrored(name) ? name : "u/" + name;
     }
 
     @Override

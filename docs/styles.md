@@ -207,6 +207,13 @@ has to say how each is drawn:
   color as well as on the page.
 - **The mode and the style can change under an open profile.** The row notes what it was drawn
   for, and it and its pages are made again on the next frame.
+- **Against the toolbar or the status bar, the tabs are the foot of one bar.** `barColor` paints
+  them in the toolbar's two coats as they come within a few dp of it, and they have the same room over
+  them as under, so they sit in the middle of the band at every point of the scroll. Look at a
+  header part way through a scroll, and with the toolbar down over a scrolled feed, in each style.
+- **A swipe moves the page, not the tabs.** `ProfileSwipe` slides the feed's frame, which holds
+  the feed and our pages alike, so a style has nothing to draw for it.
+- **A mirrored account's tabs and About page are the same row and sections**, with its own rows.
 
 ### Settings
 

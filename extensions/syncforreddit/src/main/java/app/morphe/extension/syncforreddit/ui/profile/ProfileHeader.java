@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.syncforreddit.mirrored.MirroredAbout;
 import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.ScreenMap;
 
@@ -25,11 +26,14 @@ import app.morphe.extension.syncforreddit.ui.ScreenMap;
  */
 final class ProfileHeader {
     /** Sync's own words on that line, which are the only thing it ever writes there. */
-    private static final Pattern KARMA = Pattern.compile("[\\d,.]+[kKmM]? karma");
+    private static final Pattern KARMA = Pattern.compile(
+            "([\\p{Nd}][\\p{Nd},.'\u2019\u00a0\u202f\u066c]*)([kKmMbB]?) (karma|followers)");
 
     private static final String APART = " · ";
 
     private static final ExecutorService asking = Executors.newSingleThreadExecutor();
+    /** Apart from the other, since a mirror that is slow must not hold a Reddit profile up. */
+    private static final ExecutorService waiting = Executors.newSingleThreadExecutor();
 
     /** What a line is to say while one account's profile is up. */
     private static final class Said {
@@ -40,6 +44,8 @@ final class ProfileHeader {
         volatile String own = "";
         /** What follows them, once it is known. */
         volatile String more = "";
+        /** Whether the profile has gone, and the line is Sync's again. */
+        volatile boolean left;
 
         Said(String name, View chips) {
             this.name = name;
@@ -52,6 +58,32 @@ final class ProfileHeader {
     private ProfileHeader() {
     }
 
+    /** @return Sync's words with the number's thousands separated, which Sync writes bare. */
+    static String grouped(String own) {
+        java.util.regex.Matcher found = KARMA.matcher(own);
+        if (!found.matches() || !found.group(2).isEmpty()) {
+            return own;
+        }
+        try {
+            // One already grouped is not a number to this, and is left as it is.
+            return Ages.count(Long.parseLong(found.group(1))) + " " + found.group(3);
+        } catch (NumberFormatException ex) {
+            return own;
+        }
+    }
+
+    /** Leaves the line to Sync, once the window has gone on to something other than a profile. */
+    static void leave(ViewGroup appBar) {
+        int id = Ids.id("toolbar_title_description");
+        View line = id == 0 ? null : appBar.findViewById(id);
+        if (line instanceof TextView) {
+            synchronized (lines) {
+                Said said = lines.get(line);
+                if (said != null) said.left = true;
+            }
+        }
+    }
+
     static void dress(ViewGroup appBar, View chips, String name) {
         int id = Ids.id("toolbar_title_description");
         View found = id == 0 ? null : appBar.findViewById(id);
@@ -62,7 +94,8 @@ final class ProfileHeader {
         Said said;
         synchronized (lines) {
             Said was = lines.get(line);
-            if (was != null && was.name.equalsIgnoreCase(name) && was.chips.get() == chips) {
+            if (was != null && was.name.equalsIgnoreCase(name) && was.chips.get() == chips
+                    && !was.left) {
                 return;
             }
             if (was == null) {
@@ -70,6 +103,31 @@ final class ProfileHeader {
             }
             said = new Said(name, chips);
             lines.put(line, said);
+        }
+        if (ProfileTabs.isMirrored(name)) {
+            waiting.execute(() -> {
+                MirroredAbout about = MirroredAbout.waitFor(name, 20_000);
+                if (about == null) {
+                    return;
+                }
+                StringBuilder words = new StringBuilder();
+                if (about.posts >= 0) {
+                    words.append(APART).append(Ages.count(about.posts))
+                            .append(about.posts == 1 ? " post" : " posts");
+                }
+                if (!about.joined.isEmpty()) {
+                    words.append(APART).append("joined").append(about.joined.replace("Joined", ""));
+                }
+                if (!about.verified.isEmpty()) {
+                    words.append(APART).append("verified");
+                }
+                if (about.isPrivate) {
+                    words.append(APART).append("private");
+                }
+                said.more = words.toString();
+                line.postInvalidate();
+            });
+            return;
         }
         asking.execute(() -> {
             ProfileData.About about = ProfileData.about(name);
@@ -110,7 +168,8 @@ final class ProfileHeader {
                 said = lines.get(view);
             }
             View chips = said == null ? null : said.chips.get();
-            if (chips == null || !chips.isAttachedToWindow()) {
+            if (chips == null || said.left || !chips.isAttachedToWindow()
+                    || chips.getVisibility() != View.VISIBLE) {
                 return true;
             }
             CharSequence text = view.getText();
@@ -123,7 +182,11 @@ final class ProfileHeader {
             int ours = now.indexOf(APART);
             String own = ours >= 0 ? now.substring(0, ours) : now;
             if (KARMA.matcher(own).matches()) {
-                said.own = own;
+                if (ours >= 0 && said.own.isEmpty()) {
+                    // Still the last profile's, which Sync is about to write over.
+                    return true;
+                }
+                said.own = grouped(own);
             } else if (!own.trim().isEmpty()) {
                 return true;
             }

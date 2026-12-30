@@ -1,5 +1,8 @@
 ---
 patch: Tidy the profile page
+settings:
+  - key: sync_up_profile_tidy
+    where: Settings > Post options
 capture:
   profile-menu:
     settings: {ui_mode_new: 1}
@@ -31,8 +34,13 @@ says more about the account over its name.
 - **The sort button shows the sort.** The toolbar's sort button is drawn with the picture of the
   sort in use, the same one Sync's sort sheet gives it, so it can be told once the header has
   scrolled away.
+- **It can be turned off** in the app, which puts Sync's own row and header back.
+
+<!-- settings -->
 
 ## Limits
 
 - **Search finds posts, not comments.** Reddit's search has nothing for comments.
-- **A mirrored Instagram or X account is left as it was.**
+- **An X or Instagram account read through a mirror has fewer actions.** Tag user, Paint user, and
+  Share are in ⋮, *Open in browser* stays in the row, and the line over the name has its posts
+  and, on X, when it joined. This follows *Tabs on X and Instagram profiles*.

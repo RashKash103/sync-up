@@ -50,6 +50,14 @@ public class SettingsSingleton {
         public boolean exitConfirmation;
         /** {@code Navigation bar position} under Comments: 0 left, 1 center, 2 right. */
         public boolean transparentStatus;
+        /** The large header over a feed, which scrolls away with it. */
+        public boolean toolbarExpanded;
+
+        /** Whether swiping a post in a feed offers the reader's swipe actions. */
+        public boolean postSwipeActions;
+
+        /** Whether swiping a post in a feed hides it, which comes before those. */
+        public boolean swipeHidePosts;
 
         public int commentNavigationPosition;
 

@@ -108,6 +108,32 @@ public final class XStatusTest {
                 "Lost the followers: " + timeline.who.followers);
         check(timeline.who.posts > 1000, "Lost the post count: " + timeline.who.posts);
         check(timeline.who.bio.length() > 0, "Lost the biography");
+        check("blue".equals(timeline.who.verified), "Lost the badge: " + timeline.who.verified);
+        check("Joined March 2006".equals(timeline.who.joined), "Lost when it joined");
+        check(timeline.who.media == 2976, "Lost the media count: " + timeline.who.media);
+        check(!timeline.who.isProtected, "A public account read as protected");
+        check(timeline.who.location.isEmpty() && timeline.who.website.isEmpty(),
+                "Read a place or a website the account does not give");
+
+        XStatus.Account card = XStatus.readTimeline("<div class=\"profile-card\">"
+                + "<a class=\"profile-card-fullname\" href=\"/a\" title=\"A\">A "
+                + "<div class=\"icon-container\"><span class=\"icon-lock\"></span></div></a>"
+                + "<div class=\"verified-icon business\"></div>"
+                + "<div class=\"profile-location\"><span><div class=\"icon-container\">"
+                + "<span class=\"icon-location\" title=\"\"></span></div></span>"
+                + "<span>Nowhere &amp; back</span></div>"
+                + "<div class=\"profile-location\"><span><div class=\"icon-container\">"
+                + "<span class=\"icon-location\" title=\"\"></span></div></span>"
+                + "<span>Based in Iceland</span></div>"
+                + "<div class=\"profile-website\"><span><div class=\"icon-container\">"
+                + "<span class=\"icon-link\" title=\"\"></span></div>"
+                + "<a href=\"https://example.com/a?b=1&amp;c=2\">example.com/a</a></span></div>"
+                + "<div class=\"profile-joindate\"></div><ul class=\"profile-statlist\"></ul>").who;
+        check("business".equals(card.verified) && card.isProtected, "Lost the badge or the lock");
+        check("Nowhere & back".equals(card.location), "Lost the place: " + card.location);
+        check("Iceland".equals(card.basedIn), "Lost where it is based: " + card.basedIn);
+        check("https://example.com/a?b=1&c=2".equals(card.website)
+                && "example.com/a".equals(card.websiteSays), "Lost the website: " + card.website);
         check(timeline.who.avatar.contains("pbs.twimg.com"),
                 "The picture was not where the page puts it: " + timeline.who.avatar);
         check(timeline.posts.size() > 10, "Lost the posts: " + timeline.posts.size());

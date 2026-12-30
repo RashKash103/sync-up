@@ -38,6 +38,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.mirrored.Mirrored;
+import app.morphe.extension.syncforreddit.mirrored.MirroredAbout;
 import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.ScreenMap;
 import app.morphe.extension.syncforreddit.ui.expressive.ProfileParts;
@@ -63,6 +65,9 @@ final class ProfilePages {
 
     /** The pages made for each app bar's profile, by what each is. */
     private static final Map<View, Map<String, ScrollView>> made = new ScreenMap<>();
+
+    /** What is hidden under a page, for that and nothing else to be shown again. */
+    private static final Map<View, Boolean> covered = new ScreenMap<>();
 
     private ProfilePages() {
     }
@@ -95,8 +100,17 @@ final class ProfilePages {
     private static void feedShown(ViewGroup frame, boolean shown) {
         for (int i = 0; i < frame.getChildCount(); i++) {
             View child = frame.getChildAt(i);
-            if (!PAGES.equals(child.getTag())) {
-                child.setVisibility(shown ? View.VISIBLE : View.INVISIBLE);
+            if (PAGES.equals(child.getTag())) {
+                continue;
+            }
+            // The inbox shares the frame, and is put away and shown by Sync, so only what was
+            // hidden here is shown again, and only where Sync has not put it away since.
+            if (!shown && child.getVisibility() == View.VISIBLE) {
+                child.setVisibility(View.INVISIBLE);
+                covered.put(child, true);
+            } else if (shown && covered.remove(child) != null
+                    && child.getVisibility() == View.INVISIBLE) {
+                child.setVisibility(View.VISIBLE);
             }
         }
     }
@@ -167,9 +181,37 @@ final class ProfilePages {
         }
     }
 
+    /**
+     * A page, which takes a drag up or down wherever it begins. Android's own leaves one that
+     * begins on a link or a button alone where everything already fits, there being nothing to
+     * scroll, and the header could then be neither closed nor opened from a short page.
+     */
+    private static final class Page extends ScrollView {
+        Page(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(android.view.MotionEvent event) {
+            asking = true;
+            try {
+                return super.onInterceptTouchEvent(event);
+            } finally {
+                asking = false;
+            }
+        }
+
+        private boolean asking;
+
+        @Override
+        public boolean canScrollVertically(int direction) {
+            return asking || super.canScrollVertically(direction);
+        }
+    }
+
     private static ScrollView make(Context context, String page, String name,
                                    @Nullable View chips) {
-        ScrollView scroll = new ScrollView(context);
+        ScrollView scroll = new Page(context);
         scroll.setFillViewport(true);
         scroll.setNestedScrollingEnabled(true);
         scroll.setVerticalScrollBarEnabled(false);
@@ -199,6 +241,10 @@ final class ProfilePages {
 
     private static void about(LinearLayout column, String name, @Nullable View chips) {
         Context context = column.getContext();
+        if (ProfileTabs.isMirrored(name)) {
+            aboutMirrored(column, name);
+            return;
+        }
         View waiting = waiting(column);
         // Not kept by the page: the chip row belongs to Sync, which may make another.
         WeakReference<View> row = new WeakReference<>(chips);
@@ -261,6 +307,85 @@ final class ProfilePages {
                     });
         }
         settle(account);
+    }
+
+    /** How long to wait for the instance, which the profile's header asked as it opened. */
+    private static final long MIRROR_WAIT_MS = 20_000;
+
+    /** An account on X or Instagram, from everything the mirror said about it. */
+    private static void aboutMirrored(LinearLayout column, String name) {
+        Context context = column.getContext();
+        View waiting = waiting(column);
+        asking.execute(() -> {
+            MirroredAbout about = MirroredAbout.waitFor(name, MIRROR_WAIT_MS);
+            column.post(() -> {
+                column.removeView(waiting);
+                if (about == null) {
+                    LinearLayout none = section(column, "Account");
+                    words(none, "Your mirror didn't say anything about this account.", true);
+                    settle(none);
+                } else {
+                    if (!about.bio.isEmpty()) {
+                        LinearLayout bio = section(column, "Bio");
+                        linkify(words(bio, "", false), about.bio, about.source);
+                        settle(bio);
+                    }
+                    mirroredAccount(section(column, "On " + about.source.named), name, about);
+                }
+                note(section(column, "Private note"), context, name);
+            });
+        });
+    }
+
+    private static void mirroredAccount(LinearLayout account, String name, MirroredAbout about) {
+        String called = about.fullname.isEmpty() ? name : about.fullname;
+        row(account, about.verified.isEmpty() ? "outline_person_24" : "outline_check_circle_24",
+                called, (about.verified.isEmpty() ? name : name + ", " + lowered(about.verified))
+                        + (about.pronouns.isEmpty() ? "" : ", " + about.pronouns),
+                () -> outside(account.getContext(), about.source.accountAt(name.substring(1))));
+        if (about.isPrivate) {
+            row(account, "outline_lock_24", "Private account",
+                    "Only the followers it approves see its posts", null);
+        }
+        if (about.followers >= 0) {
+            row(account, "outline_supervisor_account_24",
+                    Ages.count(about.followers) + (about.followers == 1 ? " follower" : " followers"),
+                    about.following < 0 ? "" : "Following " + Ages.count(about.following), null);
+        }
+        if (about.posts >= 0) {
+            List<String> also = new ArrayList<>();
+            if (about.media > 0) also.add(Ages.count(about.media) + " photos and videos");
+            if (about.likes > 0) also.add(Ages.count(about.likes) + " likes given");
+            row(account, "outline_bar_chart_24",
+                    Ages.count(about.posts) + (about.posts == 1 ? " post" : " posts"),
+                    android.text.TextUtils.join(", ", also), null);
+        }
+        if (!about.joined.isEmpty()) {
+            row(account, "outline_cake_24", about.joined, "", null);
+        }
+        if (!about.location.isEmpty()) {
+            row(account, "sync_up_ic_place", about.location, "", null);
+        }
+        for (MirroredAbout.Link link : about.links) {
+            String address = link.address.replaceFirst("^https?://(www\\.)?", "");
+            row(account, "outline_link_24", link.says,
+                    address.equals(link.says) || address.equals(link.says + "/") ? "" : address,
+                    () -> open(account.getContext(), link.address));
+        }
+        settle(account);
+    }
+
+    private static String lowered(String words) {
+        return Character.toLowerCase(words.charAt(0)) + words.substring(1);
+    }
+
+    /** Hands an account's own page to whatever opens that service, as *Open on X* does. */
+    private static void outside(Context context, String address) {
+        try {
+            y7.a.X(context, address);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "profile: could not leave for " + address + ": " + ex);
+        }
     }
 
     private static void note(LinearLayout section, Context context, String name) {
@@ -401,7 +526,7 @@ final class ProfilePages {
                     }
                     drawMessages(list, conversation, name);
                     status.setText(summary(conversation, name));
-                    further.setVisibility(conversation.done() ? View.GONE : View.VISIBLE);
+                    offerMore(further, conversation);
                 });
             });
         };
@@ -410,16 +535,25 @@ final class ProfilePages {
         if (conversation.looked > 0) {
             drawMessages(list, conversation, name);
             status.setText(summary(conversation, name));
-            further.setVisibility(conversation.done() ? View.GONE : View.VISIBLE);
+            offerMore(further, conversation);
         } else {
             look[0].run();
         }
+    }
+
+    /** The button under the count: the next few pages, or the same ones again after a failure. */
+    private static void offerMore(TextView further, ProfileData.Conversation conversation) {
+        further.setText(conversation.failed ? "Try again" : "Look further");
+        further.setVisibility(conversation.done() ? View.GONE : View.VISIBLE);
     }
 
     private static String summary(ProfileData.Conversation conversation, String name) {
         int found;
         synchronized (conversation.found) {
             found = conversation.found.size();
+        }
+        if (conversation.failed) {
+            return "Reddit did not answer, so some of your messages could not be checked.";
         }
         if (conversation.looked == 0) {
             return "You have no messages.";
@@ -653,7 +787,7 @@ final class ProfilePages {
         int picture = icon == null ? 0 : Ids.drawable(icon);
         if (picture != 0) row.d(picture);
         row.k(title);
-        row.h(under);
+        if (!under.isEmpty()) row.h(under);
         if (tapped != null) {
             row.setOnClickListener(view -> tapped.run());
         } else {
@@ -670,7 +804,16 @@ final class ProfilePages {
      * into something that opens. Each goes through Sync's own link handling, so a Reddit one
      * opens in the app and an Instagram or X one goes to a mirror where one is set up.
      */
+    /** A handle written as every service writes one, where it is known which service this is. */
+    private static final java.util.regex.Pattern A_HANDLE =
+            java.util.regex.Pattern.compile("(?<![\\w@/.])@([A-Za-z0-9_](?:[A-Za-z0-9_.]*[A-Za-z0-9_])?)");
+
     private static void linkify(TextView view, String words) {
+        linkify(view, words, null);
+    }
+
+    /** @param on The service the words were written on, whose handles are written bare. */
+    private static void linkify(TextView view, String words, @Nullable Mirrored.Source on) {
         SpannableString text = new SpannableString(words);
         Linkify.addLinks(text, Linkify.WEB_URLS);
         for (URLSpan span : text.getSpans(0, text.length(), URLSpan.class)) {
@@ -678,6 +821,13 @@ final class ProfilePages {
             int end = text.getSpanEnd(span);
             text.removeSpan(span);
             text.setSpan(new Opens(span.getURL()), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        java.util.regex.Matcher handle = on == null ? null : A_HANDLE.matcher(words);
+        while (handle != null && handle.find()) {
+            if (text.getSpans(handle.start(), handle.end(), ClickableSpan.class).length == 0) {
+                text.setSpan(new Opens(on.accountAt(handle.group(1))), handle.start(),
+                        handle.end(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
         }
         for (Handles.Found found : Handles.in(words)) {
             if (text.getSpans(found.start, found.end, ClickableSpan.class).length > 0) {

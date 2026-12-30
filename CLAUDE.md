@@ -485,6 +485,11 @@ layout — which costs no file at all and is what the id is for.
   that APK with `--exclusive -e`. Of what Patcheddit 2.6.1 and HK Morphe Patches 1.10.0 wrap,
   only this one was found by shape. Their Spoof client wraps `Lw8/b;->c`/`->f` and the
   user-agent getter, and ours follow the strings into the moved body.
+- **A stub has to say what its class extends, or R8 deletes the `instanceof` that asks.** `tb.a`,
+  a post row's holder, was stubbed as a plain class, so `holder instanceof tb.a` on what
+  `RecyclerView.getChildViewHolder` hands back was judged impossible and compiled as `false`, with
+  everything after it removed. Nothing warned, and a log taking the holder as an `Object` said it
+  was one. The tell is `dexdump -d` showing no `instance-of` in the method.
 - **Two methods on a class can have the same signature.** `Loc/c;` has both `u()V` and `p()V`,
   so a predicate matching "no parameters, returns void, on `Loc/c;`" finds the wrong one. Anchor
   on what guards or surrounds the call instead.
@@ -3552,6 +3557,37 @@ search panel calls, and opens Sync's own search results.
 `outline_whatshot_24`, `outline_bar_chart_24`, `outline_trending_down_24`) and marks the chosen
 one, and the sort chip draws it too. The toolbar's sort button is the one place it was missing;
 the new icon is tinted with the color read off the pixels of the one it replaces.
+
+**One drag on a profile has several takers, and Sync's drag layout sees it first.** `ac/a` holds the
+screen and only ever drags it right, so `ProfileSwipe` is asked at index 0 of its two touch
+methods and takes the drag for the tab before or after. Three things it has to know. Sync's
+`VideoHelperView` lies over the feed always, invisible and passing every touch through, so
+counting it as something on the page turned every swipe down. **Swiping a post is two settings**:
+`post_swipe_actions`, on until turned off, and `swipe_hide_posts_new`, which comes before it; both
+are left drags, on post rows and never on a comment's. And **a drag nobody takes ends as a tap on
+the row under it**, since the row is as wide as the screen: Sync opens the post, with or without
+this patch, so a left swipe past the last tab is taken and springs back.
+
+**What a mirror says about an account is asked once.** Sync's header asks for the account as it
+opens, and the mirror's interceptor keeps the rest of that answer in `MirroredAbout` for the line
+over the name and the About page, which wait for it rather than asking again. X's tabs are other
+pages of the instance (`/with_replies`, and `/media?view=timeline`, since an instance may draw
+media as a grid with no words), answered under Sync's *Comments* and *Submitted*; Instagram's
+Reels is `/reels?json=true` under *Submitted*. With the tabs turned off both answer as before.
+**An X handle is at most fifteen characters**, so a longer made-up one opens the browser.
+
+**The main screen shows a profile in the views every other feed uses, so leaving one closes
+nothing.** `ChipWrapper.c` sets the profile's chip row `GONE` and shows the feed's own; the row
+stays attached, and nothing dresses a profile then. Code asking only `isAttachedToWindow()` left
+the tabs, the karma line, the sort button's picture, and the profile's ⋮ menu over r/all.
+`ProfileLeft` watches the row's own visibility and gives everything back before the next feed's
+first frame. Anything added to a shared header has to be tried by opening a profile from the search
+panel in the main screen and pressing back; a link opens a window of its own and hides this. The
+inbox shares the feed's frame as well, so only what a page hid may be shown again.
+
+**Android's `ScrollView` will not take a drag that begins on something tappable where its content
+already fits**, so a short page could neither open nor close the header from its links and rows,
+and left it half open. `ProfilePages.Page` answers `canScrollVertically` while it is deciding.
 
 ### The flair list: two endpoints, a 403, and a cache
 

@@ -1,5 +1,6 @@
 package app.morphe.extension.syncforreddit.ui.profile;
 
+import java.text.NumberFormat;
 import java.util.Locale;
 
 /** How long ago something was, in the words a profile uses. Plain Java, tested on a desktop. */
@@ -54,9 +55,9 @@ public final class Ages {
         return plural(since / YEAR, "year") + " ago";
     }
 
-    /** @return A number with its thousands separated, as {@code 433,833}. */
+    /** @return A number with its thousands separated, the way the phone's language writes them. */
     public static String count(long number) {
-        return String.format(Locale.US, "%,d", number);
+        return NumberFormat.getIntegerInstance(Locale.getDefault()).format(number);
     }
 
     private static String plural(long count, String word) {

@@ -40,6 +40,11 @@ public abstract class RecyclerView extends ViewGroup {
         return null;
     }
 
+    /** {@code getChildViewHolder(View)}. */
+    public c0 j0(View child) {
+        return null;
+    }
+
     /**
      * What a row is drawn into, and the view it holds: a row of a settings screen is drawn
      * through one, and reaching into that view is how a row shows anything the app does not.

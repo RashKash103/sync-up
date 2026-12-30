@@ -103,6 +103,8 @@ final class ProfileData {
         boolean inboxDone;
         boolean sentDone;
         int looked;
+        /** Whether the last ask ended early because Reddit did not answer. */
+        volatile boolean failed;
 
         boolean done() {
             return inboxDone && sentDone;
@@ -328,15 +330,20 @@ final class ProfileData {
         if (RedditCredentials.asTheReader() == null) {
             return false;
         }
+        // A page Reddit did not answer is not the end of the folder: the cursor stays where it
+        // was, so asking again carries on from there.
+        conversation.failed = false;
         for (int page = 0; page < MESSAGE_PAGES_PER_ASK && !conversation.done(); page++) {
             if (!conversation.inboxDone) {
                 conversation.inboxAfter = folder("inbox", name, conversation,
                         conversation.inboxAfter, true);
+                if (conversation.failed) break;
                 conversation.inboxDone = conversation.inboxAfter == null;
             }
             if (!conversation.sentDone) {
                 conversation.sentAfter = folder("sent", name, conversation,
                         conversation.sentAfter, false);
+                if (conversation.failed) break;
                 conversation.sentDone = conversation.sentAfter == null;
             }
         }
@@ -346,7 +353,10 @@ final class ProfileData {
         return true;
     }
 
-    /** @return The cursor to the next page of the folder, or null where it has ended. */
+    /**
+     * @return The cursor to the next page of the folder, or null where it has ended. Where Reddit
+     *         did not answer, the cursor it was handed, with the conversation marked as failed.
+     */
     @Nullable
     private static String folder(String folder, String name, Conversation conversation,
                                  @Nullable String after, boolean fromThem) {
@@ -355,7 +365,8 @@ final class ProfileData {
                 + (after == null ? "" : "&after=" + encode(after)), true);
         JSONObject data = said == null ? null : said.optJSONObject("data");
         if (data == null) {
-            return null;
+            conversation.failed = true;
+            return after;
         }
         JSONArray children = data.optJSONArray("children");
         for (int i = 0; children != null && i < children.length(); i++) {

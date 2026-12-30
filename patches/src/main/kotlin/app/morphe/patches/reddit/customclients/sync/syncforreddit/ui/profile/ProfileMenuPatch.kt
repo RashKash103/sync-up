@@ -6,11 +6,13 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.api.redditCredentialsPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patches.util.requireExtensionMethods
 import com.android.tools.smali.dexlib2.AccessFlags
 
@@ -28,6 +30,30 @@ private val SHEETS = listOf(
     "Lapp/morphe/extension/syncforreddit/ui/profile/ProfileMenuSheet;",
     "Lapp/morphe/extension/syncforreddit/ui/profile/SearchUserInput;",
 )
+
+private const val TIDY = "sync_up_profile_tidy"
+
+internal val profileMenuSettingsPatch = resourcePatch(
+    description = "Adds the tidier profile page's switch to the posts settings.",
+) {
+    execute {
+        GatheredSettings.gather(
+            "Profiles",
+            "",
+            ours = listOf(TIDY),
+            icon = "outline_person_outline_24",
+        )
+
+        document(PROFILE_SETTINGS_SCREEN).use { document ->
+            profilesCategory(document).addSwitch(
+                TIDY,
+                "Tidy the profile page",
+                "The actions about a user in \u22ee, and more about the account over its name",
+                true,
+            )
+        }
+    }
+}
 
 /**
  * Tidies a profile's header.
@@ -47,7 +73,7 @@ val profileMenuPatch = bytecodePatch(
 ) {
     category("5. Interface")
 
-    dependsOn(sharedExtensionPatch, redditCredentialsPatch)
+    dependsOn(sharedExtensionPatch, redditCredentialsPatch, profileMenuSettingsPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

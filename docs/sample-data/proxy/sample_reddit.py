@@ -842,6 +842,56 @@ def x_item(handle: str, entry: dict, status: str, extra_class: str = "") -> str:
             f'</div></div></div>')
 
 
+def x_profile(handle: str, account: dict, tab: str) -> str:
+    """An account's own page: its card, and its posts, replies, or media."""
+    name = html.escape(account.get("name", handle))
+    icon = '<div class="icon-container"><span class="icon-{}" title=""></span></div>'
+    badge = (f'<div class="verified-icon {account["verified"]}"></div>'
+             if account.get("verified") else "")
+    lock = icon.format("lock") if account.get("protected") else ""
+    extra = ""
+    for place in (account.get("location"),
+                  f'Based in {account["based"]}' if account.get("based") else None):
+        if place:
+            extra += (f'<div class="profile-location"><span>{icon.format("location")}</span>'
+                      f'<span>{html.escape(place)}</span></div>')
+    if account.get("website"):
+        extra += (f'<div class="profile-website"><span>{icon.format("link")}'
+                  f'<a href="https://{account["website"]}">{account["website"]}</a></span></div>')
+    joined = account.get("joined", "Joined May 2015")
+    stats = "".join(f'<li><span class="profile-stat-header">{said}</span>'
+                    f'<span class="profile-stat-num">{account.get(key, 0):,}</span></li>'
+                    for said, key in (("Tweets", "tweets"), ("Following", "following"),
+                                      ("Followers", "followers"), ("Likes", "likes")))
+    posts = (world()["x"].get("posts") or {}).items()
+    own = [(at, post) for at, post in posts if post["author"] == handle]
+    if tab == "media":
+        own = [(at, post) for at, post in own if post.get("picture")]
+    if tab == "with_replies":
+        own += [(str(int(at) + n + 1), reply) for at, post in posts
+                for n, reply in enumerate(post.get("thread") or []) if reply["author"] == handle]
+        own.sort(key=lambda each: each[1].get("hours", 1))
+    items = ("" if account.get("protected")
+             else "".join(x_item(handle, post, at) for at, post in own))
+    return (f'<!DOCTYPE html><html lang="en"><head><title>{name} (@{handle}) | shitter</title></head>'
+            f'<body class="fixed-nav"><div class="container"><div class="profile-tabs">'
+            f'<div class="profile-tab sticky"><div class="profile-card"><div class="profile-card-info">'
+            f'<a class="profile-card-avatar" href="/pic/profile_images%2F{handle}.png">'
+            f'<img src="/pic/profile_images%2F{handle}_400x400.png" alt="" /></a>'
+            f'<div class="profile-card-tabs-name"><a class="profile-card-fullname" href="/{handle}" '
+            f'title="{name}">{name}{lock}</a>{badge}<a class="profile-card-username" '
+            f'href="/{handle}" title="@{handle}">@{handle}</a></div></div>'
+            f'<div class="profile-card-extra"><div class="profile-bio"><p dir="auto">'
+            f'{html.escape(account.get("bio", ""))}</p></div>{extra}'
+            f'<div class="profile-joindate"><a href="/{handle}/about" title="{joined}">'
+            f'{icon.format("calendar")} {joined}</a></div><div class="profile-card-extra-links">'
+            f'<ul class="profile-statlist">{stats}</ul></div></div></div>'
+            f'<div class="photo-rail-card"><div class="photo-rail-header"><a href="/{handle}/media">'
+            f'{icon.format("picture")} {account.get("media", 0):,} Photos and videos</a></div></div>'
+            f'</div><div class="timeline-container"><div class="timeline">{items}</div></div>'
+            f'</div></div></body></html>')
+
+
 def answer_x(flow: http.HTTPFlow) -> bool:
     path = flow.request.path.split("?", 1)[0]
     worlds = world().get("x") or {}
@@ -854,6 +904,13 @@ def answer_x(flow: http.HTTPFlow) -> bool:
     if path == "/about" or path == "/":
         flow.response = http.Response.make(200, b"<html><title>shitter</title></html>",
                                            {"Content-Type": "text/html"})
+        return True
+    profile = re.fullmatch(r"/([A-Za-z0-9_]+)(?:/(with_replies|media))?", path)
+    if profile and profile.group(1) in (worlds.get("accounts") or {}):
+        page = x_profile(profile.group(1), worlds["accounts"][profile.group(1)],
+                         profile.group(2) or "")
+        flow.response = http.Response.make(200, page.encode(),
+                                           {"Content-Type": "text/html; charset=utf-8"})
         return True
     status = re.fullmatch(r"/([A-Za-z0-9_]+)/status/(\d+)", path)
     if not status or status.group(2) not in (worlds.get("posts") or {}):
@@ -888,6 +945,31 @@ def answer_instagram(flow: http.HTTPFlow) -> bool:
         return serve_picture(flow)
     if path in ("/", "/api/info", "/api/status"):
         answer(flow, {"version": "sample"})
+        return True
+    profile = re.fullmatch(r"/([A-Za-z0-9_.]+)(/reels)?", path)
+    if profile and profile.group(1) in (worlds.get("accounts") or {}):
+        handle, account = profile.group(1), worlds["accounts"][profile.group(1)]
+        items = []
+        for at, (code, post) in enumerate((worlds.get("posts") or {}).items()):
+            if post["author"] != handle or (profile.group(2) and not post.get("reel")):
+                continue
+            drawn = (f"https://scontent.cdninstagram.com/v/sample-{post['picture']['scene']}-"
+                     f"{post['picture']['seed']}-1600x1200.png")
+            # Instagram writes when a post was made into its id.
+            made = int(created(post.get("hours", 1)) * 1000) - 1314220021721
+            items.append({"id": str(made << 23 | at), "shortcode": code, "image_url": drawn,
+                          "caption": post["caption"], "thumbnail": drawn})
+        answer(flow, {"info": {
+            "username": handle, "display_name": account.get("name", handle),
+            "biography": account.get("bio", ""), "followers": str(account.get("followers", 0)),
+            "following": str(account.get("following", 0)),
+            "media_count": str(account.get("media", len(items))),
+            "is_verified": account.get("verified", False), "is_private": False,
+            "pronouns": account.get("pronouns", []),
+            "bio_links": [{"title": link["title"], "url": link["url"]}
+                          for link in account.get("links", [])],
+            "profile_picture": f"https://scontent.cdninstagram.com/v/avatar-{handle}.jpg"},
+            "grid": {"items": items, "cursor": ""}})
         return True
     shortcode = re.fullmatch(r"/p/([A-Za-z0-9_-]+)/?", path)
     if not shortcode or shortcode.group(1) not in (worlds.get("posts") or {}):

@@ -57,6 +57,9 @@ public final class X {
      *         which is the whole of what a front end exists to avoid. The preference can be set
      *         per request because Shitter reads them from the query as well as from a cookie.
      */
+    static final String REPLIES = "/with_replies";
+    static final String MEDIA = "/media";
+
     public static String postAt(String instance, String handle, String id) {
         return instance + "/" + Uri.encode(handle.isEmpty() ? "i" : handle)
                 + "/status/" + Uri.encode(id) + "?proxyVideos=on";
@@ -70,6 +73,16 @@ public final class X {
      *         cannot be turned back into a proxied path at all, since the instance signs those.
      */
     public static String timelineAt(String instance, String handle, @Nullable String cursor) {
+        return timelineAt(instance, handle, "", cursor);
+    }
+
+    /**
+     * @param tab Which of an account's pages: empty for its posts, {@code /with_replies}, or
+     *            {@code /media}, which is asked for as a timeline since an instance may show it
+     *            as a grid of pictures with none of the posts' words.
+     */
+    public static String timelineAt(String instance, String handle, String tab,
+                                    @Nullable String cursor) {
         // **Asked in one case, because Sync asks in two.** The heading's `about` carries the
         // handle as the post wrote it and the listing carries it lowercased, so the same page
         // was fetched twice for one screen under two spellings — measured as `asking who
@@ -77,7 +90,7 @@ public final class X {
         // sensitive about a handle and neither is the instance, so one spelling is asked for
         // and what is drawn still comes from the page rather than from the request.
         String where = instance + "/" + Uri.encode(handle.toLowerCase(java.util.Locale.ROOT))
-                + "?proxyVideos=on";
+                + tab + "?proxyVideos=on" + (tab.equals(MEDIA) ? "&view=timeline" : "");
         return cursor == null || cursor.isEmpty()
                 ? where
                 : where + "&cursor=" + Uri.encode(cursor);

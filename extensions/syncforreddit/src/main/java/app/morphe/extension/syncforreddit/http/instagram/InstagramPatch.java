@@ -18,7 +18,9 @@ import app.morphe.extension.shared.requests.PatchedditInterceptor;
 import app.morphe.extension.syncforreddit.http.ArchiveRequests;
 import app.morphe.extension.syncforreddit.mirror.MirrorServer;
 import app.morphe.extension.syncforreddit.http.comments.FixMoreCommentsPatch;
+import app.morphe.extension.syncforreddit.mirrored.MirroredAbout;
 import app.morphe.extension.syncforreddit.mirrored.MirroredHandles;
+import app.morphe.extension.syncforreddit.ui.profile.ProfileTabs;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.Protocol;
@@ -371,10 +373,13 @@ public class InstagramPatch extends PatchedditInterceptor {
                 ArchiveRequests.getEvenIfRefused(asked, "application/json", LONG_ENOUGH, asTheReader());
         if (!said.answered()) {
             Logger.printInfo(() -> "instagram: nothing known about " + handle);
+            MirroredAbout.note(handle, null);
             return served(request, InstagramThreads.nothingToShow());
         }
 
-        String body = InstagramThreads.about(instance, handle, new JSONObject(said.body));
+        JSONObject answered = new JSONObject(said.body);
+        String body = InstagramThreads.about(instance, handle, answered);
+        MirroredAbout.note(handle, InstagramThreads.kept(answered));
         Logger.printInfo(() -> "instagram: answered who " + handle + " is");
         return served(request, body);
     }
@@ -469,7 +474,11 @@ public class InstagramPatch extends PatchedditInterceptor {
     private static Response timeline(Request request, String instance, String handle)
             throws IOException, JSONException {
         String cursor = request.url().queryParameter("after");
-        String asked = Instagram.timelineAt(instance, handle, cursor);
+        // What an account submitted is its reels where the profile has a tab saying so.
+        List<String> segments = request.url().pathSegments();
+        boolean reels = segments.size() > 2
+                && "submitted".equals(withoutSuffix(segments.get(2))) && ProfileTabs.onMirrors();
+        String asked = Instagram.timelineAt(instance, handle, reels, cursor);
 
         Logger.printDebug(() -> "instagram: asking for what " + handle + " has posted");
         ArchiveRequests.Said said = ArchiveRequests.getEvenIfRefused(asked, "application/json", LONG_ENOUGH, asTheReader());

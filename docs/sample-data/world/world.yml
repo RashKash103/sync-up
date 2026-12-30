@@ -368,9 +368,22 @@ translations:
 # as invented as the rest.
 x:
   accounts:
-    sample_skywatch: {name: Sample Skywatch, color: "#2E6FB0"}
-    sample_ridgeline: {name: Ridgeline Notes, color: "#3D7A5C"}
-    sample_fieldcook: {name: Field Cook, color: "#C77B30"}
+    sample_skywatch:
+      name: Sample Skywatch
+      color: "#2E6FB0"
+      verified: blue
+      bio: "Weather from the north ridge, most mornings. Forecasts with @sample_ridge. Questions welcome."
+      location: "The north ridge"
+      based: "Iceland"
+      website: "skywatch.example"
+      joined: "Joined March 2012"
+      tweets: 8412
+      following: 214
+      followers: 96350
+      likes: 12045
+      media: 1930
+    sample_ridge: {name: Ridgeline Notes, color: "#3D7A5C"}
+    sample_cook: {name: Field Cook, color: "#C77B30", protected: true, tweets: 310, following: 80, followers: 412, likes: 95}
   posts:
     "1800000000000000001":
       author: sample_skywatch
@@ -382,19 +395,56 @@ x:
       likes: 1840
       views: 48210
       thread:
-        - author: sample_ridgeline
+        - author: sample_ridge
           hours: 4
           text: "That layer sat there until nearly ten. Best one this year."
           likes: 96
-        - author: sample_fieldcook
+        - author: sample_cook
           hours: 3
           text: "Saving this for the next time someone asks why I get up early on weekends."
           likes: 41
+    "1800000000000000101":
+      author: sample_skywatch
+      hours: 29
+      text: "Wind turns north after midnight. If you are camping above the tree line, peg everything twice."
+      replies: 9
+      reposts: 64
+      likes: 702
+      views: 20118
+    "1800000000000000201":
+      author: sample_skywatch
+      hours: 52
+      text: "First frost on the pass."
+      picture: {scene: mountains, seed: 52}
+      replies: 21
+      reposts: 133
+      likes: 1290
+      views: 35200
+    "1800000000000000301":
+      author: sample_ridge
+      hours: 60
+      text: "Is the upper path open again?"
+      replies: 1
+      likes: 12
+      thread:
+        - author: sample_skywatch
+          hours: 58
+          text: "Open since Tuesday, but the footbridge is still slick in the mornings."
+          likes: 33
 
 # What the stand-in for a Kittygram instance (an Instagram mirror, at kitty.example) answers.
 instagram:
   accounts:
-    sample_greenhouse: {color: "#5E8C31"}
+    sample_greenhouse:
+      name: The Sample Greenhouse
+      color: "#5E8C31"
+      verified: true
+      pronouns: [she, her]
+      bio: "Growing too much on one balcony. Pots by @sample_potter."
+      links: [{title: "Seed list", url: "https://greenhouse.example/seeds"}]
+      followers: 48210
+      following: 305
+      media: 612
     sample_potter: {color: "#8D6E63"}
     sample_balcony: {color: "#C77B30"}
   posts:
@@ -407,6 +457,19 @@ instagram:
       comments:
         - {author: sample_potter, text: "Those look perfect. Which variety?", likes: 18, hours: 6}
         - {author: sample_balcony, text: "Twice the size on a balcony is a win. Mine have not opened yet.", likes: 9, hours: 5}
+    SAMPLEPOST2:
+      author: sample_greenhouse
+      hours: 55
+      caption: "Repotting day. Everything goes up one size."
+      picture: {scene: garden, seed: 21}
+      likes: 1804
+      reel: true
+    SAMPLEPOST3:
+      author: sample_greenhouse
+      hours: 130
+      caption: "Seedlings, week three."
+      picture: {scene: garden, seed: 34}
+      likes: 990
 
 # What Project Arctic Shift recorded of profiles Reddit no longer lists. Never in a feed.
 archive:

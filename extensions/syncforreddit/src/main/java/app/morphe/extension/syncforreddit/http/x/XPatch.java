@@ -13,7 +13,9 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.requests.PatchedditInterceptor;
 import app.morphe.extension.syncforreddit.http.ArchiveRequests;
 import app.morphe.extension.syncforreddit.mirror.MirrorServer;
+import app.morphe.extension.syncforreddit.mirrored.MirroredAbout;
 import app.morphe.extension.syncforreddit.mirrored.MirroredHandles;
+import app.morphe.extension.syncforreddit.ui.profile.ProfileTabs;
 
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -224,13 +226,9 @@ public final class XPatch extends PatchedditInterceptor {
         // account's own listing — so a claim keyed on a feed path was never once reached, and
         // the screen fell through to Reddit, which answered that there was nothing there.
         if ("user".equals(root) || "u".equals(root)) {
-            for (String each : segments) {
-                String named = withoutSuffix(each);
-                // The about has its own answer, and a profile's comments have none: a reply is
-                // only ever read as part of the post it is under.
-                if ("about".equals(named) || COMMENTS.equals(named)) {
-                    return null;
-                }
+            // The about has its own answer.
+            if (segments.size() > 2 && "about".equals(withoutSuffix(segments.get(2)))) {
+                return null;
             }
             return handleIn(segments.get(1));
         }
@@ -337,9 +335,11 @@ public final class XPatch extends PatchedditInterceptor {
             // posts and the reader was shown a blank screen with nothing saying why. With a
             // profile it can read, the feed underneath explains itself.
             Logger.printInfo(() -> "x: nothing known about " + handle);
+            MirroredAbout.note(handle, null);
             return served(request, XThreads.nothingKnownAbout(handle));
         }
         Logger.printInfo(() -> "x: answered who " + handle + " is");
+        MirroredAbout.note(handle, XThreads.kept(read.who));
         return served(request, XThreads.about(instance, handle, read));
     }
 
@@ -361,10 +361,24 @@ public final class XPatch extends PatchedditInterceptor {
         return served(request, XThreads.aboutFeed(instance, handle, read));
     }
 
+    /**
+     * @return Which of the account's pages answers the section of a profile Sync asked for. Its
+     *         comments are the instance's posts and replies together, and what it submitted is
+     *         its media where the profile has a tab saying so, and its posts otherwise.
+     */
+    private static String tabFor(HttpUrl url) {
+        List<String> segments = url.pathSegments();
+        String section = segments.size() < 3 ? "" : withoutSuffix(segments.get(2));
+        if (COMMENTS.equals(section)) {
+            return X.REPLIES;
+        }
+        return "submitted".equals(section) && ProfileTabs.onMirrors() ? X.MEDIA : "";
+    }
+
     private Response timeline(Request request, String instance, String handle)
             throws IOException, org.json.JSONException {
         String cursor = request.url().queryParameter("after");
-        String asked = X.timelineAt(instance, handle, cursor);
+        String asked = X.timelineAt(instance, handle, tabFor(request.url()), cursor);
         Logger.printDebug(() -> "x: asking for what " + handle + " has posted"
                 + (cursor == null ? "" : ", after " + cursor));
 

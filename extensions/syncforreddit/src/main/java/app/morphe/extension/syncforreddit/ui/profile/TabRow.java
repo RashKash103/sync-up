@@ -52,10 +52,12 @@ final class TabRow extends ConsumingHorizontalScrollView {
         row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.TOP);
-        // Where the chips above begin, and the room Sync leaves under its own tabs. Padding, since
-        // a margin on a tab moves it within the row.
+        // Where the chips above begin, and the same room over the tabs as under them, since they
+        // are drawn on a band of their own once the header has gone. Padding, since a margin on
+        // a tab moves it within the row.
         int side = ProfileTabs.dp(context, 16);
-        row.setPadding(side, 0, side, ProfileTabs.dp(context, 12));
+        int room = ProfileTabs.dp(context, 8);
+        row.setPadding(side, room, side, room);
         addView(row, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }

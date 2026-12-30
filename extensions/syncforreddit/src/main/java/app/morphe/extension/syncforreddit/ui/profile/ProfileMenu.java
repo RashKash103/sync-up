@@ -43,6 +43,10 @@ public final class ProfileMenu {
             {"chipBlock", "Block", "outline_block_24"},
     };
 
+    /** The ones that work on an account of another service, being kept on the phone. */
+    private static final List<String> ON_A_MIRROR =
+            java.util.Arrays.asList("chipTag", "chipPaint", "chipShare");
+
     static final String SEARCH = "Search their posts…";
     static final String MORE_ACTIONS = "More actions…";
 
@@ -74,6 +78,13 @@ public final class ProfileMenu {
         return false;
     }
 
+    static final String KEY = "sync_up_profile_tidy";
+
+    static boolean on() {
+        return isPatchIncluded()
+                && app.morphe.extension.syncforreddit.settings.SyncUpSettings.flag(KEY, true);
+    }
+
     /** Called at the top of the profile chip row's dressing, as the tabs are. */
     public static void dressed(View group, @Nullable String access, @Nullable String sort) {
         try {
@@ -97,11 +108,12 @@ public final class ProfileMenu {
             }
             String name = parts[2];
             ViewGroup appBar = ProfileTabs.ancestorNamed(group, "PostsAppBarLayout");
-            if (appBar == null) {
+            if (appBar == null || !ProfileLeft.here(group, appBar)) {
                 return;
             }
-            // A mirrored account keeps the row the mirror dresses for it.
-            if (name.startsWith("@")) {
+            // A mirrored account's row has already lost what cannot work there, and keeps the
+            // way out to its service.
+            if (!on() || ProfileTabs.isMirrored(name) && !ProfileTabs.onMirrors()) {
                 synchronized (rows) {
                     rows.remove(appBar);
                 }
@@ -110,6 +122,12 @@ public final class ProfileMenu {
             synchronized (rows) {
                 rows.put(appBar, new Row(group, name));
             }
+            ProfileLeft.when(appBar, group, "menu", () -> {
+                synchronized (rows) {
+                    rows.remove(appBar);
+                }
+                ProfileHeader.leave(appBar);
+            });
             for (String[] chip : CHIPS) {
                 View view = chipNamed(group, chip[0]);
                 if (view != null && view.getVisibility() == View.VISIBLE) {
@@ -143,7 +161,7 @@ public final class ProfileMenu {
             synchronized (rows) {
                 row = rows.get(bar);
             }
-            if (row == null || row.chips.get() == null) {
+            if (row == null || !ProfileLeft.here(row.chips.get(), bar)) {
                 return false;
             }
             Activity activity = activityOf(bar.getContext());
@@ -181,7 +199,11 @@ public final class ProfileMenu {
         if (row == null || group == null) {
             return entries;
         }
+        boolean mirrored = ProfileTabs.isMirrored(row.name);
         for (String[] chip : CHIPS) {
+            if (mirrored && !ON_A_MIRROR.contains(chip[0])) {
+                continue;
+            }
             View view = chipNamed(group, chip[0]);
             if (view == null || !Boolean.TRUE.equals(hidden.get(view))
                     || view.getVisibility() == View.VISIBLE) {
@@ -191,8 +213,11 @@ public final class ProfileMenu {
             entries.add(new Entry(says(chip, view), icon(context, chip[2]), view::performClick));
         }
         String name = row.name;
-        entries.add(1, new Entry(SEARCH, icon(context, "outline_search_24"),
-                () -> SearchUserInput.show(context, name)));
+        if (!mirrored) {
+            entries.add(Math.min(1, entries.size()), new Entry(SEARCH,
+                    icon(context, "outline_search_24"),
+                    () -> SearchUserInput.show(context, name)));
+        }
         entries.add(new Entry(MORE_ACTIONS, icon(context, "outline_more_horiz_24"), () -> {
             try {
                 Class.forName("com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom"

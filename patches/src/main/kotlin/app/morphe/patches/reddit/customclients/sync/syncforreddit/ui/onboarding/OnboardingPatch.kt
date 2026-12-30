@@ -70,6 +70,9 @@ internal object OnboardingOptions {
  * Tinted as Sync tints its own row icons, so they follow the theme on a row as well as on a page.
  */
 internal val ICONS = mapOf(
+    "sync_up_ic_place" to "M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 " +
+        "-7,-7zM7,9c0,-2.76 2.24,-5 5,-5s5,2.24 5,5c0,2.88 -2.88,7.19 -5,9.88C9.92,16.21 7,11.85 " +
+        "7,9zM12,9m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0",
     "sync_up_ic_kofi" to "M18.5,3H6C4.9,3 4,3.9 4,5v5.71c0,3.83 2.95,7.18 6.78,7.29c3.96,0.12 " +
         "7.22,-3.06 7.22,-7v-1h0.5c1.93,0 3.5,-1.57 3.5,-3.5S20.43,3 18.5,3zM16,5v3H6V5H16z" +
         "M16,10v1c0,2.76 -2.24,5 -5,5s-5,-2.24 -5,-5v-1H16zM18.5,7H18V5h0.5C19.33,5 20,5.67 " +
