@@ -344,6 +344,16 @@ public final class GlassLook {
         return GlassConfig.sideDp;
     }
 
+    /** How much of a thread's width its rows give up at their sides, both together, in pixels. */
+    public static int commentsSetIn(View list) {
+        if (!GlassConfig.styled() || !(GlassConfig.comments || GlassConfig.feed)
+                || list.getId() != id(THREAD)) {
+            return 0;
+        }
+        return 2 * Math.round(GlassConfig.sideDp
+                * list.getResources().getDisplayMetrics().density);
+    }
+
     public static float paneGapDp() {
         return GlassConfig.gapDp;
     }

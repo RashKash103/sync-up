@@ -407,6 +407,47 @@ public final class WebsitePreviews {
         placeholder = link;
     }
 
+    /**
+     * The color behind one of Sync's own rows, a link to a picture or to a subreddit, which
+     * Expressive draws its comments in too, so the row could not be told from the comment.
+     */
+    public static int rowPanel(int sync) {
+        try {
+            return app.morphe.extension.syncforreddit.ui.expressive.Threads.previewPanel(sync);
+        } catch (Throwable ex) {
+            return sync;
+        }
+    }
+
+    /**
+     * Called once a picture row's panel is drawn. Sync leaves the picture's place empty while it
+     * is on its way and for good where it never comes, so a link is drawn there, as on a card.
+     */
+    public static void rowWithout(Canvas canvas, Drawable picture, float left, float top,
+                                  float bottom) {
+        if (picture != null) return;
+        try {
+            if (rowLink == null) {
+                int which = app.morphe.extension.syncforreddit.ui.Ids.drawable("outline_link_24");
+                Drawable link = which == 0 ? null
+                        : app.morphe.extension.shared.Utils.getContext().getDrawable(which);
+                if (link == null) return;
+                rowLink = link.mutate();
+            }
+            float side = bottom - top;
+            int wide = Math.round(side * ICON_OF_THE_SQUARE);
+            int x = Math.round(left + (side - wide) / 2f);
+            int y = Math.round(top + (side - wide) / 2f);
+            rowLink.setTint(gb.i.z());
+            rowLink.setBounds(x, y, x + wide, y + wide);
+            rowLink.draw(canvas);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "previews: could not draw a row's link: " + ex);
+        }
+    }
+
+    private static Drawable rowLink;
+
     /** Called as the drawing begins, with the picture and the room it has. */
     public static void showing(Drawable picture, int width, int height) {
         WebsitePreviews.picture = picture;

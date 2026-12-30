@@ -84,7 +84,10 @@ public final class CommentColumn {
             int wide = column.getWidth() > 0 ? column.getWidth() : column.getMeasuredWidth();
             // The list's own padding is room the rows never have: Sync pads the comments a
             // sixth of the screen on each side when a thread has a tablet's screen to itself.
-            final int room = wide - column.getPaddingLeft() - column.getPaddingRight();
+            // Glass sets each comment in from the sides, which it does as the row is drawn, after
+            // the row's text and all that is sized with it have been built.
+            final int room = wide - column.getPaddingLeft() - column.getPaddingRight()
+                    - setIn(column);
             if (room <= 0 || (screen > 0 && room >= screen)) {
                 return screen;
             }
@@ -97,6 +100,16 @@ public final class CommentColumn {
         } catch (Throwable ex) {
             Logger.printInfo(() -> "comment column: could not tell how wide the column is: " + ex);
             return screen;
+        }
+    }
+
+    /** How much narrower than the list Glass draws each comment, both sides together. */
+    private static int setIn(ViewGroup column) {
+        try {
+            return app.morphe.extension.syncforreddit.ui.glass.GlassLook.commentsSetIn(column);
+        } catch (Throwable ex) {
+            // Glass is not in the build.
+            return 0;
         }
     }
 

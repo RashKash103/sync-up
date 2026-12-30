@@ -289,6 +289,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
       *Expanded comment links*. Sync keeps it on a screen nobody can open, where it had a
       `defaultValue="true"` it was never read with, so the row here carries no default at all
       and draws whatever is already stored.
+    - A link to an image search that carries a picture's address, as bots leave under posts, is
+      treated as the page it is and opens in the browser. Sync took it for the picture itself.
     - **Website preview size** sits beside it. Sync draws one card — a picture as wide as the
       text with the address across the foot of it — and offers no say in it, so a post carrying
       a few links is mostly pictures. Four shapes are offered: Sync's own card, a row with a

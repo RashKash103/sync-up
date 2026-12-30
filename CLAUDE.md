@@ -1742,6 +1742,19 @@ post so its body is drawn from the cache, then enable both again within a second
 GitHub previews on r/selfhosted `1yfbd3w` failed twice and drew their pictures on the 1.5s retry;
 its Wikipedia link, which names no picture, gave up after three tries and stayed a link.
 
+**A link that looks like a preview with no panel may be Sync's picture row instead.** `Ly7/c;->j`
+asks whether an address holds a picture host anywhere or ends as a picture does, so an image
+search (`tineye.com/search?url=https://i.redd.it/x.jpeg`) was drawn as `Lnb/d;`, whose picture never
+came, and opened in the viewer, which said *Image was actually a web page!*. `PagesAboutPictures`
+answers that at index 0 of `j`, leaving alone what serves the picture it is given (a proxy, a
+mirror's own media). Such a link gets no preview card either: Sync's `wc.q.c` refuses any address
+holding `redd.it` or a picture's ending. The row's color comes from two statics (`Lnb/d;->l` and
+`->h`) that `Lnb/g;`, a subreddit's row, asks as well, and both go through `Threads.previewPanel`,
+since in Expressive Sync's color is the comment's own. **Tell the two apart before fixing one**:
+the first fix here went to the preview card (`Lnb/h;`) and left this row as it was. Glass sets
+comments in as they are drawn, after what is sized to them is built, so `CommentColumn` takes
+that off (`GlassLook.commentsSetIn`), or a preview is cut off square on the right.
+
 **Sync's own picture row is what the rows are modelled on, and it cannot be borrowed.** `Lnb/d;`
 is the span Sync draws for a link straight to a picture — a 56dp thumbnail with the left corners
 rounded, the address beside it, a bubble behind the line — which is exactly the shape issue #64

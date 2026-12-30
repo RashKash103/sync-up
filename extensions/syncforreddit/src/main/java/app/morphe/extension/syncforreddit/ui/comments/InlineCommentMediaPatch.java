@@ -992,6 +992,8 @@ public final class InlineCommentMediaPatch {
 
     /** @return Whether the address points at something that can be drawn. */
     private static boolean isMedia(String link) {
+        // An image search holds a picture's address without being one.
+        if (app.morphe.extension.syncforreddit.ui.links.PagesAboutPictures.is(link)) return false;
         String lower = link.toLowerCase(Locale.ROOT);
 
         // Anything after the address itself is no help in telling what it points at, and the

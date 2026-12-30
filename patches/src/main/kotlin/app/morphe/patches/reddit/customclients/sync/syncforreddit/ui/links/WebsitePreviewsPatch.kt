@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -52,6 +53,14 @@ private const val SAYING_METHOD = "saying(Ljava/lang/String;Ljava/lang/Integer;I
 private const val CARD_IS_METHOD = "cardIsA(Ljava/lang/Object;Ljava/lang/Integer;)V"
 
 private const val BETWEEN_METHOD = "between(Ljava/lang/Object;)Ljava/lang/String;"
+
+private const val ROW_PANEL_METHOD = "rowPanel(I)I"
+
+private const val ROW_WITHOUT_METHOD =
+    "rowWithout(Landroid/graphics/Canvas;Landroid/graphics/drawable/Drawable;FFF)V"
+
+private const val PAGE_ABOUT_A_PICTURE_METHOD =
+    "Lapp/morphe/extension/syncforreddit/ui/links/PagesAboutPictures;->is(Ljava/lang/String;)Z"
 
 private const val DRAW_METHOD =
     "drawInstead(Landroid/graphics/Canvas;Ljava/lang/CharSequence;IIFIIILandroid/graphics/Paint;)Z"
@@ -98,6 +107,27 @@ internal val previewCardFingerprint = Fingerprint(
     custom = { _, classDef ->
         classDef.superclass == "Landroid/text/style/ReplacementSpan;"
     },
+)
+
+/** Where Sync asks whether an address is a picture or a video, by its host and its ending. */
+private val isAPictureFingerprint = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "Z",
+    strings = listOf("i.reddituploads.com", "g.redditmedia.com", "mediadownloads.mlb.com"),
+)
+
+/**
+ * The drawing of the row Sync gives a link to a picture: a small picture with the address beside
+ * it. The row for a subreddit is drawn alike, and this one is told from it by the log it writes
+ * under a name of its own, which the other works out from its class.
+ */
+private val pictureRowFingerprint = Fingerprint(
+    parameters = listOf(DRAWABLE),
+    returnType = "V",
+    strings = listOf("Load failed: ", "InlineImageSpan"),
+    // A picture drawn within a line writes the same words and has no panel.
+    custom = { _, classDef -> classDef.methods.any { it.name == "drawBackground" } },
 )
 
 /**
@@ -207,7 +237,71 @@ internal val websitePreviewsPatch = bytecodePatch(
             "$EXTENSION_CLASS_DESCRIPTOR->$DRAW_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$CARD_IS_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$BETWEEN_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$ROW_PANEL_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$ROW_WITHOUT_METHOD",
+            PAGE_ABOUT_A_PICTURE_METHOD,
         )
+
+        // **A page given a picture's address is not a picture.** An image search holds one in its
+        // query, which Sync read as the address of a picture: it was drawn as one that never came
+        // and opened in the viewer, which said that the image was a web page.
+        isAPictureFingerprint.method.apply {
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static       { p0 }, $PAGE_ABOUT_A_PICTURE_METHOD
+                    move-result         v0
+                    if-eqz              v0, :sync
+                    const/4             v0, 0x0
+                    return              v0
+                """,
+                ExternalLabel("sync", getInstruction(0)),
+            )
+        }
+
+        // **Sync's own row for a link to a picture**, and the one for a subreddit, which asks the
+        // same two statics for its color.
+        val row = pictureRowFingerprint.classDef
+        val colors = row.methods.filter {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.shape() == "()I"
+        }
+        if (colors.size != 2) {
+            throw PatchException("A picture row has ${colors.size} colors rather than two")
+        }
+        colors.forEach { color ->
+            val last = color.implementation!!.instructions.count() - 1
+            val answer = color.getInstruction<OneRegisterInstruction>(last).registerA
+            color.addInstructions(
+                last,
+                """
+                    invoke-static       { v$answer }, $EXTENSION_CLASS_DESCRIPTOR->$ROW_PANEL_METHOD
+                    move-result         v$answer
+                """,
+            )
+        }
+
+        // The panel is the first thing drawn, from registers in a run: the canvas, then its left,
+        // top, right, and bottom, its two radii, and the brush. The one holding the first radius
+        // is written again before it is read.
+        row.methods.first { it.name == "drawBackground" }.apply {
+            val body = implementation!!.instructions.toList()
+            val panel = body.indexOfFirst { it.asks("Landroid/graphics/Canvas;", "drawRoundRect") }
+            val run = body.getOrNull(panel) as? RegisterRangeInstruction
+                ?: throw PatchException("A picture row draws no panel")
+            val kept = body.drop(panel).firstOrNull { it.opcode == Opcode.IGET_OBJECT }
+            val held = kept?.getReference<FieldReference>()?.takeIf { it.type == DRAWABLE }
+                ?: throw PatchException("A picture row draws no picture after its panel")
+            val itself = (kept as TwoRegisterInstruction).registerB
+            val first = run.startRegister
+            val spare = first + 5
+            addInstructions(
+                panel + 1,
+                """
+                    iget-object         v$spare, v$itself, ${held.definingClass}->${held.name}:${held.type}
+                    invoke-static       { v$first, v$spare, v${first + 1}, v${first + 2}, v${first + 4} }, $EXTENSION_CLASS_DESCRIPTOR->$ROW_WITHOUT_METHOD
+                """,
+            )
+        }
 
         val card = previewCardFingerprint.originalClassDef
         val theCard = card.type

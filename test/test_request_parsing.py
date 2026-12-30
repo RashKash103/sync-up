@@ -256,6 +256,7 @@ def main():
         sync / "app/morphe/extension/syncforreddit/ui/feedback/record/ReportSettings.java",
         sync / "app/morphe/extension/syncforreddit/ui/search/SearchLinks.java",
         sync / "app/morphe/extension/syncforreddit/ui/profile/Handles.java",
+        sync / "app/morphe/extension/syncforreddit/ui/links/PagesAboutPictures.java",
         tests / "RequestParsingTest.java",
         tests / "ImgurIdsTest.java",
         tests / "ImgurRoutesTest.java",
@@ -270,6 +271,7 @@ def main():
         tests / "ReportScrubTest.java",
         tests / "SearchLinksTest.java",
         tests / "ProfileHandlesTest.java",
+        tests / "PagesAboutPicturesTest.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -294,7 +296,8 @@ def main():
                      "instagram.InstagramCaptionsTest",
                      "x.XStatusTest", "posts.TappableLinksTest",
                      "posts.SuperscriptBracketsTest", "S3BackupTest", "ReportScrubTest",
-                     "SearchLinksTest", "ProfileHandlesTest"):
+                     "SearchLinksTest", "ProfileHandlesTest",
+                     "PagesAboutPicturesTest"):
             subprocess.run([tool("java"), "-cp", str(classes),
                             "app.morphe.extension.syncforreddit.http." + name], check=True)
 
