@@ -1793,8 +1793,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     heavier.
   - **The pane handle**, in tablet mode, is Material's: a bar 4 by 48dp that grows to 12 by 52dp
     as it is held, with a 24dp gap between the panes.
-  - *Sort as a split button* parts the sort chip's arrow from its words,
-    *Viewer controls* draws a video's position as Material's slider, just above the buttons and
+  - *Viewer controls* draws a video's position as Material's slider, just above the buttons and
     lined up with them, the viewer's buttons as icon buttons that change shape when pressed and
     floating over the picture with no panel, and its details as a rounded panel that fades in as
     they are pulled up, with the buttons set in from its edges, *Wavy video position*, off by

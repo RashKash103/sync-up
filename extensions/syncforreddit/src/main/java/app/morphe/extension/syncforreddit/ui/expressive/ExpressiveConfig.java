@@ -96,7 +96,6 @@ public final class ExpressiveConfig {
 
     /** Each further part, also on unless turned off. */
     static boolean wideItems;
-    static boolean splitSort;
     static boolean wavy;
     static boolean viewer;
     static boolean shapes;
@@ -171,7 +170,6 @@ public final class ExpressiveConfig {
         type = flag("type", true);
         panes = flag("panes", true);
         wideItems = flag("wide_items", true);
-        splitSort = flag("split_sort", true);
         wavy = flag("wavy", true);
         viewer = flag("viewer", true);
         shapes = flag("shapes", true);

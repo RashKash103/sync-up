@@ -2163,16 +2163,6 @@
   "link": "sync-settings://8603-sync_up_expressive_wide_items"
  },
  {
-  "key": "sync_up_expressive_split_sort",
-  "title": "Sort as a split button",
-  "kind": "switch",
-  "screen": "Expressive",
-  "category": "More",
-  "summary": "The sort chip split into the sort and a menu button",
-  "default": "On",
-  "link": "sync-settings://8603-sync_up_expressive_split_sort"
- },
- {
   "key": "sync_up_expressive_wavy",
   "title": "Wavy progress",
   "kind": "switch",
