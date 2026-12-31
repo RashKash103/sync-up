@@ -301,6 +301,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
       body, each numbered to match the superscript beside its link. Where there is no picture to
       show, all three draw the icon Sync's own card draws rather than an empty panel. The card is
       what a copy that upgrades keeps.
+    - **A link to a picture is drawn at the same size**, where previews are on, rather than as
+      Sync's own small row whatever the size. Where *Show media in a comment where it sits* is on,
+      it draws the picture itself instead. A video with no picture to show keeps the small row
+      when the size is the full-width card, which would be an empty box.
     - **A picture that cannot be fetched is shown as a link**, in all four shapes. Sync asks for
       a preview's picture once and draws a crossed-out picture the first time that fails, which
       reads as something broken. Here a failed picture is asked for twice more, a few seconds

@@ -1755,6 +1755,15 @@ the first fix here went to the preview card (`Lnb/h;`) and left this row as it w
 comments in as they are drawn, after what is sized to them is built, so `CommentColumn` takes
 that off (`GlassLook.commentsSetIn`), or a preview is cut off square on the right.
 
+**A link to a picture is drawn as the website card where previews are on.** Sync makes its
+picture row (`Lnb/d;`) in `Lnc/d;->e`, a fixed 56dp beside previews of any size, and
+`websitePreviewsPatch` puts an `Lnb/h;` in the same register there, so size, numbering, and running
+side by side are all the card's. `pictureAsCard` leaves the link in a `ThreadLocal` for the card's
+constructor, which asks `pictureFor` in place of the page's address (`PictureLinks`, tested
+offline). Sync's limit of five previews counts `nb.h` spans, so `isAWebsite` answers that count,
+or pictures would use up the websites' places. With previews off the size row is grayed out, so
+Sync's row stays: following the size there would give everybody cards nobody asked for.
+
 **Sync's own picture row is what the rows are modelled on, and it cannot be borrowed.** `Lnb/d;`
 is the span Sync draws for a link straight to a picture — a 56dp thumbnail with the left corners
 rounded, the address beside it, a bubble behind the line — which is exactly the shape issue #64

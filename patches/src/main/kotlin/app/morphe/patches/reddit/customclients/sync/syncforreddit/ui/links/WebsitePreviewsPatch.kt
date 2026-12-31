@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -58,6 +59,16 @@ private const val ROW_PANEL_METHOD = "rowPanel(I)I"
 
 private const val ROW_WITHOUT_METHOD =
     "rowWithout(Landroid/graphics/Canvas;Landroid/graphics/drawable/Drawable;FFF)V"
+
+private const val PICTURE_AS_CARD_METHOD = "pictureAsCard(Ljava/lang/String;I)Z"
+
+private const val PICTURE_FOR_METHOD =
+    "pictureFor(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;"
+
+private const val IS_A_WEBSITE_METHOD = "isAWebsite(Ljava/lang/Object;)Z"
+
+/** How a row for a link to a picture is built: the address, and which number it is. */
+private const val BUILDS_A_ROW = "(Ljava/lang/String;Ljava/lang/Integer;)V"
 
 private const val PAGE_ABOUT_A_PICTURE_METHOD =
     "Lapp/morphe/extension/syncforreddit/ui/links/PagesAboutPictures;->is(Ljava/lang/String;)Z"
@@ -184,6 +195,25 @@ private fun Instruction.registers(): List<Int> = when (this) {
     else -> emptyList()
 }
 
+/** What a straight run of instructions ends at. */
+private val ENDS_A_RUN = Opcode.entries.filter { opcode ->
+    val name = opcode.name.lowercase().replace('_', '-')
+    listOf("if-", "goto", "return", "throw", "packed-switch", "sparse-switch")
+        .any { name.startsWith(it) }
+}.toSet().also { check(Opcode.IF_EQZ in it && Opcode.GOTO in it) }
+
+/** @return Every register this instruction names, in any of the shapes the parse uses. */
+private fun Instruction.everyRegister(): Set<Int> = buildSet {
+    val it = this@everyRegister
+    if (it is OneRegisterInstruction) add(it.registerA)
+    if (it is TwoRegisterInstruction) add(it.registerB)
+    if (it is ThreeRegisterInstruction) add(it.registerC)
+    if (it is FiveRegisterInstruction) addAll(it.registers())
+    if (it is RegisterRangeInstruction) {
+        addAll(it.startRegister until it.startRegister + it.registerCount)
+    }
+}
+
 /** @return Whether this instruction calls that method on that class. */
 private fun Instruction.asks(on: String, named: String): Boolean {
     val called = getReference<MethodReference>() ?: return false
@@ -239,6 +269,9 @@ internal val websitePreviewsPatch = bytecodePatch(
             "$EXTENSION_CLASS_DESCRIPTOR->$BETWEEN_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$ROW_PANEL_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$ROW_WITHOUT_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$PICTURE_AS_CARD_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$PICTURE_FOR_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$IS_A_WEBSITE_METHOD",
             PAGE_ABOUT_A_PICTURE_METHOD,
         )
 
@@ -586,6 +619,30 @@ internal val websitePreviewsPatch = bytecodePatch(
                     """,
                 )
 
+                // **Where the picture is**, for a card standing for a link to one. Sync works the
+                // address out in the one call that answers text with text, and keeps the answer.
+                val asksWhere = built.indexOfFirst {
+                    it.opcode == Opcode.INVOKE_STATIC &&
+                        it.getReference<MethodReference>()?.let { asked ->
+                            asked.parameterTypes.map { type -> type.toString() } ==
+                                listOf("Ljava/lang/String;") &&
+                                asked.returnType == "Ljava/lang/String;"
+                        } == true
+                }
+                if (asksWhere < 0 || asksWhere >= keepsHeight ||
+                    built[asksWhere + 1].opcode != Opcode.MOVE_RESULT_OBJECT
+                ) {
+                    throw PatchException("The website preview card asks nothing for its picture")
+                }
+                val where = (built[asksWhere + 1] as OneRegisterInstruction).registerA
+                addInstructions(
+                    asksWhere + 2,
+                    """
+                        invoke-static       { p0, v$where }, $EXTENSION_CLASS_DESCRIPTOR->$PICTURE_FOR_METHOD
+                        move-result-object  v$where
+                    """,
+                )
+
                 // **The width**, written last so that the index worked out above is still the
                 // one it was read at. It is a parameter the constructor goes on to read several
                 // times — the field it keeps, the height it works out, and the rounded corners it
@@ -610,6 +667,79 @@ internal val websitePreviewsPatch = bytecodePatch(
                     """,
                 )
             }
+
+        // **A link to a picture is drawn as a website's is**, at the size chosen for previews,
+        // rather than as Sync's row of a fixed 56dp. The row is made as Sync makes it and a card
+        // is put in its place, in the same register, so what follows lays either out; both are
+        // built from the same address and number. The width a card needs is read from the options
+        // the parse was given, as the card for a website reads it a little further up.
+        Fingerprint(
+            returnType = "V",
+            custom = { method, _ ->
+                val body = method.implementation?.instructions
+                body?.any { it.asks(theCard, "<init>") } == true &&
+                    body.any { it.asks(row.type, "<init>") }
+            },
+        ).method.apply {
+            val body = implementation!!.instructions.toList()
+            val makesRow = body.indexOfFirst {
+                it.asks(row.type, "<init>") &&
+                    it.getReference<MethodReference>()!!.let { made ->
+                        made.parameterTypes.joinToString("", "(", ")") { p -> p.toString() } +
+                            made.returnType == BUILDS_A_ROW
+                    }
+            }
+            if (makesRow < 0) throw PatchException("No row is made for a link to a picture")
+            val made = body[makesRow] as FiveRegisterInstruction
+
+            val makesCard = body.indexOfFirst { it.asks(theCard, "<init>") }
+            val room = body.take(makesCard).last { it.opcode == Opcode.IGET }
+                .getReference<FieldReference>()!!
+            val options = implementation!!.registerCount - parameters.size +
+                parameters.indexOfFirst { it.toString() == room.definingClass }
+
+            // A register nothing holds on to: written again before anything reads it.
+            val busy = setOf(made.registerC, made.registerD, made.registerE)
+            val spare = body.drop(makesRow + 1)
+                .takeWhile { it.opcode !in ENDS_A_RUN }
+                .let { after ->
+                    val touched = mutableSetOf<Int>()
+                    after.firstNotNullOfOrNull { next ->
+                        val free = (next as? OneRegisterInstruction)?.registerA?.takeIf {
+                            next.opcode == Opcode.CONST_STRING && it !in busy && it !in touched
+                        }
+                        touched += next.everyRegister()
+                        free
+                    }
+                } ?: throw PatchException("Nothing is spare where a picture's row is made")
+
+            addInstructionsWithLabels(
+                makesRow + 1,
+                """
+                    iget                v$spare, v$options, ${room.definingClass}->${room.name}:I
+                    invoke-static       { v${made.registerD}, v$spare }, $EXTENSION_CLASS_DESCRIPTOR->$PICTURE_AS_CARD_METHOD
+                    move-result         v$spare
+                    if-eqz              v$spare, :sync_up_keeps_the_row
+                    new-instance        v${made.registerC}, $theCard
+                    iget                v$spare, v$options, ${room.definingClass}->${room.name}:I
+                    invoke-direct       { v${made.registerC}, v${made.registerD}, v$spare, v${made.registerE} }, $theCard-><init>$BUILDS_A_PREVIEW
+                """,
+                ExternalLabel("sync_up_keeps_the_row", getInstruction(makesRow + 1)),
+            )
+
+            // Sync draws five websites in a body and stops, counting the cards already there. A
+            // picture's row was never counted, so its card is not.
+            val counts = body.withIndex().singleOrNull { (_, each) ->
+                each.opcode == Opcode.INSTANCE_OF &&
+                    each.getReference<TypeReference>()?.type == theCard
+            } ?: throw PatchException("Nothing counts the website previews in a body")
+            val counted = counts.value as TwoRegisterInstruction
+            replaceInstruction(
+                counts.index,
+                "invoke-static { v${counted.registerB} }, $EXTENSION_CLASS_DESCRIPTOR->$IS_A_WEBSITE_METHOD",
+            )
+            addInstructions(counts.index + 1, "move-result v${counted.registerA}")
+        }
 
         // **The line break in front of each preview, which pictures in a row must not each
         // have.** The parse gathers everything it is to lay out — preview cards, Sync's own

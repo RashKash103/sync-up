@@ -85,6 +85,12 @@ public final class UltraFeatures {
         row.H0(visible);
     }
 
+    /** @return Whether the reader has turned on preview cards under links. */
+    public static boolean websitePreviewsOn() {
+        SharedPreferences settings = TranslationSettings.store(Utils.getContext());
+        return settings != null && settings.getBoolean(WEBSITE_PREVIEWS, false);
+    }
+
     /**
      * @return Whether to show a preview of this address, which is the setting for it and
      *         whether there is a preview to show. Sync asks a great deal more first, none of it
@@ -99,11 +105,7 @@ public final class UltraFeatures {
             return false;
         }
         try {
-            SharedPreferences settings =
-                    TranslationSettings.store(Utils.getContext());
-            return settings != null
-                    && settings.getBoolean(WEBSITE_PREVIEWS, false)
-                    && wc.q.c(url);
+            return websitePreviewsOn() && wc.q.c(url);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "Could not tell whether to preview " + url + ": " + ex);
             return false;
