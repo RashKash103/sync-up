@@ -42,7 +42,7 @@ final class Parts {
     static boolean nothingWorn() {
         return margins.isEmpty() && callouts.isEmpty() && Press.nothingWorn() && Votes.nothingWorn()
                 && Spinners.nothingWorn() && Bars.nothingWorn() && Viewer.nothingWorn()
-                && Avatars.nothingWorn() && Type.nothingWorn() && SplitSort.nothingWorn()
+                && Avatars.nothingWorn() && Type.nothingWorn()
                 && AppBars.nothingWorn() && Cards.nothingWorn() && Rows.nothingWorn()
                 && Threads.nothingWorn() && Composer.nothingWorn();
     }
@@ -62,7 +62,6 @@ final class Parts {
         Viewer.dress(activity, root, on, dark, density);
         Avatars.dress(root, on && ExpressiveConfig.shapes, density);
         Type.dress(root, on && ExpressiveConfig.type);
-        SplitSort.dress(root, on && ExpressiveConfig.splitSort, dark, density);
         AppBars.dress(activity, root, on, dark);
         Cards.dress(root, on, dark, density);
         Rows.dress(root, on, dark, density);

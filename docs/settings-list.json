@@ -1608,7 +1608,7 @@
   "kind": "row",
   "screen": "Everything else",
   "category": "Credits",
-  "summary": "1.22.0-dev.4, a prerelease that may still have problems",
+  "summary": "1.22.0",
   "link": "sync-settings://2-sync_up_version"
  },
  {
@@ -1684,6 +1684,66 @@
   "category": "Post menu",
   "summary": "As Sync draws it",
   "link": "sync-settings://8-sync_up_post_menu_rows"
+ },
+ {
+  "key": "sync_up_profile_tabs",
+  "title": "Show tabs on profiles",
+  "kind": "switch",
+  "screen": "Post options",
+  "category": "Profiles",
+  "summary": "Overview, About, Posts, Comments, and Communities across the top",
+  "default": "On",
+  "link": "sync-settings://8-sync_up_profile_tabs"
+ },
+ {
+  "key": "sync_up_profile_swipe",
+  "title": "Swipe between tabs",
+  "kind": "switch",
+  "screen": "Post options",
+  "category": "Profiles",
+  "summary": "Swiping right goes back only from the first tab. A post's own swipe actions come first.",
+  "default": "Off",
+  "link": "sync-settings://8-sync_up_profile_swipe"
+ },
+ {
+  "key": "sync_up_profile_messages",
+  "title": "Show a Messages tab",
+  "kind": "switch",
+  "screen": "Post options",
+  "category": "Profiles",
+  "summary": "Looks through your inbox and sent messages for the ones with that account",
+  "default": "On",
+  "link": "sync-settings://8-sync_up_profile_messages"
+ },
+ {
+  "key": "sync_up_profile_mirrored",
+  "title": "Tabs on X and Instagram profiles",
+  "kind": "switch",
+  "screen": "Post options",
+  "category": "Profiles",
+  "summary": "An About page, with replies and media from X and reels from Instagram",
+  "default": "On",
+  "link": "sync-settings://8-sync_up_profile_mirrored"
+ },
+ {
+  "key": "sync_up_hidden_posts_always",
+  "title": "Always show hidden posts",
+  "kind": "switch",
+  "screen": "Post options",
+  "category": "Profiles",
+  "summary": "Fill in what each profile keeps off itself from Project Arctic Shift without tapping Show hidden posts. Every profile you open asks the archive.",
+  "default": "Off",
+  "link": "sync-settings://8-sync_up_hidden_posts_always"
+ },
+ {
+  "key": "sync_up_profile_tidy",
+  "title": "Tidy the profile page",
+  "kind": "switch",
+  "screen": "Post options",
+  "category": "Profiles",
+  "summary": "The actions about a user in ⋮, and more about the account over its name",
+  "default": "On",
+  "link": "sync-settings://8-sync_up_profile_tidy"
  },
  {
   "key": "sync_up_report_problem",
@@ -2101,16 +2161,6 @@
   "summary": "On a screen 600dp wide or more, each bottom bar label sits beside its icon. Needs Bottom bar and side bar",
   "default": "On",
   "link": "sync-settings://8603-sync_up_expressive_wide_items"
- },
- {
-  "key": "sync_up_expressive_split_sort",
-  "title": "Sort as a split button",
-  "kind": "switch",
-  "screen": "Expressive",
-  "category": "More",
-  "summary": "The sort chip split into the sort and a menu button",
-  "default": "On",
-  "link": "sync-settings://8603-sync_up_expressive_split_sort"
  },
  {
   "key": "sync_up_expressive_wavy",

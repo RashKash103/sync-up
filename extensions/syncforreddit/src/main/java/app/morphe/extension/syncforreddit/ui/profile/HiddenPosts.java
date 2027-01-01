@@ -122,7 +122,22 @@ public final class HiddenPosts {
      */
     public static boolean askedAbout(@Nullable String author) {
         String named = normalise(author);
-        return named != null && asked.contains(named);
+        return named != null && (asked.contains(named)
+                || always() && !gaveUpOn.contains(named));
+    }
+
+    /** The setting that asks for every profile's hidden posts without the chip being tapped. */
+    static final String ALWAYS = "sync_up_hidden_posts_always";
+
+    /**
+     * Profiles the archive could not answer for while asking for everyone, so each is not asked
+     * again every time it is opened. Forgotten with the process.
+     */
+    private static final Set<String> gaveUpOn =
+            Collections.synchronizedSet(new LinkedHashSet<String>());
+
+    private static boolean always() {
+        return app.morphe.extension.syncforreddit.settings.SyncUpSettings.flag(ALWAYS, false);
     }
 
     /**
@@ -219,8 +234,9 @@ public final class HiddenPosts {
             try {
                 Bundle arguments = (Bundle) each.invoke(sheet);
                 String feed = arguments == null ? null : arguments.getString("subreddit");
-                // Only a profile's, since the same sheet serves subreddits and search.
-                if (feed != null && authorOf(feed) != null) {
+                // Whatever it is about, a profile or not: the same sheet serves subreddits and
+                // search, and the window may have shown a profile before this.
+                if (feed != null) {
                     return feed;
                 }
             } catch (Throwable ignored) {
@@ -242,8 +258,15 @@ public final class HiddenPosts {
         if (named == null) {
             return;
         }
-        asked.remove(named);
-        Utils.runOnMainThread(() -> gb.p.d(UNREACHABLE));
+        boolean tapped = asked.remove(named);
+        if (always()) {
+            gaveUpOn.add(named);
+        }
+        // Only said where the reader asked, rather than on every profile opened while the
+        // archive is down.
+        if (tapped) {
+            Utils.runOnMainThread(() -> gb.p.d(UNREACHABLE));
+        }
     }
 
     /**
@@ -336,7 +359,7 @@ public final class HiddenPosts {
 
     /** What the chip reads, which is the whole of the indication that anything is merged in. */
     private static void say(CheckBox chip, String author, @Nullable String sort) {
-        boolean showing = asked.contains(normalise(author)) && isNewest(sort);
+        boolean showing = askedAbout(author) && isNewest(sort);
         chip.setText(showing ? SHOWING : OFFER);
     }
 
@@ -347,6 +370,7 @@ public final class HiddenPosts {
                 return;
             }
 
+            gaveUpOn.remove(named);
             synchronized (asked) {
                 asked.add(named);
                 while (asked.size() > ASKED_HELD) {

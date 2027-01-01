@@ -74,3 +74,17 @@ internal val chipSortWrittenFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
     returnType = "V",
 )
+
+internal const val POSTS_APP_BAR_CLASS =
+    "Lcom/laurencedawson/reddit_sync/ui/views/app_bars/PostsAppBarLayout;"
+
+/**
+ * Where a tap on the feed toolbar's buttons is answered: search, sort, ⋮, and the rest. The
+ * class keeps its name, and the method is androidx's own interface method, so it keeps its own.
+ */
+internal val appBarMenuTappedFingerprint = Fingerprint(
+    definingClass = POSTS_APP_BAR_CLASS,
+    name = "onMenuItemClick",
+    parameters = listOf("Landroid/view/MenuItem;"),
+    returnType = "Z",
+)

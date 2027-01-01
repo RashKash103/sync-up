@@ -84,6 +84,9 @@ public final class MirroredToolbar {
     /** What the tag on our own button is, so that it is added once and found again. */
     private static final int OURS = "sync_up_brand_button".hashCode();
 
+    /** The same button's id, which the styles find it by, to dress it as the buttons beside it. */
+    public static final int BUTTON = View.generateViewId();
+
     /**
      * How much larger the name is drawn with nothing under it.
      *
@@ -421,10 +424,15 @@ public final class MirroredToolbar {
                 // which lands it exactly where every other icon in the row lands.
                 button.setScaleType(ImageView.ScaleType.CENTER);
                 button.setPadding(0, 0, 0, 0);
-                Drawable background = search.getBackground();
-                if (background != null && background.getConstantState() != null) {
-                    button.setBackground(background.getConstantState().newDrawable().mutate());
-                }
+                button.setId(BUTTON);
+                // The ripple the bar's buttons have in Stock, and never an ImageButton's own gray
+                // box. Not copied from the button beside: a style draws that one's background
+                // with a drawable that cannot be copied, and dresses this one itself.
+                TypedValue ripple = new TypedValue();
+                boolean known = bar.getContext().getTheme().resolveAttribute(
+                        android.R.attr.selectableItemBackgroundBorderless, ripple, true);
+                button.setBackground(known && ripple.resourceId != 0
+                        ? bar.getContext().getDrawable(ripple.resourceId) : null);
                 buttons.addView(button, buttons.indexOfChild(search));
                 sameShapeAs(button, search);
             }

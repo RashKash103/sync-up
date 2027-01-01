@@ -169,7 +169,7 @@ public final class MirroredProfile {
      */
     private static void open(View from, String handle) {
         try {
-            Mirrored.Source source = Mirrored.sourceOfHandle(handle);
+            Mirrored.Source source = MirroredAbout.sourceOf(handle);
             if (source == null) {
                 // Nothing read says whose this is, which is only reachable where the row was
                 // drawn by one mirror and the account noted by neither. Left alone rather than

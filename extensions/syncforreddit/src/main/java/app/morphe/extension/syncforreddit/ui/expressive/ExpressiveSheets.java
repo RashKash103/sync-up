@@ -71,7 +71,7 @@ public final class ExpressiveSheets {
         boolean styled = ExpressiveConfig.styled();
         // Menus as dropdowns is a setting of its own, read in any style (issue #84): Stock and
         // Glass can have it too, and a sheet it does not take goes on to the style chosen.
-        boolean drops = ExpressiveConfig.dropdowns();
+        boolean drops = ExpressiveConfig.dropdowns() && !isToRead(fragment);
         if (!styled && !drops) return false;
         try {
             boolean top = fromTheTop(fragment);
@@ -119,6 +119,18 @@ public final class ExpressiveSheets {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether the sheet is a list to read rather than to choose from. Trophies are built as a
+     * menu is, but tapping one does nothing, and a dropdown leaves out the picture each has.
+     */
+    private static boolean isToRead(Object fragment) {
+        try {
+            return "Trophies".equals(fragment.getClass().getMethod("getTitle").invoke(fragment));
+        } catch (Throwable ex) {
+            return false;
+        }
     }
 
     /**

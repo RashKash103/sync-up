@@ -28,6 +28,16 @@ public class MaterialRow extends LinearLayout {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /** Draws a subreddit's picture in the row's, by its name. */
+    public void i(String subreddit) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Shows the subreddit's picture in place of the icon. */
+    public void j() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** Draws a user's avatar in the row's picture, by their name. */
     public void l(String username) {
         throw new UnsupportedOperationException("Stub");

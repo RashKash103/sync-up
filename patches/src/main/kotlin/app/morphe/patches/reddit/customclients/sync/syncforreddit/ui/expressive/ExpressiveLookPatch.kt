@@ -146,8 +146,6 @@ private val PAGE = listOf(
         Switch("${KEY}_wide_items", "Labels beside icons on wide screens",
             "On a screen 600dp wide or more, each bottom bar label sits beside its icon. Needs " +
                 "Bottom bar and side bar", true),
-        Switch("${KEY}_split_sort", "Sort as a split button",
-            "The sort chip split into the sort and a menu button", true),
         Switch("${KEY}_wavy", "Wavy progress",
             "A download's progress, and a page's loading bar, as a wavy line. Needs Loading " +
                 "indicator",

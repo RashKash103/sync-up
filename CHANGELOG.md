@@ -1,3 +1,17 @@
+## [1.23.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.22.0...v1.23.0-dev.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* Draw the X or Instagram logo above a mirrored post like the buttons beside it, with no gray box in Expressive ([3ea503c](https://github.com/RashKash103/sync-up/commit/3ea503c472257fd0321ecc41859088c8776e92c9))
+* Take the line out of Expressive's sort chip, with its setting, Sort as a split button ([f28a482](https://github.com/RashKash103/sync-up/commit/f28a482a5938a75890e54864579736d56eff2cb1))
+* Treat an image search link as the web page it is, and keep links to pictures visible on comments in Expressive ([3103c8e](https://github.com/RashKash103/sync-up/commit/3103c8e73b9641ed4463b8a7e16faad13f0f544c))
+
+### ✨ New Features
+
+* Draw links to pictures at the size chosen for website previews ([89c56b4](https://github.com/RashKash103/sync-up/commit/89c56b438275a0127442694a2834a3089b472b56))
+* Profile tabs, a tidier profile page, and always showing hidden posts ([60a0b78](https://github.com/RashKash103/sync-up/commit/60a0b7886c6fb664b21806290edabd3b1426b3bc)), closes [#96](https://github.com/RashKash103/sync-up/issues/96)
+* Swipe between a profile's tabs, and tabs on X and Instagram accounts ([23a8bb8](https://github.com/RashKash103/sync-up/commit/23a8bb8819e751cfae776a3ceb85bfb0c34a91ad)), closes [#96](https://github.com/RashKash103/sync-up/issues/96)
+
 ## [1.22.0](https://github.com/RashKash103/sync-up/compare/v1.21.0...v1.22.0) (2026-12-29)
 
 ### 🐛 Bug Fixes

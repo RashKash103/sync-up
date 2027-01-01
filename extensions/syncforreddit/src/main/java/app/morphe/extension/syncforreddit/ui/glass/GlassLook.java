@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.syncforreddit.mirrored.MirroredToolbar;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 import app.morphe.extension.syncforreddit.ui.Ids;
@@ -334,6 +335,29 @@ public final class GlassLook {
         return Palette.edge(dark);
     }
 
+    /** A pane's corner, the room at its sides, and the room between two, as the reader chose. */
+    public static float paneCornerDp() {
+        return GlassConfig.cornerDp;
+    }
+
+    public static float paneSideDp() {
+        return GlassConfig.sideDp;
+    }
+
+    /** How much of a thread's width its rows give up at their sides, both together, in pixels. */
+    public static int commentsSetIn(View list) {
+        if (!GlassConfig.styled() || !(GlassConfig.comments || GlassConfig.feed)
+                || list.getId() != id(THREAD)) {
+            return 0;
+        }
+        return 2 * Math.round(GlassConfig.sideDp
+                * list.getResources().getDisplayMetrics().density);
+    }
+
+    public static float paneGapDp() {
+        return GlassConfig.gapDp;
+    }
+
     /** The light edge's color, or nothing where it is turned off. */
     static int edgeColor(boolean dark) {
         return Palette.edge(dark);
@@ -454,16 +478,10 @@ public final class GlassLook {
             }
         }
         for (String name : BUBBLES) {
-            for (View view : all(root, name)) {
-                if (header) {
-                    Palette inUse = palette;
-                    wear(view, () -> inUse.bubble(density));
-                    GlassMotion.pressable(view);
-                } else {
-                    giveBack(view);
-                    GlassMotion.unpressable(view);
-                }
-            }
+            for (View view : all(root, name)) bubble(view, header, palette, density);
+        }
+        for (View view : index.all(root, MirroredToolbar.BUTTON)) {
+            bubble(view, header, palette, density);
         }
         for (String name : BAR_BUTTONS) {
             for (View view : all(root, name)) {
@@ -555,6 +573,17 @@ public final class GlassLook {
      */
     static java.util.List<View> all(View root, String name) {
         return index.all(root, id(name));
+    }
+
+    /** Gives a button in the header its bubble, or takes it back. */
+    private static void bubble(View view, boolean on, Palette palette, float density) {
+        if (on) {
+            wear(view, () -> palette.bubble(density));
+            GlassMotion.pressable(view);
+        } else {
+            giveBack(view);
+            GlassMotion.unpressable(view);
+        }
     }
 
     /**

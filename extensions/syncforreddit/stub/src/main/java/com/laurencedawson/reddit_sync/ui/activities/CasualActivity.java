@@ -27,6 +27,11 @@ public class CasualActivity {
     }
 
     /** @return Whether the side panel or the drawer is open, which back closes first. */
+    /** Opens a search, across Reddit where the subreddit is null. */
+    public static void h1(Context context, String query, String subreddit) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     public boolean a() {
         throw new UnsupportedOperationException("Stub");
     }

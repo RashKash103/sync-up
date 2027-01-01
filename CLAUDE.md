@@ -485,6 +485,11 @@ layout — which costs no file at all and is what the id is for.
   that APK with `--exclusive -e`. Of what Patcheddit 2.6.1 and HK Morphe Patches 1.10.0 wrap,
   only this one was found by shape. Their Spoof client wraps `Lw8/b;->c`/`->f` and the
   user-agent getter, and ours follow the strings into the moved body.
+- **A stub has to say what its class extends, or R8 deletes the `instanceof` that asks.** `tb.a`,
+  a post row's holder, was stubbed as a plain class, so `holder instanceof tb.a` on what
+  `RecyclerView.getChildViewHolder` hands back was judged impossible and compiled as `false`, with
+  everything after it removed. Nothing warned, and a log taking the holder as an `Object` said it
+  was one. The tell is `dexdump -d` showing no `instance-of` in the method.
 - **Two methods on a class can have the same signature.** `Loc/c;` has both `u()V` and `p()V`,
   so a predicate matching "no parameters, returns void, on `Loc/c;`" finds the wrong one. Anchor
   on what guards or surrounds the call instead.
@@ -1736,6 +1741,28 @@ interceptor never sees past). Open the feed, `svc wifi disable` and `svc data di
 post so its body is drawn from the cache, then enable both again within a second or so. The
 GitHub previews on r/selfhosted `1yfbd3w` failed twice and drew their pictures on the 1.5s retry;
 its Wikipedia link, which names no picture, gave up after three tries and stayed a link.
+
+**A link that looks like a preview with no panel may be Sync's picture row instead.** `Ly7/c;->j`
+asks whether an address holds a picture host anywhere or ends as a picture does, so an image
+search (`tineye.com/search?url=https://i.redd.it/x.jpeg`) was drawn as `Lnb/d;`, whose picture never
+came, and opened in the viewer, which said *Image was actually a web page!*. `PagesAboutPictures`
+answers that at index 0 of `j`, leaving alone what serves the picture it is given (a proxy, a
+mirror's own media). Such a link gets no preview card either: Sync's `wc.q.c` refuses any address
+holding `redd.it` or a picture's ending. The row's color comes from two statics (`Lnb/d;->l` and
+`->h`) that `Lnb/g;`, a subreddit's row, asks as well, and both go through `Threads.previewPanel`,
+since in Expressive Sync's color is the comment's own. **Tell the two apart before fixing one**:
+the first fix here went to the preview card (`Lnb/h;`) and left this row as it was. Glass sets
+comments in as they are drawn, after what is sized to them is built, so `CommentColumn` takes
+that off (`GlassLook.commentsSetIn`), or a preview is cut off square on the right.
+
+**A link to a picture is drawn as the website card where previews are on.** Sync makes its
+picture row (`Lnb/d;`) in `Lnc/d;->e`, a fixed 56dp beside previews of any size, and
+`websitePreviewsPatch` puts an `Lnb/h;` in the same register there, so size, numbering, and running
+side by side are all the card's. `pictureAsCard` leaves the link in a `ThreadLocal` for the card's
+constructor, which asks `pictureFor` in place of the page's address (`PictureLinks`, tested
+offline). Sync's limit of five previews counts `nb.h` spans, so `isAWebsite` answers that count,
+or pictures would use up the websites' places. With previews off the size row is grayed out, so
+Sync's row stays: following the size there would give everybody cards nobody asked for.
 
 **Sync's own picture row is what the rows are modelled on, and it cannot be borrowed.** `Lnb/d;`
 is the span Sync draws for a link straight to a picture — a 56dp thumbnail with the left corners
@@ -3502,6 +3529,87 @@ characters came off the wire. Wait it out rather than looking for a patch to bla
   a burst, which is a shared key being busy, not a retired one.
 - `raw.githubusercontent.com/laurencedawson/reddit-sync-development`, `api.streamable.com`,
   `reddit.statuspage.io`, `syncapps.io`, `api.redgifs.com` itself — all answering.
+
+### A profile's tabs, menu, and pages: how Sync's profile is put together
+
+**A profile is one feed switched by a sheet, and the switch is one event.** The *Overview* chip
+opens `Lt9/l1;` (`ProfileSectionSelectionDialogBottomSheet`), whose tap posts
+`new h7.d0("user###<section>###<name>###null", false)` on Sync's bus (`j9.a.a().i(...)`), and
+the feed answers by loading the section and dressing the chip row again
+(`ProfileChipGroup.y`). The sections are `Overview`, `Comments`, and `Submitted`, plus
+`Upvoted`, `Downvoted`, `Saved`, and `Hidden` on the reader's own. `profileTabsPatch` posts the
+same event, so the feed's loading stays Sync's. Three patches inject at index 0 of `y`.
+
+**A child added to Sync's app bar scrolls away unless told otherwise.** `PostsAppBarLayout`
+holds the toolbar (flags `scroll|enterAlways`) and the large header (`scroll|enterAlways|
+enterAlwaysCollapsed`). Material converts the `LinearLayout.LayoutParams` a view is added with
+into its own, and those start at `SCROLL_FLAG_SCROLL`; its setter is renamed, so the one
+instance `int` field of `AppBarLayout$LayoutParams` is written to 0, and the strip is then pinned
+below the header. **Pinned at the very end, it is pinned under the status bar**, since the app
+bar runs to the top of the window. A negative margin and a matching padding moves it up by the
+same amount in both states and fixes nothing. What works is padding the strip, each frame, by
+however far it is under the status bar (`getLocationInWindow` against the window's top inset);
+where the strip sits depends only on what is above it, so the padding cannot feed back.
+
+**A page drawn over the feed goes in the feed's own frame.** `PostsFragmentFrameLayout` carries
+the app bar's scrolling behavior, so a framework `ScrollView` with nested scrolling on, added to
+it, collapses the header exactly as the feed does. Hide the feed rather than covering it, so
+Glass's wash shows through a page with no background.
+
+**The profile's chips can be reached and pressed from anywhere.** `ProfileChipGroup`'s
+ButterKnife fields keep their names (`chipSection`, `chipAbout`, `chipMessage`, `chipFollow`,
+`chipFriend`, `chipTag`, `chipPaint`, `chipShare`, `chipBlock`); the trophies chip has no field
+and is found by its words. `profileMenuPatch` hides them and offers each in ⋮ as a
+`performClick()` on the hidden chip, so Sync's own checks, wording, and selected state go on
+deciding what each does. A chip Sync hid itself (Follow on your own profile, Paint where it is
+locked) is left out because only the chips this hid are offered. ⋮ on a profile is answered at
+index 0 of `PostsAppBarLayout.onMenuItemClick`, before Sync opens *More actions*.
+
+**A selection sheet of ours is a subclass of Sync's.** `s9.g.k(Class, manager, name)` builds a
+sheet by class name with the name under the key `Y3()` reads, and a subclass of
+`AbstractSelectionDialogBottomSheet` overriding `A4()`, `getTitle()`, and `r0(h)` is drawn as
+Sync's own list, in every style, as a dropdown in Expressive. It must be public with a public
+constructor, which the patch checks.
+
+**Sync's search links leave the app; its search feed does not.** A tapped
+`reddit.com/search?q=` goes to the browser. `CasualActivity.h1(context, query, null)` is what the
+search panel calls, and opens Sync's own search results.
+
+**Sync's sort sheet already gives each sort a picture** (`outline_new_24`,
+`outline_whatshot_24`, `outline_bar_chart_24`, `outline_trending_down_24`) and marks the chosen
+one, and the sort chip draws it too. The toolbar's sort button is the one place it was missing;
+the new icon is tinted with the color read off the pixels of the one it replaces.
+
+**One drag on a profile has several takers, and Sync's drag layout sees it first.** `ac/a` holds the
+screen and only ever drags it right, so `ProfileSwipe` is asked at index 0 of its two touch
+methods and takes the drag for the tab before or after. Three things it has to know. Sync's
+`VideoHelperView` lies over the feed always, invisible and passing every touch through, so
+counting it as something on the page turned every swipe down. **Swiping a post is two settings**:
+`post_swipe_actions`, on until turned off, and `swipe_hide_posts_new`, which comes before it; both
+are left drags, on post rows and never on a comment's. And **a drag nobody takes ends as a tap on
+the row under it**, since the row is as wide as the screen: Sync opens the post, with or without
+this patch, so a left swipe past the last tab is taken and springs back.
+
+**What a mirror says about an account is asked once.** Sync's header asks for the account as it
+opens, and the mirror's interceptor keeps the rest of that answer in `MirroredAbout` for the line
+over the name and the About page, which wait for it rather than asking again. X's tabs are other
+pages of the instance (`/with_replies`, and `/media?view=timeline`, since an instance may draw
+media as a grid with no words), answered under Sync's *Comments* and *Submitted*; Instagram's
+Reels is `/reels?json=true` under *Submitted*. With the tabs turned off both answer as before.
+**An X handle is at most fifteen characters**, so a longer made-up one opens the browser.
+
+**The main screen shows a profile in the views every other feed uses, so leaving one closes
+nothing.** `ChipWrapper.c` sets the profile's chip row `GONE` and shows the feed's own; the row
+stays attached, and nothing dresses a profile then. Code asking only `isAttachedToWindow()` left
+the tabs, the karma line, the sort button's picture, and the profile's ⋮ menu over r/all.
+`ProfileLeft` watches the row's own visibility and gives everything back before the next feed's
+first frame. Anything added to a shared header has to be tried by opening a profile from the search
+panel in the main screen and pressing back; a link opens a window of its own and hides this. The
+inbox shares the feed's frame as well, so only what a page hid may be shown again.
+
+**Android's `ScrollView` will not take a drag that begins on something tappable where its content
+already fits**, so a short page could neither open nor close the header from its links and rows,
+and left it half open. `ProfilePages.Page` answers `canScrollVertically` while it is deciding.
 
 ### The flair list: two endpoints, a 403, and a cache
 

@@ -151,6 +151,13 @@ public class PreferenceManager {
     }
 }
 """,
+    "com/laurencedawson/reddit_sync/singleton/a.java": """
+package com.laurencedawson.reddit_sync.singleton;
+public class a {
+    public static a d() { return new a(); }
+    public String h() { return null; }
+}
+""",
     "t7/z.java": """
 package t7;
 public final class z {

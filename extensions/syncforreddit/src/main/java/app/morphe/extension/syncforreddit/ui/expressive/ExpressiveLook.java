@@ -271,6 +271,11 @@ public final class ExpressiveLook {
         return index.all(root, id(name));
     }
 
+    /** Every view under this one carrying an id of ours. */
+    static java.util.List<View> all(View root, int id) {
+        return index.all(root, id);
+    }
+
     private static final Map<String, Integer> ids = new java.util.HashMap<>();
 
     static int id(String name) {

@@ -106,6 +106,26 @@ internal val hiddenPostsChipPatch = resourcePatch(
     }
 }
 
+internal val hiddenPostsSettingsPatch = resourcePatch(
+    description = "Adds the setting that shows hidden posts on every profile.",
+) {
+    execute {
+        app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+            .gather("Profiles", "", ours = listOf("sync_up_hidden_posts_always"),
+                icon = "outline_person_outline_24")
+
+        document(PROFILE_SETTINGS_SCREEN).use { document ->
+            profilesCategory(document).addSwitch(
+                "sync_up_hidden_posts_always",
+                "Always show hidden posts",
+                "Fill in what each profile keeps off itself from Project Arctic Shift without " +
+                    "tapping Show hidden posts. Every profile you open asks the archive.",
+                false,
+            )
+        }
+    }
+}
+
 /**
  * Shows what a profile is keeping off itself, when the reader asks for it.
  *
@@ -135,6 +155,7 @@ val hiddenPostsPatch = bytecodePatch(
         archivedProfilePatch,
         notesInTheHeaderPatch,
         hiddenPostsChipPatch,
+        hiddenPostsSettingsPatch,
     )
 
     compatibleWith(*SyncForRedditCompatible)

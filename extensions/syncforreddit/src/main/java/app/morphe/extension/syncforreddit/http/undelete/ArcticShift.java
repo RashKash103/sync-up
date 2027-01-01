@@ -80,6 +80,17 @@ public class ArcticShift {
     }
 
     /**
+     * @return Where an account has posted and commented over everything the archive holds, as
+     *         the archive's own entries: each names a subreddit and how often it was written in.
+     */
+    @Nullable
+    public static JSONArray subredditsOf(String author) throws IOException, JSONException {
+        JSONObject response = get(BASE_URL + "users/interactions/subreddits?author="
+                + java.net.URLEncoder.encode(author, "UTF-8") + "&limit=100");
+        return response == null ? null : response.optJSONArray("data");
+    }
+
+    /**
      * @return The archived submission, or null if Arctic Shift has nothing for it.
      */
     @Nullable

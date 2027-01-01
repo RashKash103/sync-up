@@ -2,6 +2,8 @@ package app.morphe.extension.syncforreddit.http.instagram;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.syncforreddit.mirrored.Mirrored;
+import app.morphe.extension.syncforreddit.mirrored.MirroredAbout;
 import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
 
 import org.json.JSONArray;
@@ -243,6 +245,48 @@ final class InstagramThreads {
         JSONObject root = new JSONObject();
         root.put("json", json);
         return root.toString();
+    }
+
+    /** @return What the instance said beyond what Reddit's shape can carry. */
+    static MirroredAbout kept(JSONObject answered) {
+        MirroredAbout about = new MirroredAbout(Mirrored.Source.INSTAGRAM);
+        JSONObject info = answered.optJSONObject("info");
+        if (info == null) {
+            return about;
+        }
+        about.fullname = said(info, "display_name");
+        about.bio = said(info, "biography");
+        about.verified = info.optBoolean("is_verified", false) ? "Verified" : "";
+        about.isPrivate = info.optBoolean("is_private", false);
+        JSONArray pronouns = info.optJSONArray("pronouns");
+        if (pronouns != null) {
+            StringBuilder words = new StringBuilder();
+            for (int each = 0; each < pronouns.length(); each++) {
+                if (words.length() > 0) words.append('/');
+                words.append(pronouns.optString(each, ""));
+            }
+            about.pronouns = words.toString();
+        }
+        JSONArray links = info.optJSONArray("bio_links");
+        for (int each = 0; links != null && each < links.length(); each++) {
+            JSONObject link = links.optJSONObject(each);
+            String address = link == null ? "" : said(link, "url");
+            if (address.startsWith("http")) {
+                String title = said(link, "title");
+                about.links.add(new MirroredAbout.Link(title.isEmpty()
+                        ? address.replaceFirst("^https?://(www\\.)?", "").replaceFirst("/$", "")
+                        : title, address));
+            }
+        }
+        about.followers = info.isNull("followers") ? -1 : count(said(info, "followers"));
+        about.following = info.isNull("following") ? -1 : count(said(info, "following"));
+        about.posts = info.isNull("media_count") ? -1 : count(said(info, "media_count"));
+        return about;
+    }
+
+    /** @return The words under that name, where a null is none rather than the word `null`. */
+    private static String said(JSONObject from, String name) {
+        return from.isNull(name) ? "" : from.optString(name, "").trim();
     }
 
     /**

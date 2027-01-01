@@ -134,6 +134,17 @@ public final class XStatus {
         public int following;
         public int followers;
         public int likes;
+        /** How many photos and videos, or -1 where the page does not say. */
+        public int media = -1;
+        /** The kind of badge it has: `blue`, `business`, or `government`, or empty for none. */
+        public String verified = "";
+        public boolean isProtected;
+        /** Where it says it is, and where the instance says it is based, where it does. */
+        public String location = "";
+        public String basedIn = "";
+        /** The address of its website, and the words the page shows for it. */
+        public String website = "";
+        public String websiteSays = "";
     }
 
     /** An account's own page: who it is, what it has posted, and where the next page is. */
@@ -283,6 +294,20 @@ public final class XStatus {
 
     private static final Pattern JOINED = Pattern.compile("(Joined [A-Za-z]+ [0-9]{4})");
 
+    private static final Pattern A_BADGE = Pattern.compile("class=\"verified-icon ([a-z]+)\"");
+
+    private static final Pattern A_LOCATION =
+            Pattern.compile("class=\"profile-location\">(.*?)</div>\\s*(?=<div)", Pattern.DOTALL);
+
+    private static final Pattern A_WEBSITE = Pattern.compile(
+            "class=\"profile-website\">.*?<a href=\"([^\"]*)\"[^>]*>([^<]*)<", Pattern.DOTALL);
+
+    private static final Pattern A_MEDIA_COUNT =
+            Pattern.compile("([0-9,]+)\\s+Photos and videos");
+
+    /** What the page writes in front of where it says an account is based. */
+    private static final String BASED_IN = "Based in ";
+
     /** The four figures under the card, which the page writes in this order. */
     private static final Pattern A_STAT_NUMBER =
             Pattern.compile("class=\"profile-stat-num\">([0-9,]+)<");
@@ -312,6 +337,7 @@ public final class XStatus {
         who.handle = unescaped(first(A_CARD_USERNAME, html, 1)).trim();
         who.bio = first(A_BIO, html, 1).trim();
         who.joined = first(JOINED, html, 1);
+        readCard(who, html);
 
         Matcher stat = A_STAT_NUMBER.matcher(html);
         int[] figures = new int[4];
@@ -338,6 +364,34 @@ public final class XStatus {
     }
 
     // endregion
+
+    /** What else the card says. Read within the card, since a post's author has a badge too. */
+    private static void readCard(Account who, String html) {
+        int from = html.indexOf("class=\"profile-card\"");
+        if (from < 0) {
+            return;
+        }
+        int to = html.indexOf("class=\"profile-statlist\"", from);
+        String card = html.substring(from, to < 0 ? html.length() : to);
+        who.verified = first(A_BADGE, card, 1);
+        who.isProtected = card.contains("icon-lock");
+        Matcher place = A_LOCATION.matcher(card);
+        while (place.find()) {
+            String said = unescaped(place.group(1).replaceAll("(?s)<[^>]+>", " "))
+                    .replaceAll("\\s+", " ").trim();
+            if (said.startsWith(BASED_IN)) {
+                who.basedIn = said.substring(BASED_IN.length());
+            } else {
+                who.location = said;
+            }
+        }
+        who.website = unescaped(first(A_WEBSITE, card, 1)).trim();
+        who.websiteSays = unescaped(first(A_WEBSITE, card, 2)).trim();
+        String media = first(A_MEDIA_COUNT, html, 1);
+        if (!media.isEmpty()) {
+            who.media = countIn(media);
+        }
+    }
 
     /** The id at the end of a permalink, which is what Sync is given to ask about. */
     private static final Pattern AN_ID = Pattern.compile("/status/(\\d+)");

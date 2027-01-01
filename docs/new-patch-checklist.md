@@ -108,6 +108,12 @@ address of anything the reader runs or typed in themselves.
 - [ ] **Anything sized to a comment is tried in dual pane and in a thread opened on its own on a
   tablet.** Sync sizes a comment's text from the whole screen, so anything that takes its width
   from that figure needs `commentColumnPatch`.
+- [ ] **Anything added to a feed's header, or drawn over a feed, is tried in the main screen**, by
+      opening it from the search panel and leaving again by back, by the inbox, and by another
+      feed, from every state it has. The main screen shows every feed in the same views, so what
+      is not taken off again is still there on the next one.
+- [ ] **Anything that scrolls with the header is tried part way**: dragged a little from a link, a
+      button, and an empty space, on a page too short to scroll, with the header half open.
 - [ ] **Backup, then Restore**, both to the end, if it touches the settings. The written file is
   valid JSON, holds the new keys, and holds no secret.
 - [ ] **A screen recording is started and its screens are opened.** Nothing private shows.

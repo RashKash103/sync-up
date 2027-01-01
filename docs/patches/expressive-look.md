@@ -186,7 +186,6 @@ Each of Sync's six views has its own switch:
 
 ### More
 
-- **Sort as a split button** parts the sort chip's arrow from its words.
 - **Viewer controls**: the video's position as Material's slider, and the buttons as icon buttons
   floating over the picture. **Wavy video position** draws the played part as a moving wave.
 - **Rounded banner** sets a subreddit's banner in from the edges.

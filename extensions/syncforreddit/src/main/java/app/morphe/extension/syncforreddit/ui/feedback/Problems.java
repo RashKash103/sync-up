@@ -473,7 +473,7 @@ public final class Problems {
      *         cannot be mistaken for it.
      */
     @Nullable
-    private static FragmentManager managerOf(@Nullable Activity where) {
+    public static FragmentManager managerOf(@Nullable Activity where) {
         if (where == null) {
             return null;
         }

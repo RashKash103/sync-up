@@ -4,6 +4,7 @@ import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.mirrored.Mirrored;
+import app.morphe.extension.syncforreddit.mirrored.MirroredAbout;
 import app.morphe.extension.syncforreddit.mirrored.MirroredMedia;
 import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
 import app.morphe.extension.syncforreddit.mirrored.MirroredLinks;
@@ -888,6 +889,30 @@ final class XThreads {
      * and the biography goes where Reddit keeps a profile's description — which is inside the
      * account's own subreddit rather than beside it.
      */
+    /** @return What the card says beyond what Reddit's shape can carry, for the profile's page. */
+    static MirroredAbout kept(XStatus.Account who) {
+        MirroredAbout about = new MirroredAbout(Mirrored.Source.X);
+        about.fullname = who.fullname;
+        about.bio = plainOf(who.bio);
+        about.verified = who.verified.isEmpty() ? ""
+                : who.verified.equals("blue") ? "Verified"
+                : "Verified " + who.verified + " account";
+        about.location = who.location.isEmpty() ? who.basedIn : who.basedIn.isEmpty()
+                ? who.location : who.location + ", based in " + who.basedIn;
+        about.joined = who.joined;
+        if (!who.website.isEmpty()) {
+            about.links.add(new MirroredAbout.Link(who.websiteSays.isEmpty() ? who.website
+                    : who.websiteSays, who.website));
+        }
+        about.isPrivate = who.isProtected;
+        about.posts = who.posts;
+        about.followers = who.followers;
+        about.following = who.following;
+        about.likes = who.likes;
+        about.media = who.media;
+        return about;
+    }
+
     static String about(String instance, String handle, XStatus.Timeline read)
             throws JSONException {
         XStatus.Account who = read.who;

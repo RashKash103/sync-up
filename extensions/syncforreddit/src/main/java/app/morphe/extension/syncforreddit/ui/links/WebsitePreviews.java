@@ -361,6 +361,74 @@ public final class WebsitePreviews {
         if (number != null) {
             numbers.put(card, number);
         }
+        String link = pictureNext.get();
+        if (link != null) {
+            pictureNext.remove();
+            pictures.put(card, link);
+        }
+    }
+
+    /** The link to a picture the next card built on this thread is for. */
+    private static final ThreadLocal<String> pictureNext = new ThreadLocal<>();
+
+    /** The cards that stand for a link to a picture rather than to a website, and that link. */
+    private static final Map<Object, String> pictures =
+            java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Called where Sync has made its row for a link to a picture, a fixed 56dp whatever size the
+     * previews beside it are drawn at.
+     *
+     * @param room How wide the text may be drawn, or nothing where there is no column for it.
+     * @return Whether a preview card is to be made in its place, so that a link to a picture and
+     *         one to a website are drawn alike. Only where previews are on, since the size is
+     *         theirs, and its row cannot be changed while they are off.
+     */
+    public static boolean pictureAsCard(String link, int room) {
+        pictureNext.remove();
+        try {
+            if (link == null || room <= 0
+                    || !app.morphe.extension.syncforreddit.ultra.UltraFeatures.websitePreviewsOn()) {
+                return false;
+            }
+            // A card the width of the text with nothing on it is a large empty box, which is
+            // what a video there is no picture of would be.
+            if (A_CARD.equals(shape()) && PictureLinks.pictureOf(link, link) == null) {
+                return false;
+            }
+            pictureNext.set(link);
+            return true;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "previews: could not tell how to draw a picture's link: " + ex);
+            return false;
+        }
+    }
+
+    /**
+     * Called as a card works out the address its picture is loaded from.
+     *
+     * @return Sync's own for a website, and the picture itself for a link to one.
+     */
+    public static String pictureFor(Object card, String theirs) {
+        try {
+            String link = pictures.get(card);
+            if (link == null) {
+                return theirs;
+            }
+            String picture = PictureLinks.pictureOf(link, theirs);
+            return picture == null ? link : picture;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "previews: could not tell where a picture is: " + ex);
+            return theirs;
+        }
+    }
+
+    /**
+     * Stands in for Sync asking whether something laid out is a preview card, as it counts them:
+     * it draws five in a body and no more, and its rows for pictures never counted.
+     */
+    public static boolean isAWebsite(Object laidOut) {
+        return laidOut != null && laidOut.getClass() == theCard && !pictures.containsKey(laidOut);
     }
 
     /**
@@ -406,6 +474,47 @@ public final class WebsitePreviews {
     public static void missing(Drawable link) {
         placeholder = link;
     }
+
+    /**
+     * The color behind one of Sync's own rows, a link to a picture or to a subreddit, which
+     * Expressive draws its comments in too, so the row could not be told from the comment.
+     */
+    public static int rowPanel(int sync) {
+        try {
+            return app.morphe.extension.syncforreddit.ui.expressive.Threads.previewPanel(sync);
+        } catch (Throwable ex) {
+            return sync;
+        }
+    }
+
+    /**
+     * Called once a picture row's panel is drawn. Sync leaves the picture's place empty while it
+     * is on its way and for good where it never comes, so a link is drawn there, as on a card.
+     */
+    public static void rowWithout(Canvas canvas, Drawable picture, float left, float top,
+                                  float bottom) {
+        if (picture != null) return;
+        try {
+            if (rowLink == null) {
+                int which = app.morphe.extension.syncforreddit.ui.Ids.drawable("outline_link_24");
+                Drawable link = which == 0 ? null
+                        : app.morphe.extension.shared.Utils.getContext().getDrawable(which);
+                if (link == null) return;
+                rowLink = link.mutate();
+            }
+            float side = bottom - top;
+            int wide = Math.round(side * ICON_OF_THE_SQUARE);
+            int x = Math.round(left + (side - wide) / 2f);
+            int y = Math.round(top + (side - wide) / 2f);
+            rowLink.setTint(gb.i.z());
+            rowLink.setBounds(x, y, x + wide, y + wide);
+            rowLink.draw(canvas);
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "previews: could not draw a row's link: " + ex);
+        }
+    }
+
+    private static Drawable rowLink;
 
     /** Called as the drawing begins, with the picture and the room it has. */
     public static void showing(Drawable picture, int width, int height) {

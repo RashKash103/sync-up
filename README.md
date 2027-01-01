@@ -39,9 +39,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.22.0](https://github.com/RashKash103/sync-up/releases/tag/v1.22.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;113 patches total
+> **[v1.23.0-dev.1](https://github.com/RashKash103/sync-up/releases/tag/v1.23.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;115 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;112 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;114 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -126,6 +126,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Play Reddit videos that have no HLS playlist](#play-reddit-videos-that-have-no-hls-playlist) | Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on. |  |
 | [Play a YouTube video where Sync's player cannot](#play-a-youtube-video-where-sync-s-player-cannot) | Plays the video in a web view when Sync's YouTube player fails to start, which it now always does: the player asks the official YouTube app for a service Google has removed. Covers the player in a link's sheet and the full screen one. |  |
 | [Predictive back gesture](#predictive-back-gesture) | Shows what is beneath while you swipe back, on Android 14 and later: a screen slides or shrinks away, a sheet sinks, and a dialog or menu shrinks. |  |
+| [Profile tabs](#profile-tabs) | Puts tabs across the top of a profile for its posts, comments, a page about the account, and the messages you have exchanged. |  |
 | [Read Instagram posts in Sync](#read-instagram-posts-in-sync) | Opens an Instagram post as a thread, with its caption, its picture, and its comments, read from a Kittygram instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of Instagram directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Read X posts in Sync](#read-x-posts-in-sync) | Opens an X post as a thread, with its words, its pictures or video, and the replies under it, read from a Shitter instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of X directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Recover post thumbnails from the archive](#recover-post-thumbnails-from-the-archive) | Loads a post's thumbnail from the Wayback Machine when its Reddit preview has been purged. |  |
@@ -156,6 +157,7 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Sync Up in Sync's setup](#sync-up-in-sync-s-setup) | Adds pages to Sync's own setup for the style, menus, media badges, mature content, and the credits, puts a few Sync Up switches on its Settings page, adds the floating bar to Navigation type, and takes away Restore purchases. |  |
 | [Sync's actions in the share sheet](#sync-s-actions-in-the-share-sheet) | Adds Open in browser, Copy title, and Copy as Markdown to the top of Android's share sheet when sharing from Sync, on Android 14 and later. |  |
 | [Tidy interactive posts](#tidy-interactive-posts) | Replaces the notice Reddit leaves on a post Sync cannot draw — a game or another interactive post — with one line saying what it is and a link to open it. |  |
+| [Tidy the profile page](#tidy-the-profile-page) | Moves the actions about a user from the row under their name into the profile's menu, adds a search of their posts there, and adds the account's age, when it was last active, and its trophies to the line over its name. |  |
 | [Translate posts and comments](#translate-posts-and-comments) | Translates a post or comment where it sits, on this device, through DeepL, or Google Cloud. |  |
 | [Unblock Imgur](#unblock-imgur) | Loads Imgur pictures, videos, and albums another way where Imgur refuses the region, through DuckDuckGo's image proxy, a Rimgo instance, or a proxy of your own. Off until it is turned on under Settings > Redirects. |  |
 | [Unlock 90 or 120 Hz where Sync is held at 60](#unlock-90-or-120-hz-where-sync-is-held-at-60) | For phones that keep apps at 60 Hz unless they ask for more: Sync asks for the screen's highest refresh rate. Phones that already run it faster see no change. |  |
@@ -289,6 +291,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
       *Expanded comment links*. Sync keeps it on a screen nobody can open, where it had a
       `defaultValue="true"` it was never read with, so the row here carries no default at all
       and draws whatever is already stored.
+    - A link to an image search that carries a picture's address, as bots leave under posts, is
+      treated as the page it is and opens in the browser. Sync took it for the picture itself.
     - **Website preview size** sits beside it. Sync draws one card — a picture as wide as the
       text with the address across the foot of it — and offers no say in it, so a post carrying
       a few links is mostly pictures. Four shapes are offered: Sync's own card, a row with a
@@ -299,6 +303,10 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
       body, each numbered to match the superscript beside its link. Where there is no picture to
       show, all three draw the icon Sync's own card draws rather than an empty panel. The card is
       what a copy that upgrades keeps.
+    - **A link to a picture is drawn at the same size**, where previews are on, rather than as
+      Sync's own small row whatever the size. Where *Show media in a comment where it sits* is on,
+      it draws the picture itself instead. A video with no picture to show keeps the small row
+      when the size is the full-width card, which would be an empty box.
     - **A picture that cannot be fetched is shown as a link**, in all four shapes. Sync asks for
       a preview's picture once and draws a crossed-out picture the first time that fails, which
       reads as something broken. Here a failed picture is asked for twice more, a few seconds
@@ -748,7 +756,8 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
   only be read newest first and Reddit's Top is ranked over the whole profile; on any other
   sort the listing is left exactly as Reddit sent it and the chip says so. Where Reddit will
   not list a profile at all, so that everything shown came out of the archive, choosing Top or
-  Hot is declined and says why rather than emptying the screen.
+  Hot is declined and says why rather than emptying the screen. *Always show hidden posts*,
+  under Settings → Post options → Profiles, fills them in on every profile without the tap.
 - <a name="read-instagram-posts-in-sync"></a>**Read Instagram posts in Sync** ([read more](https://rashkash103.github.io/sync-up/patches/media/instagram-and-x/read-instagram-posts-in-sync/)) — Opens an Instagram post as a thread, with its
   caption, its picture, and its comments, read from a
   [Kittygram](https://codeberg.org/irelephant/kittygram) instance you host yourself. The
@@ -915,6 +924,26 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
 
 #### Interface
 
+- <a name="profile-tabs"></a>**Profile tabs** ([read more](https://rashkash103.github.io/sync-up/patches/interface/profile-tabs/)) — Puts tabs across the top of a profile, which stay
+  there once its header has scrolled away and are drawn as each style draws its own buttons:
+  Overview, About, Posts, Comments, and Communities,
+  plus Saved, Upvoted, Downvoted, and Hidden on your own. About shows the account's bio with
+  its `u/`, `r/`, and named handles (`ig @name`) tappable, its age, last activity, karma, and
+  trophies, and your private note about it. Communities lists where it posts and comments, from
+  Project Arctic Shift's record of everything it has written, or from its latest few hundred
+  posts and comments when the archive is not answering, which the page says. Messages
+  finds the messages you have exchanged with the account by reading your inbox and sent messages
+  500 at a time, once you open it. *Swipe between tabs*,
+  off until you turn it on, changes tabs with a swipe: swiping right goes back only from the
+  first tab, and a post's own swipe actions come first where they are on. X and Instagram accounts
+  read through a mirror have tabs too, with an About page of what the mirror knows, X's replies
+  and media, and Instagram's reels.
+- <a name="tidy-the-profile-page"></a>**Tidy the profile page** ([read more](https://rashkash103.github.io/sync-up/patches/interface/tidy-the-profile-page/)) — Moves Message, Follow, Friend, Tag user,
+  Paint user, Trophies, Share, and Block from the row under a profile's name to the top of its
+  ⋮ menu, with a search of the account's posts and Sync's own *More actions* last. The line with
+  the karma also says the account's age, when it was last active, and how many trophies it
+  has, and the toolbar's sort button shows the picture of the sort in use. It can be turned off
+  under Settings → Post options → Profiles.
 - <a name="stop-comments-ghosting-as-a-thread-folds"></a>**Stop comments ghosting as a thread folds** ([read more](https://rashkash103.github.io/sync-up/patches/interface/stop-comments-ghosting-as-a-thread-folds/)) — Collapsing or expanding a comment draws the
   thread twice over for a moment. Folds the comments away into the space they occupy instead,
   so nothing is drawn over anything.
@@ -1772,8 +1801,7 @@ Sync's own. Only *Enable Android debugging*, which works on any app, does not ad
     heavier.
   - **The pane handle**, in tablet mode, is Material's: a bar 4 by 48dp that grows to 12 by 52dp
     as it is held, with a 24dp gap between the panes.
-  - *Sort as a split button* parts the sort chip's arrow from its words,
-    *Viewer controls* draws a video's position as Material's slider, just above the buttons and
+  - *Viewer controls* draws a video's position as Material's slider, just above the buttons and
     lined up with them, the viewer's buttons as icon buttons that change shape when pressed and
     floating over the picture with no panel, and its details as a rounded panel that fades in as
     they are pulled up, with the buttons set in from its edges, *Wavy video position*, off by

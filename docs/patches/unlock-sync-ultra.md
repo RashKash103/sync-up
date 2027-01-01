@@ -18,6 +18,8 @@ notes:
     Takes effect where *Preview cards under links*, beside it, is on. The two rows keep the whole
     width with a square picture at the left and the address beside it; *Just the pictures* runs
     them together at the end of the body, each numbered to match the superscript beside its link.
+    Links to pictures are drawn at the same size, unless *Show pictures and videos inline in
+    comments* draws the picture itself.
 defaults:
   ultra_website_previews: "Off"
 compare:

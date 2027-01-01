@@ -5,7 +5,22 @@ package com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.material_dialo
  *
  * <p>Compile only, and named as the app names it.
  */
-public class AbstractSelectionDialogBottomSheet {
+public class AbstractSelectionDialogBottomSheet extends s9.f {
+    /** Builds the entries, by calling {@link #t4} for each. */
+    public void A4() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** The sheet's heading. */
+    public String getTitle() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Told which entry was tapped. */
+    public void r0(h entry) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** Adds an entry, and hands it back so it can be told apart when it is tapped. */
     public h t4(h entry) {
         throw new UnsupportedOperationException("Stub");
